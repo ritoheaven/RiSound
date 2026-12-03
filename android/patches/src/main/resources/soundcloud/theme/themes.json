@@ -1,0 +1,338 @@
+{
+  "_about": "Arsound colour themes, from the Claude Design handoff 'Arsound: визуальный стиль' (step 1, five directions); Scarlet is variant 1a of 'Arsound App v2'. \"darkOnly\" themes keep the app dark whatever the phone's mode, their light palette only colours what SoundCloud keeps light on dark screens (the round buttons of the player). \"colors\" overrides any other SoundCloud colour by name; \"tokens\" are the colours of the design (the th object of Claude Design) that fill the files of the \"parts\" the theme uses (parts/<part>/, see BUILDING.md). \"decor\" decorates Arsound's own screens. Colours are #rrggbb or #rrggbbaa. Fonts name the files in fonts/ (tools/branding/theme_fonts.py). Radii in dp. Read by the theme patch (splash screen, fonts) and by the app (ArsoundTheme).",
+  "themes": [
+    {
+      "id": "risound",
+      "name": {"ru": "RiSound", "en": "RiSound"},
+      "description": {"ru": "Фирменный стиль RiSound: глубокий обсидиан и неоновый циан (#00E5FF). Чистые контуры, плавная физика и высокая читаемость. Всегда тёмная.", "en": "Signature RiSound style: deep obsidian and electric neon cyan (#00E5FF). Clean contours, fluid physics, and high contrast. Always dark."},
+      "darkOnly": true,
+      "dark": {"surface": "#0B0E14", "primary": "#FFFFFF", "secondary": "#94A3B8", "highlight": "#161F2E", "special": "#00E5FF", "error": "#EF4444", "overlay": "#0B0E14B3", "imageBorders": "#00E5FF29", "dialog": "#131A26"},
+      "light": {"surface": "#F8FAFC", "primary": "#0F172A", "secondary": "#64748B", "highlight": "#E2E8F0", "special": "#00B4D8", "error": "#DC2626", "overlay": "#0F172A66", "imageBorders": "#0F172A24", "dialog": "#FFFFFF"},
+      "fonts": {"regular": "manrope_500", "semibold": "manrope_600", "bold": "manrope_800", "extrabold": "manrope_800", "numbers": "manrope_500"},
+      "radii": {"card": 12, "miniPlayer": 24},
+      "tokens": {"bg": "#0B0E14", "surface": "#131A26", "surface2": "#1E293B", "deep": "#0E3854", "border": "#1E293B", "accent": "#00E5FF", "pink": "#38BDF8", "muted": "#94A3B8", "text2": "#CBD5E1", "tabbar": "#0B0E14", "mini": "#131A26E6", "miniBorder": "#00E5FF40"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#0E3854", "settingsBadge": "#00E5FF", "settingsStrips": ["#007799"], "homeHelloColor": "#38BDF8", "shortcutScrim": "#00000040"},
+      "colors": {"extended_palette_grey_950": "#131A26", "extended_palette_grey_900": "#172030", "extended_palette_grey_800": "#1E293B", "extended_palette_grey_700": "#334155", "extended_palette_grey_600": "#475569", "extended_palette_grey_500": "#64748B", "extended_palette_grey_400": "#94A3B8", "extended_palette_grey_300": "#CBD5E1", "extended_palette_grey_200": "#E2E8F0", "extended_palette_grey_100": "#F1F5F9", "extended_palette_grey_50": "#F8FAFC", "extended_palette_orange_900": "#00E5FF", "sdui_blue": "#00E5FF", "sdui_green": "#38BDF8", "sdui_magenta": "#00B4D8", "sdui_orange": "#007799", "sdui_purple": "#94A3B8", "sdui_red": "#00E5FF", "sdui_teal": "#38BDF8", "sdui_violet": "#00B4D8", "sdui_yellow": "#007799"}
+    },
+    {
+      "id": "scarlet",
+      "name": {"ru": "Алый", "en": "Scarlet"},
+      "description": {"ru": "Почти чёрный с красным отливом и алый акцент, шрифт Golos Text с плотными заголовками. Всегда тёмная.", "en": "Near-black with a red tint and a scarlet accent, Golos Text font with tight headings. Always dark."},
+      "darkOnly": true,
+      "dark": {"surface": "#0E0809", "primary": "#FFFFFF", "secondary": "#C4A7A9", "highlight": "#2A1516", "special": "#E0242F", "error": "#FFB020", "overlay": "#0E0809B3", "imageBorders": "#FFFFFF00", "dialog": "#1F1112"},
+      "light": {"surface": "#FEF8F9", "primary": "#1B0406", "secondary": "#76686A", "highlight": "#FFFFFFEB", "special": "#E0242F", "error": "#B45309", "overlay": "#1B040666", "imageBorders": "#1B040624", "dialog": "#FFFFFF"},
+      "fonts": {"regular": "golostext_400", "semibold": "golostext_700", "bold": "golostext_t04_800", "extrabold": "golostext_t04_900", "numbers": "golostext_500"},
+      "radii": {"card": 4, "miniPlayer": 36},
+      "tokens": {"bg": "#0E0809", "surface": "#1F1112", "surface2": "#3A1A1D", "deep": "#5A0D13", "border": "#3A1A1D", "accent": "#E0242F", "pink": "#FF8A90", "muted": "#C4A7A9", "text2": "#D8C2C3", "tabbar": "#170C0D", "mini": "#301013E5", "miniBorder": "#FF788047"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#5A0D13", "settingsBadge": "#E0242F", "settingsStrips": ["#851E25"], "homeHelloColor": "#FF8A90", "shortcutScrim": "#00000040"},
+      "colors": {"extended_palette_grey_950": "#1F1112", "extended_palette_grey_900": "#271415", "extended_palette_grey_800": "#3A1A1D", "extended_palette_grey_700": "#4F3033", "extended_palette_grey_600": "#5D3E41", "extended_palette_grey_500": "#795A5D", "extended_palette_grey_400": "#947678", "extended_palette_grey_300": "#C4A7A9", "extended_palette_grey_200": "#D8C2C3", "extended_palette_grey_100": "#F1E9EA", "extended_palette_grey_50": "#F8F4F4", "extended_palette_orange_900": "#E0242F", "sdui_blue": "#E0242F", "sdui_green": "#FF8A90", "sdui_magenta": "#E85B63", "sdui_orange": "#A81B23", "sdui_purple": "#C4A7A9", "sdui_red": "#E0242F", "sdui_teal": "#FF8A90", "sdui_violet": "#E85B63", "sdui_yellow": "#A81B23"}
+    },
+    {
+      "id": "cobalt",
+      "name": {"ru": "Кобальт", "en": "Cobalt"},
+      "description": {"ru": "Холодный ночной синий и электрический кобальт. Спокойно, дружит с любыми обложками. Шрифт Manrope.", "en": "Cold night blue and electric cobalt. Calm, goes with any artwork. Manrope font."},
+      "dark": {"surface": "#0D1117", "primary": "#EEF3FA", "secondary": "#9AA8BC", "highlight": "#1D2633", "special": "#4C9AFF", "error": "#FF6B81", "overlay": "#05080DB3", "imageBorders": "#C8DCFF29", "dialog": "#161D27"},
+      "light": {"surface": "#F7F9FC", "primary": "#0B1220", "secondary": "#5A6678", "highlight": "#E9EEF5", "special": "#1F6FEB", "error": "#D1243F", "overlay": "#0B122066", "imageBorders": "#0B122021", "dialog": "#FFFFFF"},
+      "fonts": {"regular": "manrope_500", "semibold": "manrope_600", "bold": "manrope_800", "extrabold": "manrope_800", "numbers": "manrope_500"},
+      "radii": {"card": 8, "miniPlayer": 14},
+      "tokens": {"bg": "#0D1117", "surface": "#161D27", "surface2": "#2E3643", "deep": "#234168", "border": "#2E3643", "accent": "#4C9AFF", "pink": "#9DC7FF", "muted": "#9AA8BC", "text2": "#BCC6D5", "tabbar": "#12171F", "mini": "#1B2A3DE6", "miniBorder": "#9DC7FF47"},
+      "tokensLight": {"bg": "#F7F9FC", "surface": "#FFFFFF", "surface2": "#E0E5EC", "deep": "#D0E0F9", "border": "#D3D8E0", "accent": "#1F6FEB", "pink": "#1F6FEB", "muted": "#5A6678", "text2": "#3A4455", "tabbar": "#FBFCFE", "mini": "#EAF1FBEB", "miniBorder": "#1F6FEB40"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#234168", "settingsBadge": "#4C9AFF", "settingsStrips": ["#3C6398"], "homeHelloColor": "#9DC7FF", "shortcutScrim": "#00000040"},
+      "decorLight": {"settingsGlow": "#D0E0F9", "settingsBadge": "#1F6FEB", "settingsStrips": ["#89B0EC"], "homeHelloColor": "#1F6FEB"},
+      "colors": {"extended_palette_grey_950": "#161D27", "extended_palette_grey_900": "#1D242F", "extended_palette_grey_800": "#2E3643", "extended_palette_grey_700": "#3F4856", "extended_palette_grey_600": "#4A5362", "extended_palette_grey_500": "#5F6A7A", "extended_palette_grey_400": "#748092", "extended_palette_grey_300": "#9AA8BC", "extended_palette_grey_200": "#BCC6D5", "extended_palette_grey_100": "#E7EBF0", "extended_palette_grey_50": "#F3F5F8", "extended_palette_orange_900": "#4C9AFF", "sdui_blue": "#4C9AFF", "sdui_green": "#9DC7FF", "sdui_magenta": "#79B3FF", "sdui_orange": "#3974BF", "sdui_purple": "#9AA8BC", "sdui_red": "#4C9AFF", "sdui_teal": "#9DC7FF", "sdui_violet": "#79B3FF", "sdui_yellow": "#3974BF"}
+    },
+    {
+      "id": "mint",
+      "name": {"ru": "Мята", "en": "Mint"},
+      "description": {"ru": "Хвойный почти-чёрный и светящаяся мята: акцент читается как индикатор «играет». Шрифт Geologica.", "en": "Pine near-black and glowing mint: the accent reads as a \"playing\" light. Geologica font."},
+      "dark": {"surface": "#0D110F", "primary": "#EDF5F0", "secondary": "#9DB0A5", "highlight": "#1C2520", "special": "#34E0A1", "error": "#FF6B6B", "overlay": "#050806B3", "imageBorders": "#D2FFE529", "dialog": "#151C18"},
+      "light": {"surface": "#F7FAF8", "primary": "#0C1A13", "secondary": "#56685E", "highlight": "#E8F0EB", "special": "#087A52", "error": "#D12E3A", "overlay": "#0C1A1366", "imageBorders": "#0C1A1321", "dialog": "#FFFFFF"},
+      "fonts": {"regular": "geologica_400", "semibold": "geologica_600", "bold": "geologica_700", "extrabold": "geologica_700", "numbers": "geologica_500"},
+      "radii": {"card": 12, "miniPlayer": 18},
+      "tokens": {"bg": "#0D110F", "surface": "#151C18", "surface2": "#2D3631", "deep": "#1B5942", "border": "#2D3631", "accent": "#34E0A1", "pink": "#8FEECB", "muted": "#9DB0A5", "text2": "#BDCCC3", "tabbar": "#111614", "mini": "#183026E6", "miniBorder": "#8FEECB47"},
+      "tokensLight": {"bg": "#F7FAF8", "surface": "#FFFFFF", "surface2": "#DFE7E2", "deep": "#CCE3DA", "border": "#D2DBD5", "accent": "#087A52", "pink": "#087A52", "muted": "#56685E", "text2": "#384940", "tabbar": "#FBFCFC", "mini": "#E9F2EEEB", "miniBorder": "#087A5240"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#1B5942", "settingsBadge": "#34E0A1", "settingsStrips": ["#308263"], "homeHelloColor": "#8FEECB", "shortcutScrim": "#00000040"},
+      "decorLight": {"settingsGlow": "#CCE3DA", "settingsBadge": "#087A52", "settingsStrips": ["#7EB6A1"], "homeHelloColor": "#087A52"},
+      "colors": {"extended_palette_grey_950": "#151C18", "extended_palette_grey_900": "#1C2420", "extended_palette_grey_800": "#2D3631", "extended_palette_grey_700": "#3E4943", "extended_palette_grey_600": "#4A554F", "extended_palette_grey_500": "#606E66", "extended_palette_grey_400": "#76857D", "extended_palette_grey_300": "#9DB0A5", "extended_palette_grey_200": "#BDCCC3", "extended_palette_grey_100": "#E8EDEA", "extended_palette_grey_50": "#F3F6F4", "extended_palette_orange_900": "#34E0A1", "sdui_blue": "#34E0A1", "sdui_green": "#8FEECB", "sdui_magenta": "#67E8B8", "sdui_orange": "#27A879", "sdui_purple": "#9DB0A5", "sdui_red": "#34E0A1", "sdui_teal": "#8FEECB", "sdui_violet": "#67E8B8", "sdui_yellow": "#27A879"}
+    },
+    {
+      "id": "sakura",
+      "name": {"ru": "Сакура", "en": "Sakura"},
+      "description": {"ru": "Лиловая ночь и розовая сакура, мягкие формы и круглый шрифт Nunito.", "en": "Lilac night and pink sakura, soft shapes and the rounded Nunito font."},
+      "dark": {"surface": "#15121C", "primary": "#FFF3F8", "secondary": "#C3B5CC", "highlight": "#2A2335", "special": "#FF85BE", "error": "#FFC857", "overlay": "#0B0912B3", "imageBorders": "#FFD6EC33", "dialog": "#201A2A"},
+      "light": {"surface": "#FFF7FA", "primary": "#2A1830", "secondary": "#7A6680", "highlight": "#FBEAF2", "special": "#D9418A", "error": "#B7791F", "overlay": "#2A183066", "imageBorders": "#2A183021", "dialog": "#FFFFFF"},
+      "fonts": {"regular": "nunito_600", "semibold": "nunito_700", "bold": "nunito_900", "extrabold": "nunito_900", "numbers": "nunito_700"},
+      "radii": {"card": 18, "miniPlayer": 28},
+      "tokens": {"bg": "#15121C", "surface": "#201A2A", "surface2": "#3B3445", "deep": "#673A55", "border": "#3B3445", "accent": "#FF85BE", "pink": "#FFBCDB", "muted": "#C3B5CC", "text2": "#DBCEDE", "tabbar": "#1A1623", "mini": "#362539E6", "miniBorder": "#FFBCDB47"},
+      "tokensLight": {"bg": "#FFF7FA", "surface": "#FFFFFF", "surface2": "#F3E2EA", "deep": "#F8D6E6", "border": "#E6D5DF", "accent": "#D9418A", "pink": "#D9418A", "muted": "#7A6680", "text2": "#5A4760", "tabbar": "#FFFBFC", "mini": "#FDECF3EB", "miniBorder": "#D9418A40"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#673A55", "settingsBadge": "#FF85BE", "settingsStrips": ["#93587B"], "homeHelloColor": "#FFBCDB", "shortcutScrim": "#00000040"},
+      "decorLight": {"settingsGlow": "#F8D6E6", "settingsBadge": "#D9418A", "settingsStrips": ["#E79ABF"], "homeHelloColor": "#D9418A"},
+      "colors": {"extended_palette_grey_950": "#201A2A", "extended_palette_grey_900": "#282232", "extended_palette_grey_800": "#3B3445", "extended_palette_grey_700": "#50485A", "extended_palette_grey_600": "#5E5568", "extended_palette_grey_500": "#796F83", "extended_palette_grey_400": "#94889D", "extended_palette_grey_300": "#C3B5CC", "extended_palette_grey_200": "#DBCEDE", "extended_palette_grey_100": "#F2EEF3", "extended_palette_grey_50": "#F9F6F9", "extended_palette_orange_900": "#FF85BE", "sdui_blue": "#FF85BE", "sdui_green": "#FFBCDB", "sdui_magenta": "#FFA4CE", "sdui_orange": "#BF648E", "sdui_purple": "#C3B5CC", "sdui_red": "#FF85BE", "sdui_teal": "#FFBCDB", "sdui_violet": "#FFA4CE", "sdui_yellow": "#BF648E"}
+    },
+    {
+      "id": "lime",
+      "name": {"ru": "Лайм", "en": "Lime"},
+      "description": {"ru": "Фиолетовый и кислотный лайм, острые углы, широкие заголовки Unbounded. В светлой теме акцент фиолетовый.", "en": "Violet and acid lime, sharp corners, wide Unbounded headings. The light theme uses a violet accent."},
+      "dark": {"surface": "#100C18", "primary": "#F3F0FA", "secondary": "#ABA3BD", "highlight": "#251D36", "special": "#A3FF3D", "error": "#FF4D6D", "overlay": "#07050CB3", "imageBorders": "#D9CCFF29", "dialog": "#1A1426"},
+      "light": {"surface": "#F9F8FC", "primary": "#150F22", "secondary": "#615A72", "highlight": "#ECE8F5", "special": "#6D28D9", "error": "#D0103A", "overlay": "#150F2266", "imageBorders": "#150F2221", "dialog": "#FFFFFF"},
+      "fonts": {"regular": "onest_400", "semibold": "onest_600", "bold": "unbounded_600", "extrabold": "unbounded_600", "numbers": "onest_500"},
+      "radii": {"card": 4, "miniPlayer": 6},
+      "tokens": {"bg": "#100C18", "surface": "#1A1426", "surface2": "#352E46", "deep": "#436125", "border": "#352E46", "accent": "#A3FF3D", "pink": "#CCFF94", "muted": "#ABA3BD", "text2": "#C8C2D5", "tabbar": "#15101F", "mini": "#282C28E6", "miniBorder": "#CCFF9447"},
+      "tokensLight": {"bg": "#F9F8FC", "surface": "#FFFFFF", "surface2": "#E3DFED", "deep": "#E0D3F6", "border": "#D6D2E0", "accent": "#6D28D9", "pink": "#6D28D9", "muted": "#615A72", "text2": "#433C52", "tabbar": "#FCFCFE", "mini": "#F1ECFAEB", "miniBorder": "#6D28D940"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#436125", "settingsBadge": "#A3FF3D", "settingsStrips": ["#668C42"], "homeHelloColor": "#CCFF94", "shortcutScrim": "#00000040"},
+      "decorLight": {"settingsGlow": "#E0D3F6", "settingsBadge": "#6D28D9", "settingsStrips": ["#AE8DE4"], "homeHelloColor": "#6D28D9"},
+      "colors": {"extended_palette_grey_950": "#1A1426", "extended_palette_grey_900": "#221C30", "extended_palette_grey_800": "#352E46", "extended_palette_grey_700": "#474058", "extended_palette_grey_600": "#534C64", "extended_palette_grey_500": "#6B647C", "extended_palette_grey_400": "#827A93", "extended_palette_grey_300": "#ABA3BD", "extended_palette_grey_200": "#C8C2D5", "extended_palette_grey_100": "#ECE9F0", "extended_palette_grey_50": "#F5F4F8", "extended_palette_orange_900": "#A3FF3D", "sdui_blue": "#A3FF3D", "sdui_green": "#CCFF94", "sdui_magenta": "#BAFF6E", "sdui_orange": "#7ABF2E", "sdui_purple": "#ABA3BD", "sdui_red": "#A3FF3D", "sdui_teal": "#CCFF94", "sdui_violet": "#BAFF6E", "sdui_yellow": "#7ABF2E"}
+    },
+    {
+      "id": "winter",
+      "name": {"ru": "Зима", "en": "Winter"},
+      "description": {"ru": "Полярная ночь, иней и тёплый свет гирлянды. На фоне идёт снег. Шрифт Comfortaa.", "en": "Polar night, hoarfrost and the warm light of a garland. Snow falls in the background. Comfortaa font."},
+      "dark": {"surface": "#0A1117", "primary": "#F1F6F9", "secondary": "#94A6B4", "highlight": "#1A2631", "special": "#9FDDF0", "error": "#FF8A80", "overlay": "#04080CB3", "imageBorders": "#D8EEFF24", "dialog": "#121C25"},
+      "light": {"surface": "#F5F9FB", "primary": "#0C1922", "secondary": "#55697A", "highlight": "#E6EEF3", "special": "#1784A6", "error": "#C62E3A", "overlay": "#0C192266", "imageBorders": "#0C192221", "dialog": "#FFFFFF"},
+      "fonts": {"regular": "manrope_500", "semibold": "manrope_600", "bold": "comfortaa_700", "extrabold": "comfortaa_700", "numbers": "manrope_500"},
+      "radii": {"card": 10, "miniPlayer": 22},
+      "tokens": {"bg": "#0A1117", "surface": "#121C25", "surface2": "#2B3741", "deep": "#3E5863", "border": "#2B3741", "accent": "#9FDDF0", "pink": "#CAECF7", "muted": "#94A6B4", "text2": "#B9C6D0", "tabbar": "#0E161E", "mini": "#202F39E6", "miniBorder": "#CAECF747"},
+      "tokensLight": {"bg": "#F5F9FB", "surface": "#FFFFFF", "surface2": "#DDE5EB", "deep": "#CDE4EC", "border": "#D0D9DE", "accent": "#1784A6", "pink": "#1784A6", "muted": "#55697A", "text2": "#384957", "tabbar": "#FAFCFD", "mini": "#E8F2F6EB", "miniBorder": "#1784A640"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#1E3946", "settingsBadge": "#9FDDF0", "settingsStrips": ["#4F7684"], "homeHelloColor": "#F2C46D", "shortcutScrim": "#00000040"},
+      "decorLight": {"settingsGlow": "#CDE4EC", "settingsBadge": "#1784A6", "settingsStrips": ["#84B9CC"], "homeHelloColor": "#A86A12"},
+      "colors": {"extended_palette_grey_950": "#121C25", "extended_palette_grey_900": "#1A242D", "extended_palette_grey_800": "#2B3741", "extended_palette_grey_700": "#3B4853", "extended_palette_grey_600": "#46535E", "extended_palette_grey_500": "#5B6A76", "extended_palette_grey_400": "#6F7F8C", "extended_palette_grey_300": "#94A6B4", "extended_palette_grey_200": "#B9C6D0", "extended_palette_grey_100": "#E6EBEE", "extended_palette_grey_50": "#F3F5F7", "extended_palette_orange_900": "#9FDDF0", "sdui_blue": "#9FDDF0", "sdui_green": "#CAECF7", "sdui_magenta": "#B7E6F4", "sdui_orange": "#77A6B4", "sdui_purple": "#94A6B4", "sdui_red": "#9FDDF0", "sdui_teal": "#CAECF7", "sdui_violet": "#B7E6F4", "sdui_yellow": "#77A6B4"}
+    },
+    {
+      "id": "storm",
+      "name": {
+        "ru": "Гроза",
+        "en": "Storm"
+      },
+      "description": {
+        "ru": "Чёрно-лиловая ночь, косой дождь, круги на воде и редкая ветвистая молния со вспышкой неба. Всегда тёмная.",
+        "en": "Violet-black night, slanted rain, rings on the water and a rare forked bolt that lights up the sky. Always dark."
+      },
+      "darkOnly": true,
+      "dark": {
+        "surface": "#09090D",
+        "primary": "#FFFFFF",
+        "secondary": "#ADAAC1",
+        "highlight": "#191728",
+        "special": "#8B7CFF",
+        "error": "#FF8A80",
+        "overlay": "#09090DB3",
+        "imageBorders": "#FFFFFF00",
+        "dialog": "#14121E"
+      },
+      "light": {
+        "surface": "#F9F9FD",
+        "primary": "#090619",
+        "secondary": "#6B6975",
+        "highlight": "#FFFFFFEB",
+        "special": "#8B7CFF",
+        "error": "#C62E3A",
+        "overlay": "#09061966",
+        "imageBorders": "#09061924",
+        "dialog": "#FFFFFF"
+      },
+      "fonts": {
+        "regular": "manrope_500",
+        "semibold": "manrope_600",
+        "bold": "manrope_800",
+        "extrabold": "manrope_800",
+        "numbers": "manrope_500"
+      },
+      "radii": {
+        "card": 10,
+        "miniPlayer": 20
+      },
+      "tokens": {
+        "bg": "#09090D",
+        "surface": "#14121E",
+        "surface2": "#211D37",
+        "deep": "#1D1552",
+        "border": "#211D37",
+        "accent": "#8B7CFF",
+        "pink": "#C4BCFF",
+        "muted": "#ADAAC1",
+        "text2": "#C7C4D6",
+        "tabbar": "#0E0D16",
+        "mini": "#17132DE5",
+        "miniBorder": "#C4BCFF47"
+      },
+      "parts": [
+        "lucideIcons",
+        "homeGreeting",
+        "libraryIcons",
+        "miniPlayer",
+        "playerButtons",
+        "tabBar",
+        "playerSkin"
+      ],
+      "decor": {
+        "settingsGlow": "#1D1552",
+        "settingsBadge": "#8B7CFF",
+        "settingsStrips": [
+          "#33287B"
+        ],
+        "homeHelloColor": "#C4BCFF",
+        "shortcutScrim": "#00000040"
+      },
+      "colors": {
+        "extended_palette_grey_950": "#14121E",
+        "extended_palette_grey_900": "#181625",
+        "extended_palette_grey_800": "#211D37",
+        "extended_palette_grey_700": "#36334C",
+        "extended_palette_grey_600": "#44415A",
+        "extended_palette_grey_500": "#605D76",
+        "extended_palette_grey_400": "#7C7991",
+        "extended_palette_grey_300": "#ADAAC1",
+        "extended_palette_grey_200": "#C7C4D6",
+        "extended_palette_grey_100": "#EBEAF0",
+        "extended_palette_grey_50": "#F5F4F8",
+        "extended_palette_orange_900": "#4B37CD",
+        "sdui_blue": "#4B37CD",
+        "sdui_green": "#A296F3",
+        "sdui_magenta": "#7869DA",
+        "sdui_orange": "#38299A",
+        "sdui_purple": "#ADAAC1",
+        "sdui_red": "#4B37CD",
+        "sdui_teal": "#A296F3",
+        "sdui_violet": "#7869DA",
+        "sdui_yellow": "#38299A"
+      }
+    },
+    {
+      "id": "vinyl",
+      "name": {
+        "ru": "Винил",
+        "en": "Vinyl"
+      },
+      "description": {
+        "ru": "Тёплый чёрный и янтарь. На фоне большая пластинка: крутится, только пока играет музыка, а на паузе замедляется и поднимает звукосниматель. Всегда тёмная.",
+        "en": "Warm black and amber. A big record in the background turns only while music plays; on pause it runs down and lifts the arm. Always dark."
+      },
+      "darkOnly": true,
+      "dark": {
+        "surface": "#0D0B09",
+        "primary": "#FFFFFF",
+        "secondary": "#C0B6AB",
+        "highlight": "#272018",
+        "special": "#E8A33D",
+        "error": "#FF7A66",
+        "overlay": "#0D0B09B3",
+        "imageBorders": "#FFFFFF00",
+        "dialog": "#1D1813"
+      },
+      "light": {
+        "surface": "#FDFBF9",
+        "primary": "#181007",
+        "secondary": "#746F6A",
+        "highlight": "#FFFFFFEB",
+        "special": "#E8A33D",
+        "error": "#C62E3A",
+        "overlay": "#18100766",
+        "imageBorders": "#18100724",
+        "dialog": "#FFFFFF"
+      },
+      "fonts": {
+        "regular": "golostext_400",
+        "semibold": "golostext_700",
+        "bold": "unbounded_600",
+        "extrabold": "unbounded_600",
+        "numbers": "golostext_500"
+      },
+      "radii": {
+        "card": 6,
+        "miniPlayer": 30
+      },
+      "tokens": {
+        "bg": "#0D0B09",
+        "surface": "#1D1813",
+        "surface2": "#362B1E",
+        "deep": "#503517",
+        "border": "#362B1E",
+        "accent": "#E8A33D",
+        "pink": "#F5CF8E",
+        "muted": "#C0B6AB",
+        "text2": "#D5CEC5",
+        "tabbar": "#16120D",
+        "mini": "#2C2114E5",
+        "miniBorder": "#F5CF8E47"
+      },
+      "parts": [
+        "lucideIcons",
+        "homeGreeting",
+        "libraryIcons",
+        "miniPlayer",
+        "playerButtons",
+        "tabBar",
+        "playerSkin"
+      ],
+      "decor": {
+        "settingsGlow": "#503517",
+        "settingsBadge": "#E8A33D",
+        "settingsStrips": [
+          "#78542B"
+        ],
+        "homeHelloColor": "#F5CF8E",
+        "shortcutScrim": "#00000040"
+      },
+      "colors": {
+        "extended_palette_grey_950": "#1D1813",
+        "extended_palette_grey_900": "#251E16",
+        "extended_palette_grey_800": "#362B1E",
+        "extended_palette_grey_700": "#4B4034",
+        "extended_palette_grey_600": "#594E42",
+        "extended_palette_grey_500": "#756A5E",
+        "extended_palette_grey_400": "#90867A",
+        "extended_palette_grey_300": "#C0B6AB",
+        "extended_palette_grey_200": "#D5CEC5",
+        "extended_palette_grey_100": "#F0EDEA",
+        "extended_palette_grey_50": "#F8F6F4",
+        "extended_palette_orange_900": "#C9873B",
+        "sdui_blue": "#C9873B",
+        "sdui_green": "#F0C799",
+        "sdui_magenta": "#D6A56D",
+        "sdui_orange": "#96652D",
+        "sdui_purple": "#C0B6AB",
+        "sdui_red": "#C9873B",
+        "sdui_teal": "#F0C799",
+        "sdui_violet": "#D6A56D",
+        "sdui_yellow": "#96652D"
+      }
+    },
+    {
+      "id": "monet",
+      "runtime": "monet",
+      "name": {"ru": "Monet", "en": "Monet"},
+      "description": {"ru": "Цвета обоев телефона (Material You), как у системы. Меняются вместе с обоями, без перезапуска. Android 12 и новее; если в прошивке нет динамических цветов, будет стандартная палитра.", "en": "The colours of the phone's wallpaper (Material You), like the system's. They follow the wallpaper without a restart. Android 12 and later; firmware without dynamic colour shows the standard palette."},
+      "dark": {"surface": "#141218", "primary": "#E6E0E9", "secondary": "#CAC4D0", "highlight": "#2B2930", "special": "#D0BCFF", "error": "#F2B8B5", "overlay": "#141218B3", "imageBorders": "#E6E0E929", "dialog": "#211F26"},
+      "light": {"surface": "#FEF7FF", "primary": "#1D1B20", "secondary": "#49454F", "highlight": "#F3EDF7", "special": "#6750A4", "error": "#B3261E", "overlay": "#1D1B2066", "imageBorders": "#1D1B2021", "dialog": "#FFFFFF"},
+      "radii": {"card": 12, "miniPlayer": 28},
+      "tokens": {"bg": "#141218", "surface": "#211F26", "surface2": "#3A383F", "deep": "#564E69", "border": "#3A383F", "accent": "#D0BCFF", "pink": "#E5DAFF", "muted": "#CAC4D0", "text2": "#D5CFDA", "tabbar": "#1A181F", "mini": "#322F3CE6", "miniBorder": "#E5DAFF47"},
+      "tokensLight": {"bg": "#FEF7FF", "surface": "#FFFFFF", "surface2": "#EAE5EE", "deep": "#E3D9EF", "border": "#DED8E2", "accent": "#6750A4", "pink": "#6750A4", "muted": "#49454F", "text2": "#37343C", "tabbar": "#FEFBFF", "mini": "#F5EDFAEB", "miniBorder": "#6750A440"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#564E69", "settingsBadge": "#D0BCFF", "settingsStrips": ["#7E7395"], "homeHelloColor": "#E5DAFF", "shortcutScrim": "#00000040"},
+      "decorLight": {"settingsGlow": "#E3D9EF", "settingsBadge": "#6750A4", "settingsStrips": ["#AFA2CD"], "homeHelloColor": "#6750A4"},
+      "colors": {"extended_palette_grey_950": "#211F26", "extended_palette_grey_900": "#28262E", "extended_palette_grey_800": "#3A383F", "extended_palette_grey_700": "#504E55", "extended_palette_grey_600": "#5F5C64", "extended_palette_grey_500": "#7C7881", "extended_palette_grey_400": "#98939D", "extended_palette_grey_300": "#CAC4D0", "extended_palette_grey_200": "#D5CFDA", "extended_palette_grey_100": "#F0EEF2", "extended_palette_grey_50": "#F8F7F8", "extended_palette_orange_900": "#D0BCFF", "sdui_blue": "#D0BCFF", "sdui_green": "#E5DAFF", "sdui_magenta": "#DCCDFF", "sdui_orange": "#9C8DBF", "sdui_purple": "#CAC4D0", "sdui_red": "#D0BCFF", "sdui_teal": "#E5DAFF", "sdui_violet": "#DCCDFF", "sdui_yellow": "#9C8DBF"}
+    },
+    {
+      "id": "custom",
+      "runtime": "custom",
+      "name": {"ru": "Своя тема", "en": "Custom theme"},
+      "description": {"ru": "Ваши цвета: выберите акцент и фон, остальное подберётся само, в тёмном и светлом виде. Редактор — под списком тем.", "en": "Your own colours: pick an accent and a background and the rest follows, dark and light. The editor is under the theme list."},
+      "dark": {"surface": "#121212", "primary": "#FFFFFF", "secondary": "#B2B2B2", "highlight": "#282828", "special": "#FF5500", "error": "#FF8A80", "overlay": "#090909B3", "imageBorders": "#FFFFFF29", "dialog": "#1E1E1E"},
+      "light": {"surface": "#FFFFFF", "primary": "#141414", "secondary": "#727272", "highlight": "#F2F2F2", "special": "#D14600", "error": "#C62E3A", "overlay": "#14141466", "imageBorders": "#14141421", "dialog": "#FFFFFF"},
+      "radii": {"card": 8, "miniPlayer": 14},
+      "tokens": {"bg": "#121212", "surface": "#1E1E1E", "surface2": "#393939", "deep": "#65290C", "border": "#393939", "accent": "#FF5500", "pink": "#FFA273", "muted": "#B2B2B2", "text2": "#D1D1D1", "tabbar": "#181818", "mini": "#34241BE6", "miniBorder": "#FFA27347"},
+      "tokensLight": {"bg": "#FFFFFF", "surface": "#FFFFFF", "surface2": "#E9E9E9", "deep": "#F7DED1", "border": "#DCDCDC", "accent": "#D14600", "pink": "#D14600", "muted": "#727272", "text2": "#4C4C4C", "tabbar": "#FFFFFF", "mini": "#FCF4F0EB", "miniBorder": "#D1460040"},
+      "parts": ["lucideIcons", "homeGreeting", "libraryIcons", "miniPlayer", "playerButtons", "tabBar", "playerSkin"],
+      "decor": {"settingsGlow": "#65290C", "settingsBadge": "#FF5500", "settingsStrips": ["#92461F"], "homeHelloColor": "#FFA273", "shortcutScrim": "#00000040"},
+      "decorLight": {"settingsGlow": "#F7DED1", "settingsBadge": "#D14600", "settingsStrips": ["#DEA080"], "homeHelloColor": "#D14600"},
+      "colors": {"extended_palette_grey_950": "#1E1E1E", "extended_palette_grey_900": "#262626", "extended_palette_grey_800": "#393939", "extended_palette_grey_700": "#4C4C4C", "extended_palette_grey_600": "#585858", "extended_palette_grey_500": "#707070", "extended_palette_grey_400": "#888888", "extended_palette_grey_300": "#B2B2B2", "extended_palette_grey_200": "#D1D1D1", "extended_palette_grey_100": "#EFEFEF", "extended_palette_grey_50": "#F7F7F7", "extended_palette_orange_900": "#FF5500", "sdui_blue": "#FF5500", "sdui_green": "#FFA273", "sdui_magenta": "#FF8040", "sdui_orange": "#BF4000", "sdui_purple": "#B2B2B2", "sdui_red": "#FF5500", "sdui_teal": "#FFA273", "sdui_violet": "#FF8040", "sdui_yellow": "#BF4000"}
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/risound_icon_bg_violet_pulse" />
+    <foreground android:drawable="@drawable/risound_icon_fg_violet_pulse" />
+    <monochrome android:drawable="@drawable/risound_icon_mono" />
+</adaptive-icon>

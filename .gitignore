@@ -1,0 +1,59 @@
+﻿# Rust / Tauri
+desktop/src-tauri/target/
+**/target/
+**/*.exe
+**/*.pdb
+**/*.msi
+**/*.nsis
+
+# Android / Gradle
+android/.gradle/
+android/.idea/
+android/build/
+android/*/build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+local.properties
+
+# Node / IDE / OS
+node_modules/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+
+# Agent & temp logs
+.agent/
+.agents/
+skills-lock.json
+stderr.txt
+stdout.txt
+
+# Antigravity / AI context
+AGENTS.md
+.agent/
+.antigravity/
+.gemini/
+
+# AI agents & local secrets
+GEMINI.md
+AGENTS.md
+CLAUDE.md
+.agent/
+.gemini/
+.claude/
+.cursor/
+.windsurf/
+.opencode/
+.cline/
+.roo/
+*.env
+local.properties
+*.jks
+*.keystore
+*.pem
+*.key

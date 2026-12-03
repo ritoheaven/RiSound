@@ -1,0 +1,48 @@
+# Local working files: SoundCloud APKs, decompiled sources, tools, keys and secrets.
+local/
+/local/
+
+# Signing keys and certificates
+*.jks
+*.keystore
+*.p12
+*.pk8
+*.pem
+
+# Configuration and secrets
+keystore.properties
+signing.properties
+local.properties
+gradle-local.properties
+.env
+.env*
+*.env
+
+# Working notes and decompiler projects
+PLAN.md
+*.jadx
+*.txt
+
+# Android Packages & Build output
+build/
+.gradle/
+.kotlin/
+*.apk
+*.apkm
+*.xapk
+*.aab
+*.apks
+*.rvp
+*.rve
+*.log
+
+# Python and code index
+__pycache__/
+.codegraph/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,205 @@
+package com.risound.extension.ui.settings;
+
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.risound.extension.ui.wallpaper.WallpaperStore;
+
+/** The main screen: the search and the sections in groups, each section opens as its own screen. */
+final class MainScreen extends ScrollingScreen {
+    private final List<SectionScreen> sections;
+    private final SettingsSearch search;
+
+    MainScreen(SettingsUi ui) {
+        super(ui);
+        sections = SettingsScreens.sections(ui);
+        search = new SettingsSearch(ui, this::addSectionRows, sections);
+    }
+
+    @Override
+    View create() {
+        LinearLayout[] holder = new LinearLayout[1];
+        LinearLayout root = createScreen(holder);
+        LinearLayout list = holder[0];
+        // A theme may light the top of the main screen with its colour, fading into the background.
+        int glow = ui.decor.glowColor();
+        if (glow != 0) {
+            GradientDrawable fade = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    // Over a wallpaper the glow fades into the picture, not into a slab of the surface colour.
+                    new int[]{glow, WallpaperStore.isActive() ? ui.themeColor("themeColorSurface") & 0x00FFFFFF : ui.themeColor("themeColorSurface")});
+            LayerDrawable background = new LayerDrawable(
+                    new Drawable[]{ui.screenBackground(), fade});
+            background.setLayerHeight(1, ui.dp(280));
+            background.setLayerGravity(1, Gravity.TOP);
+            root.setBackground(background);
+        }
+        list.addView(search.createHeader(createTitle("RiSound", true)));
+        list.addView(search.sections());
+        list.addView(search.results());
+        addSectionRows(search.sections());
+        WhatsNewDialog.showIfUpdated(activity);
+        return root;
+    }
+
+    /**
+     * The section rows in groups under accent headings (see {@link SettingsLayout}). A section that has a row but is
+     * in no group goes into the last one.
+     */
+    private void addSectionRows(LinearLayout list) {
+        Map<String, SectionScreen> byId = new LinkedHashMap<>();
+        for (SectionScreen section : sections) if (section.description() != null) byId.put(section.id(), section);
+
+        // Top 2x2 Bento grid with the 4 primary hubs
+        list.addView(createBentoGrid(byId));
+
+        List<SettingsLayout.Group> groups = SettingsLayout.groups();
+        for (int i = 0; i < groups.size(); i++) {
+            SettingsLayout.Group group = groups.get(i);
+            String heading = group.heading();
+            if (heading != null) list.addView(ui.createSubHeading(heading));
+            else list.addView(ui.createGroupBreak());
+            for (String id : group.sectionIds) {
+                SectionScreen section = byId.remove(id);
+                if (section != null) list.addView(ui.createSectionRow(section));
+            }
+            if (i == groups.size() - 1) {
+                for (SectionScreen left : byId.values()) list.addView(ui.createSectionRow(left));
+            }
+        }
+    }
+
+    private View createBentoGrid(Map<String, SectionScreen> byId) {
+        LinearLayout grid = new LinearLayout(activity);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        int marginH = ui.dimen("spacing_m");
+        grid.setPadding(marginH, ui.dp(4), marginH, ui.dp(8));
+
+        LinearLayout row1 = new LinearLayout(activity);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+
+        SectionScreen appearance = byId.remove(AppearanceScreen.ID);
+        SectionScreen playback = byId.remove(PlaybackScreen.ID);
+        row1.addView(createBentoTile(AppearanceScreen.ID, appearance, com.risound.extension.system.shared.Lang.text("Оформление", "Appearance"),
+                com.risound.extension.system.shared.Lang.text("Темы, акценты, стиль", "Themes, Monet, style"), "appearance"));
+        View div1 = new View(activity);
+        row1.addView(div1, new LinearLayout.LayoutParams(ui.dp(8), 1));
+        row1.addView(createBentoTile(PlaybackScreen.ID, playback, com.risound.extension.system.shared.Lang.text("Плеер и звук", "Player & Sound"),
+                com.risound.extension.system.shared.Lang.text("Эквалайзер, таймер, DSP", "Equalizer, timer, DSP"), "playback"));
+
+        grid.addView(row1);
+
+        View rowDiv = new View(activity);
+        grid.addView(rowDiv, new LinearLayout.LayoutParams(1, ui.dp(8)));
+
+        LinearLayout row2 = new LinearLayout(activity);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+
+        SectionScreen wave = byId.remove(WaveScreen.ID);
+        SectionScreen widget = byId.remove(WidgetSettingsScreen.ID);
+        row2.addView(createBentoTile(WaveScreen.ID, wave, com.risound.extension.system.shared.Lang.text("Моя волна", "My Wave"),
+                com.risound.extension.system.shared.Lang.text("Поток, дедупликация", "Stream, deduplication"), "mix"));
+        View div2 = new View(activity);
+        row2.addView(div2, new LinearLayout.LayoutParams(ui.dp(8), 1));
+        row2.addView(createBentoTile(WidgetSettingsScreen.ID, widget, com.risound.extension.system.shared.Lang.text("Виджеты", "Widgets"),
+                com.risound.extension.system.shared.Lang.text("Рабочий стол 1×2..2×4", "Desktop 1×2..2×4"), "widget"));
+
+        grid.addView(row2);
+        return grid;
+    }
+
+    private View createBentoTile(String fallbackId, SectionScreen section, String title, String subtitle, String iconKey) {
+        LinearLayout tile = new LinearLayout(activity);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setLayoutParams(new LinearLayout.LayoutParams(0, ui.dp(102), 1f));
+        tile.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        tile.setElevation(ui.dp(4));
+
+        int accent = ui.accent();
+        int fill = ui.cardFill();
+
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{
+                        com.risound.extension.system.shared.Colors.withAlpha(fill, 0xE6),
+                        com.risound.extension.system.shared.Colors.withAlpha(fill, 0xB8)
+                });
+        bg.setCornerRadius(ui.dp(20));
+        bg.setStroke(Math.max(1, ui.dp(1)), ui.cardStroke());
+        tile.setBackground(bg);
+
+        try {
+            android.util.TypedValue out = new android.util.TypedValue();
+            activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, out, true);
+            tile.setForeground(activity.getDrawable(out.resourceId));
+        } catch (Throwable ignored) {
+        }
+
+        // Top icon row
+        LinearLayout topRow = new LinearLayout(activity);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        android.widget.ImageView icon = new android.widget.ImageView(activity);
+        Drawable d = SettingsIcons.icon(activity, iconKey);
+        if (d != null) icon.setImageDrawable(d);
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setCornerRadius(ui.dp(10));
+        badgeBg.setColor(com.risound.extension.system.shared.Colors.withAlpha(accent, 0x2E));
+        icon.setBackground(badgeBg);
+        int iconPad = ui.dp(7);
+        icon.setPadding(iconPad, iconPad, iconPad, iconPad);
+        icon.setColorFilter(accent);
+        topRow.addView(icon, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
+
+        View spacer = new View(activity);
+        topRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        android.widget.TextView chevron = new android.widget.TextView(activity);
+        chevron.setText("›");
+        chevron.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        chevron.setTextColor(0x66FFFFFF);
+        topRow.addView(chevron);
+
+        tile.addView(topRow);
+
+        // Title
+        android.widget.TextView titleView = new android.widget.TextView(activity);
+        titleView.setText(section != null ? section.title() : title);
+        titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        titleView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        titleView.setTextColor(0xFFFFFFFF);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleView.setPadding(0, ui.dp(6), 0, 0);
+        tile.addView(titleView);
+
+        // Subtitle
+        android.widget.TextView subView = new android.widget.TextView(activity);
+        subView.setText(subtitle);
+        subView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
+        subView.setTextColor(0x88FFFFFF);
+        subView.setSingleLine(true);
+        subView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tile.addView(subView);
+
+        final String targetId = section != null ? section.id() : fallbackId;
+        tile.setOnClickListener(v -> activity.startActivity(ui.screenIntent(targetId)));
+        return tile;
+    }
+
+    @Override
+    boolean onBackPressed() {
+        return search.closeIfOpen();
+    }
+}
