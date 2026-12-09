@@ -230,7 +230,8 @@ public class RiSoundDialog {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(surface);
         boolean expressive = com.risound.extension.ui.settings.BoolSettings.MATERIAL_EXPRESSIVE.get();
-        shape.setCornerRadius(dp(com.risound.extension.ui.theme.CardLook.of(context).radiusDp));
+        // Dialogs are short and content-sized: cap at half of a typical dialog height so the card never pills.
+        shape.setCornerRadius(dp(Math.min(com.risound.extension.ui.theme.CardLook.of(context).radiusDp, 28f)));
         shape.setStroke(Math.max(1, dp(1)), (accent & 0x00FFFFFF) | 0x40000000);
         card.setBackground(shape);
         card.setPadding(0, dp(expressive ? 24 : 22), 0, dp(expressive ? 18 : 14));

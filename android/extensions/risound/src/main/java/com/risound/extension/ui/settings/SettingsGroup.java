@@ -23,7 +23,8 @@ final class SettingsGroup extends LinearLayout {
 
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(ui.cardFill());
-        shape.setCornerRadius(ui.cardRadius());
+        // Group panels can be a single short row: cap past half a row's height, where the panel would pill.
+        shape.setCornerRadius(Math.min(ui.cardRadius(), ui.dp(28)));
         shape.setStroke(ui.dp(1), ui.cardStroke());
         setBackground(shape);
         // The rows' ripple and glow are cut at the rounded corners.

@@ -147,7 +147,8 @@ public final class RuntimeThemes {
         Theme made = make(seed, CUSTOM + "/" + settings.toJson(), dark, light,
                 CustomTheme.MODE_DARK.equals(settings.mode), CustomTheme.MODE_LIGHT.equals(settings.mode));
         try {
-            made.json.put("radii", new JSONObject().put("card", settings.radius).put("miniPlayer", settings.radius + 6));
+            // The mini player bar is row-height: its corner must stay within half of it, not grow past the global cap.
+            made.json.put("radii", new JSONObject().put("card", settings.radius).put("miniPlayer", Math.min(settings.radius + 6, 28)));
             made.json.put("effect", settings.effect);
         } catch (Exception ex) {
             throw new IllegalStateException(ex);
@@ -163,7 +164,7 @@ public final class RuntimeThemes {
         if (kept != null) return kept;
         Theme made = make(seed, key, PaletteEngine.monetDark(tones), PaletteEngine.monetLight(tones), false, false);
         try {
-            made.json.put("radii", new JSONObject().put("card", radius).put("miniPlayer", radius + 6));
+            made.json.put("radii", new JSONObject().put("card", radius).put("miniPlayer", Math.min(radius + 6, 28)));
         } catch (Exception ex) {
             throw new IllegalStateException(ex);
         }

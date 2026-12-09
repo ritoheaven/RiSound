@@ -27,14 +27,22 @@ import com.risound.extension.widgets.widget.SquarePlayerWidget;
  * Ensures SoundCloud's image provider authority matches RiSound's actual package name, allowing
  * Android's native MediaStyle notification to load the real, full-resolution album artwork.
  * <p>
- * Additionally caches and transmits high-resolution (512x512) track artwork directly to
+ * Additionally caches and transmits track artwork directly to
  * {@code MediaMetadataCompat.METADATA_KEY_ALBUM_ART} and {@code METADATA_KEY_ART} on the active
  * {@code MediaSessionCompat}, ensuring Samsung One UI Now Bar, lockscreen capsules, and
  * Dynamic Island overlays always display full album artwork instead of falling back to the app icon.
+ * <p>
+ * The metadata is written twice over: synchronously at build time ({@link #remember}/{@link #style},
+ * the cover SoundCloud already decoded) and asynchronously from the cache ({@link #publishToMediaSession}).
  */
 @SuppressWarnings("unused")
 public final class NotificationArtwork {
-    private static final int TARGET_ART_SIZE = 512;
+    // 320px keeps the metadata parcel (~410KB) well under Android's transaction limit.
+    private static final int TARGET_ART_SIZE = 320;
+    private static final String KEY_ALBUM_ART = "android.media.metadata.ALBUM_ART";
+    private static final String KEY_ART = "android.media.metadata.ART";
+    private static final String KEY_ALBUM_ART_URI = "android.media.metadata.ALBUM_ART_URI";
+    private static final ThreadLocal<Bitmap> REMEMBERED_COVER = new ThreadLocal<>();
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
@@ -55,6 +63,91 @@ public final class NotificationArtwork {
         Context context = Utils.getContext();
         checkAndInjectWidgetCover();
         return context == null ? original : context.getPackageName();
+    }
+
+    /**
+     * Injection point, first instruction of the metadata build: keep the cover SoundCloud already decoded for this
+     * track. {@code trackAndBitmap} is overwritten later in the method, so the bitmap is read out up front.
+     *
+     * @param trackAndBitmap The track with its loaded cover.
+     */
+    public static void remember(Object trackAndBitmap) {
+        REMEMBERED_COVER.remove();
+        try {
+            if (trackAndBitmap == null) return;
+            Class<?> type = trackAndBitmap.getClass();
+            java.util.List<Object[]> nested = new java.util.ArrayList<>();
+            while (type != null) {
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    field.setAccessible(true);
+                    Object value = java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                        ? field.get(null) : field.get(trackAndBitmap);
+                    if (value instanceof Bitmap) {
+                        REMEMBERED_COVER.set((Bitmap) value);
+                        return;
+                    }
+                    if (value != null && !field.getType().isPrimitive()
+                        && !value.getClass().getName().startsWith("java.lang.")) {
+                        nested.add(new Object[]{field.getName(), value});
+                    }
+                }
+                type = type.getSuperclass();
+            }
+            for (Object[] entry : nested) {
+                Object holder = entry[1];
+                Class<?> holderType = holder.getClass();
+                while (holderType != null) {
+                    for (java.lang.reflect.Field field : holderType.getDeclaredFields()) {
+                        if (field.getType() != Bitmap.class) continue;
+                        field.setAccessible(true);
+                        Object value = field.get(holder);
+                        if (value instanceof Bitmap) {
+                            REMEMBERED_COVER.set((Bitmap) value);
+                            return;
+                        }
+                    }
+                    holderType = holderType.getSuperclass();
+                }
+            }
+        } catch (Throwable t) {
+            Logger.printDebug(() -> "NotificationArtwork.remember: " + t.getMessage());
+        }
+    }
+
+    /**
+     * Injection point, just before {@code MediaMetadataCompat.Builder.build()}: the address would win over the
+     * bitmap for many readers (islands, capsules, Android Auto), so it is cleared and the bitmap is put in
+     * next to it. Synchronous, so every metadata SoundCloud publishes carries the cover.
+     *
+     * @param builder The {@code MediaMetadataCompat.Builder} with the cover already put in.
+     */
+    public static void style(Object builder) {
+        Bitmap cover = REMEMBERED_COVER.get();
+        REMEMBERED_COVER.remove();
+        try {
+            if (cover == null || cover.isRecycled()) cover = currentArtwork;
+            if (cover == null || cover.isRecycled() || builder == null) return;
+            Bitmap sized = downscaleForMetadata(cover);
+            Class<?> type = builder.getClass();
+            Method putString = type.getMethod("putString", String.class, String.class);
+            Method putBitmap = type.getMethod("putBitmap", String.class, Bitmap.class);
+            putString.invoke(builder, KEY_ALBUM_ART_URI, null);
+            putBitmap.invoke(builder, KEY_ALBUM_ART, sized);
+            putBitmap.invoke(builder, KEY_ART, sized);
+        } catch (Throwable t) {
+            Logger.printDebug(() -> "NotificationArtwork.style: " + t.getMessage());
+        }
+    }
+
+    /** Downscales (never upscales, never recycles the source) to the metadata budget. */
+    private static Bitmap downscaleForMetadata(Bitmap source) {
+        int w = source.getWidth();
+        int h = source.getHeight();
+        int longest = Math.max(w, h);
+        if (longest <= TARGET_ART_SIZE) return source;
+        float scale = (float) TARGET_ART_SIZE / longest;
+        return Bitmap.createScaledBitmap(source,
+            Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
     }
 
     /** Returns currently cached 512x512 artwork bitmap, or synthesized fallback with calligraphic "R" logo. */
@@ -242,6 +335,12 @@ public final class NotificationArtwork {
                     }
                 }
 
+                // The copied metadata still holds the address, which wins over the bitmap for many readers.
+                try {
+                    metadataBuilderClass.getMethod("putString", String.class, String.class)
+                        .invoke(builder, KEY_ALBUM_ART_URI, null);
+                } catch (Throwable ignored) {
+                }
                 Method putBitmapMethod = metadataBuilderClass.getMethod("putBitmap", String.class, Bitmap.class);
                 putBitmapMethod.invoke(builder, "android.media.metadata.ALBUM_ART", bitmap);
                 putBitmapMethod.invoke(builder, "android.media.metadata.ART", bitmap);
@@ -253,7 +352,7 @@ public final class NotificationArtwork {
                 Method setMetadataMethod = session.getClass().getMethod("setMetadata", Class.forName("android.support.v4.media.MediaMetadataCompat"));
                 setMetadataMethod.invoke(session, updatedMetadata);
 
-                Logger.printInfo(() -> "NotificationArtwork: injected 512x512 artwork into MediaSessionCompat (attempt " + attempt + ")");
+                Logger.printInfo(() -> "NotificationArtwork: injected artwork into MediaSessionCompat (attempt " + attempt + ")");
             } catch (Throwable t) {
                 Logger.printDebug(() -> "NotificationArtwork.publishToMediaSession: " + t.getMessage());
             }

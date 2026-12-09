@@ -50,6 +50,7 @@ import com.risound.extension.system.login.LoginLogsButton;
 import com.risound.extension.network.network.NetworkBanner;
 import com.risound.extension.system.permissions.WelcomePermissions;
 import com.risound.extension.audio.player.MiniPlayerRipple;
+import com.risound.extension.audio.player.VivoMusicCard;
 import com.risound.extension.network.search.SearchSourceSwitch;
 import com.risound.extension.ui.settings.Settings;
 import com.risound.extension.system.shared.RiSoundDialog;
@@ -123,6 +124,7 @@ public final class UpdateChecker {
                 .add("login logs", LoginLogsButton::onActivityResumed)
                 .add("accounts", com.risound.extension.system.login.AccountEntry::onActivityResumed)
                 .add("mini player ripple", MiniPlayerRipple::onActivityResumed)
+                .add("vivo card", VivoMusicCard::onActivityResumed)
                 .add("batched preferences", activity -> {
                 }, activity -> com.risound.extension.system.shared.BatchedPreferences.flushAll());
     }

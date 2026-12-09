@@ -195,6 +195,15 @@ public final class CardSurfaces {
 
     private static final java.util.Map<View, Carded> CARDED = new java.util.WeakHashMap<>();
 
+    /**
+     * A corner radius never longer than half the smaller side: past that (rows are 56dp tall, so past 28dp) the shape
+     * turns into a pill and the clip eats the row's ends.
+     */
+    private static float clampedRadius(float radiusPx, int width, int height) {
+        int minSide = Math.min(width, height);
+        return minSide > 0 ? Math.min(radiusPx, minSide / 2f) : radiusPx;
+    }
+
     private static void card(View row) {
         Context context = row.getContext();
         CardLook card = CardLook.of(context);
@@ -210,21 +219,23 @@ public final class CardSurfaces {
         row.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
             public void getOutline(View view, android.graphics.Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                    clampedRadius(radiusPx, view.getWidth(), view.getHeight()));
             }
         });
         row.setClipToOutline(true);
         applyArtworkCorners(row, radiusPx);
         protectTextSpacing(row, density);
+        float shapeRadius = clampedRadius(radiusPx, row.getWidth(), row.getHeight());
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(card.fill);
-        shape.setCornerRadius(radiusPx);
+        shape.setCornerRadius(shapeRadius);
         if (com.risound.extension.ui.settings.BoolSettings.CARDS_ENABLED.get() && card.outline != 0) {
             shape.setStroke(Math.max(1, Math.round(density)), card.outline);
         }
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
-        mask.setCornerRadius(radiusPx);
+        mask.setCornerRadius(shapeRadius);
         int ripple = Colors.withAlpha(RiSoundTheme.palette(context, "primary"), 0x22);
         RippleDrawable background = new RippleDrawable(ColorStateList.valueOf(ripple), shape, mask);
         row.setBackground(background);
@@ -347,6 +358,7 @@ public final class CardSurfaces {
             radius = Math.min(cardRadiusPx, 13f * density);
         } else {
             radius = Math.max(0f, cardRadiusPx - 2f * density);
+            if (minSide > 0) radius = Math.min(radius, minSide / 2f);
         }
         syncCardViewRadius(v, radius);
     }
