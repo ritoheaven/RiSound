@@ -69,6 +69,8 @@ public final class UpdateChecker {
     public static final String TELEGRAM_URL = "https://t.me/ritoheaven";
     private static final String LATEST_RELEASE_API =
             "https://api.github.com/repos/ritoheaven/RiSound/releases/latest";
+    private static final String LATEST_RELEASE_BY_TAG_API =
+            "https://api.github.com/repos/ritoheaven/RiSound/releases/tags/";
 
     public interface Callback {
         /** Called on the main thread. {@code release} is null if there is no newer version or the check failed. */
@@ -200,6 +202,87 @@ public final class UpdateChecker {
     }
 
     private static Release fetchNewerRelease() throws Exception {
+        // The latest tag comes from the web redirect, not the API: api.github.com allows 60 requests/hour per IP and
+        // a shared carrier address exhausts that silently (HTTP 403, no dialog). The tag is enough to know there is a
+        // newer release; the details (notes, exact asset, size) are best-effort below.
+        String tag = resolveLatestTag();
+        if (tag == null) return fetchNewerReleaseFromApi();
+
+        String version = tag.startsWith("v") ? tag.substring(1) : tag;
+        if (compareVersions(version, VERSION) <= 0) return null;
+
+        String url = REPOSITORY_URL + "/releases/tag/" + tag;
+        String title = "RiSound " + tag;
+        String body = "";
+        String downloadUrl = REPOSITORY_URL + "/releases/download/" + tag
+                + "/RiSound-v" + version + "-release.apk";
+        long fileSize = 0;
+        try {
+            JSONObject json = fetchReleaseJson(LATEST_RELEASE_BY_TAG_API + tag);
+            if (json != null) {
+                url = json.optString("html_url", url);
+                title = json.optString("name", title);
+                body = json.optString("body", body);
+                JSONArray assets = json.optJSONArray("assets");
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject asset = assets.optJSONObject(i);
+                        if (asset != null) {
+                            String name = asset.optString("name", "");
+                            if (name.endsWith(".apk")) {
+                                downloadUrl = asset.optString("browser_download_url", downloadUrl);
+                                fileSize = asset.optLong("size", 0);
+                                if (name.contains("release")) break;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Rate-limited or offline: the constructed download URL above still works.
+        }
+        return new Release(version, url, downloadUrl, title, body, fileSize);
+    }
+
+    /** The latest release tag from the /releases/latest redirect Location (.../releases/tag/vX.Y.Z), or null. */
+    private static String resolveLatestTag() {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(REPOSITORY_URL + "/releases/latest").openConnection();
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(10_000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("User-Agent", "RiSound-OTA/" + VERSION);
+            int code = connection.getResponseCode();
+            if (code != HttpURLConnection.HTTP_MOVED_PERM && code != HttpURLConnection.HTTP_MOVED_TEMP) return null;
+            String location = connection.getHeaderField("Location");
+            if (location == null) return null;
+            int slash = location.lastIndexOf('/');
+            return slash >= 0 && slash + 1 < location.length() ? location.substring(slash + 1) : null;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    /** One release by tag from the API, or null when it cannot be fetched (rate limit, no such tag). */
+    private static JSONObject fetchReleaseJson(String apiUrl) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(apiUrl).openConnection();
+        try {
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(10_000);
+            connection.setRequestProperty("Accept", "application/vnd.github+json");
+            connection.setRequestProperty("User-Agent", "RiSound-OTA/" + VERSION);
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            return new JSONObject(read(connection.getInputStream()));
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /** The original whole-check via /releases/latest JSON, kept as the fallback when the redirect gives no tag. */
+    private static Release fetchNewerReleaseFromApi() throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(LATEST_RELEASE_API).openConnection();
         try {
             connection.setConnectTimeout(10_000);
