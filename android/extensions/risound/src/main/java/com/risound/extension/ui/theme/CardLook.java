@@ -48,7 +48,7 @@ public final class CardLook {
         boolean cardsEnabled = BoolSettings.CARDS_ENABLED.get();
         boolean expressive = BoolSettings.MATERIAL_EXPRESSIVE.get();
         int defaultRadius = expressive ? 28 : DEFAULT_RADIUS_DP;
-        int radius = (int) Math.max(0, Math.min(36, Settings.getLong(Settings.CARDS_RADIUS, defaultRadius)));
+        int radius = (int) Math.max(0, Math.min(28, Settings.getLong(Settings.CARDS_RADIUS, defaultRadius)));
         int opacity = (int) Settings.getLong(Settings.CARDS_OPACITY, DEFAULT_OPACITY);
         int outlineChoice = (int) Settings.getLong(Settings.CARDS_OUTLINE, OUTLINE_ACCENT);
 

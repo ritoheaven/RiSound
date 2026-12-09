@@ -123,10 +123,10 @@ final class AppearanceScreen extends SectionScreen {
         list.addView(new ThemeDropdown(ui).create());
         list.addView(ui.createSliderRow(
                 text("Глобальный радиус скругления", "Global corner radius"),
-                text("Радиус скругления для всех карточек, диалогов, панелей и плеера (0–36 dp).",
-                        "Corner radius for all cards, dialogs, panels, and player (0–36 dp)."),
-                36,
-                (int) Settings.getLong(Settings.CARDS_RADIUS, com.risound.extension.ui.theme.CardLook.DEFAULT_RADIUS_DP),
+                text("Радиус скругления для всех карточек, диалогов, панелей и плеера (0–28 dp).",
+                        "Corner radius for all cards, dialogs, panels, and player (0–28 dp)."),
+                28,
+                Math.min(28, (int) Settings.getLong(Settings.CARDS_RADIUS, com.risound.extension.ui.theme.CardLook.DEFAULT_RADIUS_DP)),
                 value -> value + " dp",
                 value -> {},
                 value -> {
