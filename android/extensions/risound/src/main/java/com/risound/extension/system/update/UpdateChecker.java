@@ -98,6 +98,8 @@ public final class UpdateChecker {
     private static WeakReference<Activity> resumedActivity = new WeakReference<>(null);
     /** The release to offer, until the user has closed its dialog in any way. */
     private static Release pendingRelease;
+    /** An accepted update waiting for the install permission: resumes on return once it is granted. */
+    private static Release pendingInstallRelease;
     private static WeakReference<Activity> dialogActivity = new WeakReference<>(null);
     private static WeakReference<Dialog> activeDialog = new WeakReference<>(null);
     private static boolean checkedThisLaunch;
@@ -138,6 +140,12 @@ public final class UpdateChecker {
             @Override
             public void onActivityResumed(Activity activity) {
                 resumedActivity = new WeakReference<>(activity);
+                Release pendingInstall = pendingInstallRelease;
+                if (pendingInstall != null
+                        && activity.getPackageManager().canRequestPackageInstalls()) {
+                    pendingInstallRelease = null;
+                    startDownloadAndInstall(activity, pendingInstall);
+                }
                 hooks.resumed(activity);
             }
 
@@ -241,6 +249,9 @@ public final class UpdateChecker {
         } catch (Exception ignored) {
             // Rate-limited or offline: the constructed download URL above still works.
         }
+        if (TextUtils.isEmpty(body)) {
+            body = fetchReleaseBodyFromHtml(tag);
+        }
         return new Release(version, url, downloadUrl, title, body, fileSize);
     }
 
@@ -278,6 +289,41 @@ public final class UpdateChecker {
             return new JSONObject(read(connection.getInputStream()));
         } finally {
             connection.disconnect();
+        }
+    }
+
+    /**
+     * The release notes from the release page HTML, for when the API is rate-limited (HTTP 403): the page is not.
+     * The notes sit between the markdown-body div and the Box-footer; tags are stripped down to text.
+     */
+    private static String fetchReleaseBodyFromHtml(String tag) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(REPOSITORY_URL + "/releases/tag/" + tag).openConnection();
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(15_000);
+            connection.setRequestProperty("User-Agent", "RiSound-OTA/" + VERSION);
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return "";
+            String html = read(connection.getInputStream());
+            int start = html.indexOf("markdown-body");
+            if (start < 0) return "";
+            int gt = html.indexOf('>', start);
+            if (gt < 0) return "";
+            int end = html.indexOf("Box-footer", gt);
+            if (end <= gt) return "";
+            String frag = html.substring(gt + 1, end);
+            frag = frag.replaceAll("(?i)<br[^>]*>", "\n");
+            frag = frag.replaceAll("(?i)</(p|li|h[1-6]|tr|pre|div)>", "\n");
+            frag = frag.replaceAll("(?i)<li[^>]*>", "\n• ");
+            frag = frag.replaceAll("<[^>]+>", "");
+            frag = frag.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+                    .replace("&#39;", "'").replace("&nbsp;", " ").replace("&amp;", "&");
+            frag = frag.replaceAll("\n{3,}", "\n\n").trim();
+            return frag.length() > 4000 ? frag.substring(0, 4000) : frag;
+        } catch (Exception ignored) {
+            return "";
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
@@ -483,6 +529,9 @@ public final class UpdateChecker {
                 } catch (Exception ex) {
                     Logger.printException(() -> "Could not open unknown sources settings", ex);
                 }
+                // Wait for the permission here instead of downloading pointlessly: onActivityResumed resumes.
+                pendingInstallRelease = release;
+                return;
             }
         }
 
@@ -661,7 +710,7 @@ public final class UpdateChecker {
 
             Uri apkUri = FileProvider.getUriForFile(
                     context,
-                    context.getPackageName() + ".risound.fileprovider",
+                    context.getPackageName() + ".fileprovider",
                     apkFile
             );
 
