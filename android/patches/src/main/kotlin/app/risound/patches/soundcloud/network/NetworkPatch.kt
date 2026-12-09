@@ -11,6 +11,7 @@ import app.revanced.patcher.extensions.methodReference
 import app.revanced.patcher.extensions.replaceInstruction
 import app.revanced.patcher.gettingFirstMethodDeclaratively
 import app.revanced.patcher.name
+import app.revanced.patcher.parameterTypes
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.returnType
@@ -21,12 +22,13 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lcom/risound/extension/network/network/NetworkPatch;"
 
 /**
- * OkHttp is not obfuscated, and every client of the app, including its own copies made with
- * newBuilder(), is created by this method.
+ * Every OkHttpClient of the app (including copies made with newBuilder()) is constructed here
+ * from its Builder, even when Builder.build() is inlined by R8.
  */
 private val BytecodePatchContext.okHttpBuildMethod by gettingFirstMethodDeclaratively {
-    name("build")
-    definingClass("Lokhttp3/OkHttpClient\$Builder;")
+    name("<init>")
+    definingClass("Lokhttp3/OkHttpClient;")
+    parameterTypes("Lokhttp3/OkHttpClient\$Builder;")
 }
 
 /** SoundCloud's own "is the network connected" check, used for offline mode, sync and retries. */
@@ -42,11 +44,11 @@ private val BytecodePatchContext.dataDomeChallengeStartMethod by gettingFirstMet
     definingClass("Lco/datadome/sdk/l;")
 }
 
-/** Network: Adds network options to the app HTTP clients, including a developer option that simulates a slow connection. Part of the "Arsound" patch, not shown on its own. */
+/** Network: Adds network options to the app HTTP clients, including a developer option that simulates a slow connection. Part of the "RiSound" patch, not shown on its own. */
 val networkPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // Ask before the bot protection check screen opens over the app.
@@ -64,7 +66,7 @@ val networkPatch = bytecodePatch {
 
         okHttpBuildMethod.addInstructions(
             0,
-            "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->onBuild(Ljava/lang/Object;)V",
+            "invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->onBuild(Ljava/lang/Object;)V",
         )
 
         // Every "return pN" of the method passes the result through the region guard first.

@@ -112,7 +112,7 @@ private fun MutableMethod.cardOnFirstCallResult(callClass: String, callName: Str
  * The idea is KayLight2's (github.com/KayLight2/arsound, branch feature/cards-and-borders).
  */
 val cardSurfacesPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         swipeCellMethod.apply {

@@ -39,7 +39,7 @@ public final class NextTrackPreload {
     private static final long RETRY_MS = 5 * 60_000;
 
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "arsound-next-track");
+        Thread thread = new Thread(runnable, "risound-next-track");
         thread.setPriority(Thread.MIN_PRIORITY);
         return thread;
     });
@@ -48,6 +48,7 @@ public final class NextTrackPreload {
     private static long checkedAt;
     /** The track being loaded; a load stops at its next piece once this is another one. */
     private static String wanted;
+    private static long trackGeneration;
     private static String failed;
     private static long failedAt;
 
@@ -73,24 +74,27 @@ public final class NextTrackPreload {
         } catch (Throwable ex) {
             return;
         }
+        long generation;
         synchronized (lock) {
             long now = SystemClock.elapsedRealtime();
             if (busy || now - checkedAt < CHECK_EVERY_MS) return;
             busy = true;
             checkedAt = now;
+            generation = trackGeneration;
         }
-        worker.execute(() -> loadNext(aroundSnapshot));
+        worker.execute(() -> loadNext(aroundSnapshot, generation));
     }
 
     /** Another track starts: a load for a track that is no longer next stops, and the queue is looked at again. */
     static void onTrackChanged() {
         synchronized (lock) {
+            trackGeneration++;
             wanted = null;
             checkedAt = 0;
         }
     }
 
-    private static void loadNext(String[] around) {
+    private static void loadNext(String[] around, long generation) {
         String next = null;
         try {
             Context context = Utils.getContext();
@@ -102,6 +106,7 @@ public final class NextTrackPreload {
             if (next == null || DownloadTrackPatch.playableSource(next) != null) return;
             String id = next;
             synchronized (lock) {
+                if (generation != trackGeneration) return;
                 if (id.equals(failed) && SystemClock.elapsedRealtime() - failedAt < RETRY_MS) return;
                 wanted = id;
             }
@@ -149,22 +154,21 @@ public final class NextTrackPreload {
         Object queue = PlayQueueApi.queue(manager);
         if (queue == null) return new String[]{null, null};
         int position = PlayQueueApi.position(manager);
-        List<?> items = (List<?>) queue.getClass().getMethod("items").invoke(queue);
+        int size = PlayQueueApi.size(queue);
         int next = position + 1;
         String repeat = PlayQueueApi.repeatName(queue);
         if (PlayQueueApi.REPEAT_ONE.equals(repeat)) next = -1;
-        else if (next >= items.size() && PlayQueueApi.REPEAT_ALL.equals(repeat)) next = 0;
-        return new String[]{trackIdAt(items, position), trackIdAt(items, next)};
+        else if (next >= size && PlayQueueApi.REPEAT_ALL.equals(repeat)) next = 0;
+        return new String[]{trackIdAt(queue, size, position), trackIdAt(queue, size, next)};
     }
 
     /**
      * The id of the queue item at a place if it is a track on SoundCloud; null for ads, imported files (their urns
      * are {@code sc-local:tracks:...}) and places outside the queue.
      */
-    private static String trackIdAt(List<?> items, int index) throws Exception {
-        if (index < 0 || index >= items.size()) return null;
-        Object item = items.get(index);
-        String urn = String.valueOf(item.getClass().getMethod("getUrn").invoke(item));
+    private static String trackIdAt(Object queue, int size, int index) throws Exception {
+        if (index < 0 || index >= size) return null;
+        String urn = String.valueOf(queue.getClass().getMethod("getUrn", int.class).invoke(queue, index));
         if (!urn.startsWith(TRACK_URN)) return null;
         String id = urn.substring(TRACK_URN.length());
         return id.matches("\\d+") ? id : null;

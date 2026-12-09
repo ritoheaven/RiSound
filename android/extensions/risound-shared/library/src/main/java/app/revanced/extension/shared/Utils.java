@@ -250,7 +250,7 @@ public class Utils {
     private static final ThreadPoolExecutor overflowPool = new ThreadPoolExecutor(
             1, 1, 10, TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(),
             r -> {
-                Thread t = new Thread(r, "Arsound background overflow");
+                Thread t = new Thread(r, "RiSound background overflow");
                 t.setPriority(Thread.NORM_PRIORITY);
                 return t;
             });

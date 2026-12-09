@@ -167,7 +167,7 @@ public final class OfflineArtwork {
         return bytes;
     }
 
-    /** A fresh {@code okhttp3.Response} with the picture. OkHttp is not obfuscated: found by name. */
+    /** A fresh {@code okhttp3.Response} with the picture; OkHttp's methods are found by shape (obfuscated names). */
     private static Object response(Object request, byte[] bytes, String type, String cacheControl) throws Throwable {
         ClassLoader loader = request.getClass().getClassLoader();
         Class<?> requestClass = Class.forName("okhttp3.Request", false, loader);
@@ -175,21 +175,31 @@ public final class OfflineArtwork {
         Class<?> protocolClass = Class.forName("okhttp3.Protocol", false, loader);
         Class<?> bodyClass = Class.forName("okhttp3.ResponseBody", false, loader);
         Class<?> mediaTypeClass = Class.forName("okhttp3.MediaType", false, loader);
-        Object mediaType = mediaTypeClass.getMethod("parse", String.class).invoke(null, type);
+        Class<?> companionClass = Class.forName("okhttp3.MediaType$Companion", false, loader);
+        Object mediaType = NetworkPatch.findMethod(companionClass, 1, String.class, null, mediaTypeClass, "parse")
+                .invoke(null, type);
         Object body;
         try {
-            body = bodyClass.getMethod("create", byte[].class, mediaTypeClass).invoke(null, bytes, mediaType);
+            body = NetworkPatch.findMethod(bodyClass, 2, byte[].class, mediaTypeClass, null, "create")
+                    .invoke(null, bytes, mediaType);
         } catch (NoSuchMethodException ex) {
-            body = bodyClass.getMethod("create", mediaTypeClass, byte[].class).invoke(null, mediaType, bytes);
+            body = NetworkPatch.findMethod(bodyClass, 2, mediaTypeClass, byte[].class, null, "create")
+                    .invoke(null, mediaType, bytes);
         }
+        Class<?> headersBuilderClass = Class.forName("okhttp3.Headers$Builder", false, loader);
+        Object headersBuilder = headersBuilderClass.getConstructor().newInstance();
+        NetworkPatch.findMethod(headersBuilderClass, 2, String.class, String.class, null, "add")
+                .invoke(headersBuilder, "Cache-Control", cacheControl);
+        Object http11 = NetworkPatch.findField(protocolClass, protocolClass, "HTTP_1_1").get(null);
         Object builder = builderClass.getConstructor().newInstance();
-        builderClass.getMethod("request", requestClass).invoke(builder, request);
-        builderClass.getMethod("protocol", protocolClass).invoke(builder, protocolClass.getField("HTTP_1_1").get(null));
-        builderClass.getMethod("code", int.class).invoke(builder, 200);
-        builderClass.getMethod("message", String.class).invoke(builder, "OK");
-        builderClass.getMethod("header", String.class, String.class).invoke(builder, "Cache-Control", cacheControl);
-        builderClass.getMethod("body", bodyClass).invoke(builder, body);
-        return builderClass.getMethod("build").invoke(builder);
+        NetworkPatch.findField(builderClass, requestClass, "request").set(builder, request);
+        NetworkPatch.findField(builderClass, protocolClass, "protocol").set(builder, http11);
+        NetworkPatch.findField(builderClass, int.class, "code").setInt(builder, 200);
+        NetworkPatch.findField(builderClass, String.class, "message").set(builder, "OK");
+        NetworkPatch.findField(builderClass, headersBuilderClass, "headers").set(builder, headersBuilder);
+        NetworkPatch.findField(builderClass, bodyClass, "body").set(builder, body);
+        return NetworkPatch.findMethod(builderClass, 0, null, null, Class.forName("okhttp3.Response", false, loader), "build")
+                .invoke(builder);
     }
 
     /** Marks a cover as used now, so the trim keeps it. */

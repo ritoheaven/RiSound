@@ -34,7 +34,7 @@ private val BytecodePatchContext.accountRemovalAllowedMethod by gettingFirstMeth
 val accountSwitchPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         accountRemovalAllowedMethod.apply {

@@ -9,14 +9,14 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * The strings and plurals SoundCloud translates into other languages, translated into Russian.
- * Kept in resources/soundcloud/translation; merged into res/values-ru next to Arsound's own Russian strings.
+ * Kept in resources/soundcloud/translation; merged into res/values-ru next to RiSound's own Russian strings.
  */
 private val TRANSLATIONS = mapOf(
     "strings-ru.xml" to "strings.xml",
     "plurals-ru.xml" to "plurals.xml",
 )
 
-/** Russian: Translates the SoundCloud interface into Russian and offers Russian in the per-app language list. Part of the "Arsound" patch, not shown on its own. */
+/** Russian: Translates the SoundCloud interface into Russian and offers Russian in the per-app language list. Part of the "RiSound" patch, not shown on its own. */
 val russianTranslationPatch = resourcePatch {
     compatibleWith("com.soundcloud.android")
 
@@ -41,7 +41,7 @@ val russianTranslationPatch = resourcePatch {
             }
         }
 
-        // Russian in the system list of app languages (Settings → Apps → Arsound → Language).
+        // Russian in the system list of app languages (Settings → Apps → RiSound → Language).
         document("res/xml/locales_config.xml").use { document ->
             val config = document.documentElement
             val listed = config.getElementsByTagName("locale").asSequence()

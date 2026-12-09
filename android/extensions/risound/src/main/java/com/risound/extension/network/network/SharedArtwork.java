@@ -1,5 +1,6 @@
 package com.risound.extension.network.network;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -42,8 +43,8 @@ final class SharedArtwork {
     /** By address, oldest first; guarded by itself. */
     private static final Map<String, Entry> entries = new LinkedHashMap<>(16, .75f, true);
 
-    private static volatile Method code, body, contentLength, contentType, bytes, newBuilder,
-            builderRequest, builderBody, build, create;
+    private static volatile Field code, body, builderRequest, builderBody;
+    private static volatile Method contentLength, contentType, bytes, newBuilder, build, create;
     private static volatile boolean createBytesFirst;
 
     private SharedArtwork() {
@@ -148,8 +149,8 @@ final class SharedArtwork {
      */
     private static byte[] read(Entry entry, Object response) throws Throwable {
         lookUp(response);
-        if ((int) code.invoke(response) != 200) return null;
-        Object responseBody = body.invoke(response);
+        if (code.getInt(response) != 200) return null;
+        Object responseBody = body.get(response);
         if (responseBody == null || (long) contentLength.invoke(responseBody) > MAX_BYTES) return null;
         entry.mediaType = contentType.invoke(responseBody);
         // Reading the whole body also completes the loader's own disk cache entry.
@@ -159,15 +160,15 @@ final class SharedArtwork {
     /** The kept answer with a fresh body, for the given request. */
     private static Object copy(Entry entry, Object request) throws Throwable {
         Object builder = newBuilder.invoke(entry.response);
-        builderRequest.invoke(builder, request);
+        builderRequest.set(builder, request);
         Object responseBody = createBytesFirst
                 ? create.invoke(null, entry.body, entry.mediaType)
                 : create.invoke(null, entry.mediaType, entry.body);
-        builderBody.invoke(builder, responseBody);
+        builderBody.set(builder, responseBody);
         return build.invoke(builder);
     }
 
-    /** OkHttp is not obfuscated; its methods are found by name once. */
+    /** OkHttp's methods are found once, by shape: SoundCloud's builds obfuscate its names. */
     private static void lookUp(Object response) throws Exception {
         if (create != null) return;
         ClassLoader loader = response.getClass().getClassLoader();
@@ -176,23 +177,21 @@ final class SharedArtwork {
         Class<?> requestClass = Class.forName("okhttp3.Request", false, loader);
         Class<?> mediaTypeClass = Class.forName("okhttp3.MediaType", false, loader);
         Class<?> builderClass = Class.forName("okhttp3.Response$Builder", false, loader);
-        code = responseClass.getMethod("code");
-        body = responseClass.getMethod("body");
-        newBuilder = responseClass.getMethod("newBuilder");
-        contentLength = bodyClass.getMethod("contentLength");
-        contentType = bodyClass.getMethod("contentType");
-        bytes = bodyClass.getMethod("bytes");
-        builderRequest = builderClass.getMethod("request", requestClass);
-        builderBody = builderClass.getMethod("body", bodyClass);
-        build = builderClass.getMethod("build");
-        Method found;
+        code = NetworkPatch.findField(responseClass, int.class, "code");
+        body = NetworkPatch.findField(responseClass, bodyClass, "body");
+        newBuilder = NetworkPatch.findMethod(responseClass, 0, null, null, builderClass, "newBuilder");
+        contentLength = NetworkPatch.findMethod(bodyClass, 0, null, null, long.class, "contentLength");
+        contentType = NetworkPatch.findMethod(bodyClass, 0, null, null, mediaTypeClass, "contentType");
+        bytes = NetworkPatch.findMethod(bodyClass, 0, null, null, byte[].class, "bytes");
+        builderRequest = NetworkPatch.findField(builderClass, requestClass, "request");
+        builderBody = NetworkPatch.findField(builderClass, bodyClass, "body");
+        build = NetworkPatch.findMethod(builderClass, 0, null, null, responseClass, "build");
         try {
-            found = bodyClass.getMethod("create", byte[].class, mediaTypeClass);
+            create = NetworkPatch.findMethod(bodyClass, 2, byte[].class, mediaTypeClass, null, "create");
             createBytesFirst = true;
         } catch (NoSuchMethodException ex) {
-            found = bodyClass.getMethod("create", mediaTypeClass, byte[].class);
+            create = NetworkPatch.findMethod(bodyClass, 2, mediaTypeClass, byte[].class, null, "create");
             createBytesFirst = false;
         }
-        create = found;
     }
 }

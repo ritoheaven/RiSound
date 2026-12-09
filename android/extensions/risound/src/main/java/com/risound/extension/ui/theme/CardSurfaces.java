@@ -27,6 +27,8 @@ import app.revanced.extension.shared.Utils;
 import com.risound.extension.audio.player.MiniPlayerRipple;
 import com.risound.extension.system.shared.Colors;
 import kotlin.Unit;
+
+import com.risound.extension.system.shared.KotlinUnit;
 import kotlin.jvm.functions.Function1;
 
 /**
@@ -550,7 +552,7 @@ public final class CardSurfaces {
                 }
             }
             content.drawContent();
-            return Unit.INSTANCE;
+            return KotlinUnit.VALUE;
         }
 
         /** Draws the card on the cell's own canvas. */

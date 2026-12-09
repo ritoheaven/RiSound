@@ -10,7 +10,7 @@ import com.risound.extension.system.shared.AppResources;
 
 /**
  * Finds the icon of a settings row by a short key such as "wallpaper" or "storage". The row's own picture
- * {@code arsound_set_<key>} (copied into the app by the settings resource patch) comes first, then SoundCloud's own
+ * {@code risound_set_<key>} (copied into the app by the settings resource patch) comes first, then SoundCloud's own
  * drawables in the order of the table below; a key without any picture gives null and the row simply has no icon. So a
  * missing resource can never break a screen. Used by {@link SettingRow}.
  */

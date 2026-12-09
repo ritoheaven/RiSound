@@ -73,12 +73,12 @@ private val BytecodePatchContext.setImageViewMethod by gettingFirstMethodDeclara
  * graphics cache holds. The artwork keeps those pictures only while its corners are rounded, does not set corners
  * it already has, and the pages beside the one in view sit the slide out. Also tells the extension what the sheet
  * does, which it times for the playback log and uses to let the theme animation and other per-frame work wait.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val smoothSheetPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The range form everywhere: the methods have dozens of registers, and a plain invoke-static only reaches

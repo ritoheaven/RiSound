@@ -3,25 +3,74 @@ package app.risound.patches.soundcloud.player
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.requireResolved
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
+import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.extensions.fieldReference
+import app.revanced.patcher.extensions.getInstruction
+import app.revanced.patcher.extensions.methodReference
 import app.revanced.patcher.gettingFirstMethodDeclaratively
 import app.revanced.patcher.name
 import app.revanced.patcher.parameterTypes
 import app.revanced.patcher.patch.BytecodePatchContext
+import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.returnType
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 private const val EXTENSION_CLASS_DESCRIPTOR = "Lcom/risound/extension/audio/player/PlaybackEvents;"
+private const val FOREGROUND_GUARD_DESCRIPTOR = "Lcom/risound/extension/audio/player/MediaForegroundGuard;"
 
 private const val PROGRESS_EVENT = "Lcom/soundcloud/android/playback/core/event/ProgressChangeEvent;"
+private const val MEDIA_NOTIFICATION_MANAGER = "Lcom/soundcloud/android/playback/players/MediaNotificationManager;"
+private const val MEDIA_SERVICE = "Lcom/soundcloud/android/playback/players/MediaService;"
+private const val MEDIA_CONTROLLER = "Landroid/support/v4/media/session/MediaControllerCompat;"
+private const val ANDROID_SERVICE = "Landroid/app/Service;"
 
 /** Hands the player's position report on to the session: about twice a second while a track plays. */
 private val BytecodePatchContext.progressChangedMethod by gettingFirstMethodDeclaratively {
     definingClass("Lcom/soundcloud/android/playback/players/playback/local/LocalPlayback;")
     returnType("V")
     parameterTypes(PROGRESS_EVENT)
+}
+
+/** Reads the player's actual volume; the extension checks it to recover from a silent player (ticket #167). */
+private val BytecodePatchContext.playerGetVolumeMethod by gettingFirstMethodDeclaratively {
+    definingClass("Lcom/soundcloud/android/exoplayer/BaseExoPlayer;")
+    name("getVolume")
+    returnType("F")
+    parameterTypes()
+}
+
+/** Decides whether playback state changes call startNotification (startForeground) or updateNotification (notify). */
+private val BytecodePatchContext.notificationStateChangedMethod by gettingFirstMethodDeclaratively {
+    definingClass("Lcom/soundcloud/android/playback/players/MediaNotificationManager\$mediaControllerCallback\$1;")
+    returnType("V")
+    parameterTypes("Landroid/support/v4/media/session/PlaybackStateCompat;")
+}
+
+private val BytecodePatchContext.notificationControllerSetupMethod by gettingFirstMethodDeclaratively {
+    definingClass(MEDIA_NOTIFICATION_MANAGER)
+    name("e")
+    returnType("V")
+    parameterTypes()
+}
+
+private val BytecodePatchContext.pinMediaServiceMethod by gettingFirstMethodDeclaratively {
+    definingClass(MEDIA_SERVICE)
+    name("r")
+    returnType("V")
+    parameterTypes("I", "Landroid/app/Notification;")
+}
+
+private val BytecodePatchContext.unpinMediaServiceMethod by gettingFirstMethodDeclaratively {
+    definingClass(MEDIA_SERVICE)
+    name("u")
+    returnType("V")
+    parameterTypes("Z")
 }
 
 /** Sets the volume of the player; the extension calls it by name for the fades. */
@@ -34,18 +83,68 @@ private val BytecodePatchContext.playerSetVolumeMethod by gettingFirstMethodDecl
 
 /**
  * Track transitions: the end of a track fades out and the next one fades in (off by default), and the next streamed
- * track of the queue is loaded whole while the current one plays. Part of the "Arsound" patch, not shown on its own.
+ * track of the queue is loaded whole while the current one plays. Part of the "RiSound" patch, not shown on its own.
  */
 val trackTransitionsPatch = bytecodePatch {
     dependsOn(settingsPatch, playModePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // Looked up only so that a renamed method fails the patch, not the fades in the app.
-        requireResolved(playerSetVolumeMethod)
+        requireResolved(playerSetVolumeMethod, playerGetVolumeMethod)
 
         playerPlayMethod.addInstruction(0, "invoke-static { p0, p1 }, $EXTENSION_CLASS_DESCRIPTOR->onPlay(Ljava/lang/Object;Ljava/lang/Object;)V")
+        // Register early so a play request can promote the service before media preparation and before Home/lock.
+        notificationControllerSetupMethod.apply {
+            val serviceReadIndex = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.IGET_OBJECT && fieldReference?.type == MEDIA_SERVICE
+            }
+            val serviceRegister = getInstruction<TwoRegisterInstruction>(serviceReadIndex).registerA
+            val registerCallbackIndex = indexOfFirstInstructionOrThrow(serviceReadIndex + 1) {
+                opcode == Opcode.INVOKE_VIRTUAL && methodReference?.definingClass == MEDIA_CONTROLLER &&
+                    methodReference?.name == "f"
+            }
+            addInstruction(registerCallbackIndex + 1,
+                "invoke-static { p0, v$serviceRegister }, $FOREGROUND_GUARD_DESCRIPTOR->onNotificationControllerReady(Ljava/lang/Object;$ANDROID_SERVICE)V")
+        }
+        pinMediaServiceMethod.apply {
+            val promotedIndex = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.INVOKE_VIRTUAL && methodReference?.definingClass == ANDROID_SERVICE &&
+                    methodReference?.name == "startForeground" && methodReference?.parameterTypes?.size == 3
+            }
+            addInstruction(promotedIndex + 1,
+                "invoke-static { p0 }, $FOREGROUND_GUARD_DESCRIPTOR->onPromoted($ANDROID_SERVICE)V")
+        }
+        unpinMediaServiceMethod.addInstruction(0,
+            "invoke-static { p0 }, $FOREGROUND_GUARD_DESCRIPTOR->onDemoted($ANDROID_SERVICE)V")
+
+        // Recheck the platform state when SoundCloud would otherwise only update the notification.
+        notificationStateChangedMethod.apply {
+            val flagReadIndex = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.IGET_BOOLEAN && fieldReference?.definingClass == MEDIA_SERVICE
+            }
+            val flagRead = getInstruction<TwoRegisterInstruction>(flagReadIndex)
+            val startCallIndex = indexOfFirstInstructionOrThrow(flagReadIndex + 1) {
+                opcode == Opcode.INVOKE_VIRTUAL &&
+                    methodReference?.definingClass == MEDIA_NOTIFICATION_MANAGER &&
+                    methodReference?.name == "b" &&
+                    methodReference?.parameterTypes?.isEmpty() == true
+            }
+            val mgrReg = getInstruction<FiveRegisterInstruction>(startCallIndex).registerC
+            val serviceReg = flagRead.registerB
+            val flagReg = flagRead.registerA
+            if (mgrReg > 15 || serviceReg > 15 || flagReg > 15) {
+                throw PatchException("MediaNotificationManager foreground guard registers exceed 4-bit range")
+            }
+            addInstructions(
+                flagReadIndex + 1,
+                """
+                    invoke-static { v$mgrReg, v$serviceReg, v$flagReg }, $FOREGROUND_GUARD_DESCRIPTOR->isActuallyInForeground(Ljava/lang/Object;Landroid/app/Service;Z)Z
+                    move-result v$flagReg
+                """,
+            )
+        }
         // b is the position and c the length, in milliseconds: SoundCloud's own fade of previews reads them so.
         // In newer versions, p1 is a high register (e.g. v18), so move it to v0 with move-object/16 first.
         progressChangedMethod.addInstructions(

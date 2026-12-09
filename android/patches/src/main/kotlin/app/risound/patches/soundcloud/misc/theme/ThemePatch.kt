@@ -7,6 +7,7 @@ import app.risound.util.indexOfFirstInstruction
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
 import app.revanced.patcher.definingClass
+import app.revanced.patcher.firstClassDef
 import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.extensions.getInstruction
@@ -73,22 +74,35 @@ private val BytecodePatchContext.downloadsHeaderMethod: MutableMethod?
                 } == true
         }
 
-/** Builds the rows of the Library tab ("Your likes", "Playlists", ...), each without a leading icon. */
-private val BytecodePatchContext.libraryHeaderItemConstructorMethod by gettingFirstMethodDeclaratively {
-    name("<init>")
-    definingClass("Lcom/soundcloud/android/features/library/LibraryHeaderItem;")
-    parameterTypes("Landroid/content/Context;", "Landroid/util/AttributeSet;")
-}
+/**
+ * Builds the rows of the Library tab ("Your likes", "Playlists", ...), each without a leading icon.
+ * Nullable: from 2026.12.04 the Library tab is Compose and this view class is gone.
+ */
+private val BytecodePatchContext.libraryHeaderItemConstructorMethod: MutableMethod?
+    get() = if (classes.any { it.type == "Lcom/soundcloud/android/features/library/LibraryHeaderItem;" }) {
+        firstClassDef("Lcom/soundcloud/android/features/library/LibraryHeaderItem;")
+            .methods.firstOrNull {
+                it.name == "<init>" &&
+                    it.parameterTypes.map { param -> param.toString() } == listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;")
+            }
+    } else {
+        null
+    }
 
 /**
  * Builds the state of the Downloads row again when the Library list is bound: {@code LibraryLinksViewHolder.a(Z)},
  * the only method of the holder that returns a row state. The row view is not at hand there.
  */
-private val BytecodePatchContext.libraryDownloadsStateMethod by gettingFirstMethodDeclaratively {
-    definingClass("Lcom/soundcloud/android/features/library/LibraryLinksViewHolder;")
-    returnType("Lcom/soundcloud/android/ui/components/actionlists/ActionListItem\$ViewState;")
-    parameterTypes("Z")
-}
+private val BytecodePatchContext.libraryDownloadsStateMethod: MutableMethod?
+    get() = if (classes.any { it.type == "Lcom/soundcloud/android/features/library/LibraryLinksViewHolder;" }) {
+        firstClassDef("Lcom/soundcloud/android/features/library/LibraryLinksViewHolder;")
+            .methods.firstOrNull {
+                it.returnType == "Lcom/soundcloud/android/ui/components/actionlists/ActionListItem\$ViewState;" &&
+                    it.parameterTypes.map { param -> param.toString() } == listOf("Z")
+            }
+    } else {
+        null
+    }
 
 /** SoundCloud's veil colour: 70 % black. */
 private const val SHORTCUT_SCRIM = 0xb3000000L
@@ -122,7 +136,7 @@ private val themeResourcesPatch = resourcePatch {
     }
 }
 
-/** Arsound themes: Applies the colour theme chosen in Settings → Arsound → Appearance. Part of the "Arsound" patch, not shown on its own. */
+/** RiSound themes: Applies the colour theme chosen in Settings → RiSound → Appearance. Part of the "RiSound" patch, not shown on its own. */
 val themePatch = bytecodePatch {
     dependsOn(themeResourcesPatch, wallpaperSurfacesPatch, cardSurfacesPatch, readMoreLinkPatch)
     compatibleWith("com.soundcloud.android")
@@ -135,9 +149,11 @@ val themePatch = bytecodePatch {
         )
         // Each Library row asks the theme for a leading icon. The rows are built in LibraryHeaderItem; the Downloads
         // row is built again when the list is bound (LibraryLinksViewHolder.a).
-        val rows = libraryHeaderItemConstructorMethod.addLibraryRowIcons(RowIconSource.ByView) +
-            libraryDownloadsStateMethod.addLibraryRowIcons(RowIconSource.ByRowName("downloads"))
-        if (rows < 9) error("Library rows not found ($rows)")
+        val headerConstructor = libraryHeaderItemConstructorMethod
+        val downloadsState = libraryDownloadsStateMethod
+        val rows = (headerConstructor?.addLibraryRowIcons(RowIconSource.ByView) ?: 0) +
+            (downloadsState?.addLibraryRowIcons(RowIconSource.ByRowName("downloads")) ?: 0)
+        if ((headerConstructor != null || downloadsState != null) && rows < 9) error("Library rows not found ($rows)")
         // The picture behind a page title takes its opacity from HeaderArtwork (zero hides it): the constant 1f
         // is replaced by the call, its result goes into the same register.
         appBarPictureMethod.apply {

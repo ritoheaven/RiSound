@@ -47,10 +47,10 @@
  * {@code ShimmerDrawable}), policies ({@code SharpPolicy}, {@code NetworkCost}), and view helpers
  * ({@code ViewKind}, {@code ClassNames}, {@code SurfaceColours}, {@code MainScreen}).
  *
- * <p>Settings ({@code settings.Settings}): {@code arsound_wallpaper_enabled}, {@code arsound_wallpaper_dim},
- * {@code arsound_wallpaper_blur}, {@code arsound_wallpaper_top_bar}, {@code arsound_wallpaper_source} (the catalogue shown),
- * {@code arsound_wallhaven_key}, {@code arsound_wallhaven_adult}, {@code arsound_wallhaven_last} (the last search of either
- * source, with the Commons set). Files: {@code files/arsound/wallpaper/current.jpg} (as chosen) and {@code view.jpg}
+ * <p>Settings ({@code settings.Settings}): {@code risound_wallpaper_enabled}, {@code risound_wallpaper_dim},
+ * {@code risound_wallpaper_blur}, {@code risound_wallpaper_top_bar}, {@code risound_wallpaper_source} (the catalogue shown),
+ * {@code risound_wallhaven_key}, {@code risound_wallhaven_adult}, {@code risound_wallhaven_last} (the last search of either
+ * source, with the Commons set). Files: {@code files/risound/wallpaper/current.jpg} (as chosen) and {@code view.jpg}
  * (baked), kept by "Reset data". Screens: {@code settings.WallpaperRows}, {@code WallhavenScreen},
  * {@code WallpaperPreviewScreen}, {@code WallhavenKeyDialog}.
  *

@@ -35,11 +35,11 @@ public final class DownloadsScreen {
      *
      * @param prepared {@code DownloadsDataSource.PreparedDownloads}; its list gets the RiSound tracks and playlists.
      */
-    public static void addArsoundTracks(Object prepared) {
+    public static void addRiSoundTracks(Object prepared) {
         try {
             java.lang.reflect.Field field = prepared.getClass().getDeclaredField("a");
             field.setAccessible(true);
-            field.set(prepared, withArsound((List<?>) field.get(prepared), prepared.getClass().getClassLoader()));
+            field.set(prepared, withRiSound((List<?>) field.get(prepared), prepared.getClass().getClassLoader()));
         } catch (Exception ex) {
             Logger.printException(() -> "Could not add RiSound downloads to the Downloads screen", ex);
         }
@@ -51,9 +51,9 @@ public final class DownloadsScreen {
      * @param collectables a list of what SoundCloud keeps offline (tracks as {@code SelectiveSyncTrack}).
      * @return the list with the tracks and playlists downloaded by RiSound added; the list given if that fails.
      */
-    public static Object withArsoundTracks(Object collectables) {
+    public static Object withRiSoundTracks(Object collectables) {
         try {
-            return withArsound((List<?>) collectables, DownloadsScreen.class.getClassLoader());
+            return withRiSound((List<?>) collectables, DownloadsScreen.class.getClassLoader());
         } catch (Exception ex) {
             Logger.printException(() -> "Could not add RiSound downloads to the Downloads screen", ex);
             return collectables;
@@ -61,7 +61,7 @@ public final class DownloadsScreen {
     }
 
     /** The items, and after them the tracks and playlists RiSound downloaded that are not among them yet. */
-    private static List<Object> withArsound(List<?> existing, ClassLoader loader) throws Exception {
+    private static List<Object> withRiSound(List<?> existing, ClassLoader loader) throws Exception {
         Context context = Utils.getContext();
         List<Object> items = new ArrayList<>(existing);
         if (context == null) return items;
@@ -125,7 +125,7 @@ public final class DownloadsScreen {
         }
     }
 
-    private static boolean isDownloadedByArsound(String urn) {
+    private static boolean isDownloadedByRiSound(String urn) {
         if (urn.startsWith(Urns.PLAYLIST_PREFIX)) {
             return DownloadPlaylistPatch.isPlaylistDownloaded(urn.substring(Urns.PLAYLIST_PREFIX.length()));
         }
@@ -150,7 +150,7 @@ public final class DownloadsScreen {
     public static Object stateOnScreen(Object state) {
         Object urn = askedUrn.take();
         try {
-            if (!isDownloadedByArsound(String.valueOf(urn))) return state;
+            if (!isDownloadedByRiSound(String.valueOf(urn))) return state;
             Class<?> stateClass = state.getClass().isEnum() ? state.getClass() : state.getClass().getSuperclass();
             @SuppressWarnings({"unchecked", "rawtypes"})
             Object downloaded = Enum.valueOf((Class<Enum>) stateClass, "DOWNLOADED");

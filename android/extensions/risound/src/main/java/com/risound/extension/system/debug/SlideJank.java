@@ -60,7 +60,7 @@ public final class SlideJank {
      */
     private static void prepareWorker() {
         if (thread != null) return;
-        thread = new HandlerThread("arsound-slide-jank", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        thread = new HandlerThread("risound-slide-jank", android.os.Process.THREAD_PRIORITY_BACKGROUND);
         thread.setDaemon(true);
         thread.start();
     }

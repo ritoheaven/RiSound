@@ -48,7 +48,7 @@ public final class QueueSwipe {
     private static final float MOST = 0.8f;
     private static final long SETTLE_MS = 220;
     /** The start page of the tracks put next from here, as SoundCloud's own "Play next" has one. */
-    private static final String CONTEXT = "arsound:queue";
+    private static final String CONTEXT = "risound:queue";
 
     /** Rows to their gesture. The gesture is held only weakly here (it holds its row): the row keeps it as its listener. */
     private static final Map<View, java.lang.ref.WeakReference<Gesture>> GESTURES = new WeakHashMap<>();
@@ -289,6 +289,8 @@ public final class QueueSwipe {
                         playNext(context, item);
                     }
                 } else {
+                    // A long swipe: the swiped track goes next as a copy first, then the whole queue is saved.
+                    playNext(context, item, true);
                     saveQueue(context);
                 }
             } catch (Exception ex) {
@@ -341,62 +343,66 @@ public final class QueueSwipe {
 
     /**
      * The track of the row plays next, after the tracks put next before it, as the "Play next" of the menus does
-     * ({@link PlayNext}). A track still ahead is moved there (the copy put next takes its place, the row it came from goes); a track
-     * already played, or the playing one, is put there again.
+     * ({@link PlayNext}). The track is put there as a copy: its own row stays in the queue where it was, so swiping a row of
+     * the queue screen duplicates the track instead of moving it. A track already put next is put there once more.
      */
     private static void playNext(Context context, Object uiItem) throws Exception {
+        playNext(context, uiItem, false);
+    }
+
+    private static void playNext(Context context, Object uiItem, boolean silent) throws Exception {
         Object manager = PlayModeButton.queueManager();
         Object playItem = playQueueItemOf(uiItem);
         if (manager == null || playItem == null) return;
         Object queue = PlayQueueApi.queue(manager);
         if (queue == null) return;
-        int playing = PlayQueueApi.position(manager);
         ClassLoader loader = manager.getClass().getClassLoader();
-        Class<?> itemClass = Class.forName("com.soundcloud.android.foundation.playqueue.PlayQueueItem", false, loader);
-        int from = (int) queue.getClass().getMethod("indexOfPlayQueueItem", itemClass).invoke(queue, playItem);
-        int place = PlayNext.placeOf(manager);
-        if (from > playing && from < place) {
-            // Already among the tracks put next.
-            Toast.makeText(context, text("Уже сыграет следующим", "Already plays next"), Toast.LENGTH_SHORT).show();
-            return;
-        }
         Object urn = playItem.getClass().getMethod("getUrn").invoke(playItem);
         Class<?> trackUrn = Class.forName("com.soundcloud.android.foundation.domain.TrackUrn", false, loader);
         if (!trackUrn.isInstance(urn)) return;
         Object array = java.lang.reflect.Array.newInstance(trackUrn, 1);
         java.lang.reflect.Array.set(array, 0, urn);
-        List<?> entries = (List<?>) queue.getClass().getMethod("getEntries").invoke(queue);
-        int sizeBefore = entries.size();
+        // The copy carries its track's stable ID: with stable IDs on, the queue list throws as soon as both rows are laid
+        // out. Off before the insert, so the layout that follows the insert never checks.
+        disableStableIds();
         // Through the manager's own "Play next": the patched place, an item that counts as put next, the queue event.
+        // The copy goes in front; the row the track came from stays, so the queue holds the track twice from now on.
         manager.getClass().getMethod("p", String.class, array.getClass()).invoke(manager, CONTEXT, array);
-        if (from > playing) {
-            // The row it came from is one further down now: taken out, so the track is in the queue once. Only when exactly one
-            // row came in: otherwise the queue changed under the swipe, and nothing else is touched.
-            synchronized (entries) {
-                int old = from + 1;
-                if (entries.size() == sizeBefore + 1 && old < entries.size()) entries.remove(old);
-            }
-            publishReordered(manager);
-            refreshQueueUi(context);
+        publishReordered(manager);
+        refreshQueueUi(context);
+        if (!silent) {
+            Toast.makeText(context, text("Сыграет следующим", "Plays next"), Toast.LENGTH_SHORT).show();
         }
-        Toast.makeText(context, text("Сыграет следующим", "Plays next"), Toast.LENGTH_SHORT).show();
     }
 
     /** The queue screen and the player read the new order from this event, as after a drag of a row. */
     private static void publishReordered(Object manager) throws Exception {
-        ClassLoader loader = manager.getClass().getClassLoader();
-        Class<?> event = Class.forName("com.soundcloud.android.foundation.playqueue.PlayQueueEvent", false, loader);
-        Object reordered = Class.forName("com.soundcloud.android.foundation.playqueue.PlayQueueEvent$QueueReordered", true, loader)
-                .getField("INSTANCE").get(null);
-        manager.getClass().getMethod("z", event).invoke(manager, reordered);
+        publishEvent(manager, "com.soundcloud.android.foundation.playqueue.PlayQueueEvent$QueueReordered");
     }
 
     private static void publishRemoved(Object manager) throws Exception {
+        publishEvent(manager, "com.soundcloud.android.foundation.playqueue.PlayQueueEvent$TrackRemoved");
+    }
+
+    /**
+     * Posts a queue event singleton to the manager. The singleton field is found by its type, not its name: the
+     * obfuscator renames {@code INSTANCE} fields (as it did for {@code kotlin.Unit}). Null — nothing posted.
+     */
+    private static void publishEvent(Object manager, String className) throws Exception {
         ClassLoader loader = manager.getClass().getClassLoader();
         Class<?> event = Class.forName("com.soundcloud.android.foundation.playqueue.PlayQueueEvent", false, loader);
-        Object removed = Class.forName("com.soundcloud.android.foundation.playqueue.PlayQueueEvent$TrackRemoved", true, loader)
-                .getField("INSTANCE").get(null);
-        manager.getClass().getMethod("z", event).invoke(manager, removed);
+        Class<?> singleton = Class.forName(className, true, loader);
+        Object instance = null;
+        for (Field field : singleton.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) && singleton.isAssignableFrom(field.getType())) {
+                field.setAccessible(true);
+                instance = field.get(null);
+                if (instance != null) break;
+            }
+        }
+        if (instance != null) {
+            manager.getClass().getMethod("z", event).invoke(manager, instance);
+        }
     }
 
     public static void moveToEnd(Context context, Object uiItem) throws Exception {
@@ -463,6 +469,18 @@ public final class QueueSwipe {
         snackbar.show();
     }
 
+    /** Stable IDs off on the queue list's adapter: a duplicated track shares its source's stable ID (see playNext). */
+    private static void disableStableIds() {
+        try {
+            if (activeRecyclerView == null) return;
+            androidx.recyclerview.widget.RecyclerView rv = activeRecyclerView.get();
+            if (rv == null) return;
+            androidx.recyclerview.widget.RecyclerView.Adapter<?> adapter = rv.getAdapter();
+            if (adapter != null && adapter.hasStableIds()) adapter.setHasStableIds(false);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void refreshQueueUi(Context context) {
         if (activeRecyclerView != null) {
             androidx.recyclerview.widget.RecyclerView rv = activeRecyclerView.get();
@@ -470,7 +488,10 @@ public final class QueueSwipe {
                 rv.post(() -> {
                     try {
                         androidx.recyclerview.widget.RecyclerView.Adapter<?> adapter = rv.getAdapter();
-                        if (adapter != null) adapter.notifyDataSetChanged();
+                        if (adapter != null) {
+                            if (adapter.hasStableIds()) adapter.setHasStableIds(false);
+                            adapter.notifyDataSetChanged();
+                        }
                     } catch (Throwable ignored) {
                     }
                 });

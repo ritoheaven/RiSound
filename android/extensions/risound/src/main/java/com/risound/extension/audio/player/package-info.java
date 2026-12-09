@@ -47,12 +47,12 @@
  * SoundCloud's image views, the backdrop view) and {@code CoverBackdrop} (the blurred, darkened small picture).
  *
  * <p>Settings: keys live next to the feature - {@code equalizer_enabled/preset/levels/preamp/choice/user_presets}
- * ({@code AudioEqualizer}), {@code listening_stats} ({@code ListeningStats}), {@code arsound_player_track_colors}
+ * ({@code AudioEqualizer}), {@code listening_stats} ({@code ListeningStats}), {@code risound_player_track_colors}
  * ({@code NotificationArtwork}), and in {@code settings.Settings}: {@code mix_with_other_apps}, {@code stream_cache_size},
  * {@code stream_cache_days}, {@code smooth_player_collapse}, {@code crossfade}, {@code crossfade_seconds},
  * {@code fx_speed}, {@code fx_reverb}, {@code fx_bass}, {@code slowed_percent}, {@code fx_speedup_percent},
- * {@code preload_next}, {@code hide_player_comments}, {@code whole_player_cover}. Own preference files: {@code arsound_listening_stats},
- * {@code arsound_sleep_timer}, {@code arsound_vivo_music_card}.
+ * {@code preload_next}, {@code hide_player_comments}, {@code whole_player_cover}. Own preference files: {@code risound_listening_stats},
+ * {@code risound_sleep_timer}, {@code risound_vivo_music_card}.
  *
  * <p>Gotchas: SoundCloud's queue manager and player classes are reached by reflection under their short obfuscated
  * names, so a SoundCloud update can break {@code PlayQueueApi}; fix it there only. With "mix with other apps" on,

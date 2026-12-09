@@ -24,7 +24,7 @@ import com.risound.extension.system.shared.Getters;
 @SuppressWarnings("unused")
 public final class PlayNext {
     /** The start page of the tracks the wave adds (see {@code AutoplayQueue.WAVE_PAGE}). */
-    private static final String WAVE_PAGE = "arsound:wave";
+    private static final String WAVE_PAGE = "risound:wave";
 
     /** What an item after the playing one is, for the rule above. */
     enum Kind {

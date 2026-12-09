@@ -2,15 +2,17 @@ package app.risound.patches.soundcloud.navbar
 
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.resources.ensureValuesFile
-import app.risound.patches.soundcloud.misc.hooks.insertBeforeLastReturnVoid
 import app.risound.patches.soundcloud.misc.hooks.wrapLastReturnedObject
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.risound.util.ResourceGroup
 import app.risound.util.copyResources
 import app.risound.util.getNode
 import app.risound.util.indexOfFirstInstructionOrThrow
+import app.risound.util.indexOfFirstInstructionReversedOrThrow
 import app.revanced.patcher.definingClass
+import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
 import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.firstClassDef
 import app.revanced.patcher.extensions.getInstruction
 import app.revanced.patcher.extensions.methodReference
 import app.revanced.patcher.extensions.replaceInstruction
@@ -73,14 +75,22 @@ private const val MAX_TABS = 6
 /** SoundCloud makes five stacks of screens (four tabs and Upgrade); with "My Wave" the Upgrade tab, sixth, has none. */
 private const val STOCK_STACKS = 5
 
-private val BytecodePatchContext.libraryMenuMethod by gettingFirstMethodDeclaratively {
-    definingClass("Lcom/soundcloud/android/features/library/LibraryFragment;")
-    name("onPrepareOptionsMenu")
-    returnType("V")
-    parameterTypes("Landroid/view/Menu;")
-}
+/**
+ * LibraryFragment's options menu. Nullable: from 2026.12.04 the library is Compose and LibraryFragment is gone,
+ * so there is no options menu to add the search button to.
+ */
+private val BytecodePatchContext.libraryMenuMethod: MutableMethod?
+    get() = if (classes.any { it.type == "Lcom/soundcloud/android/features/library/LibraryFragment;" }) {
+        firstClassDef("Lcom/soundcloud/android/features/library/LibraryFragment;")
+            .methods.firstOrNull {
+                it.name == "onPrepareOptionsMenu" && it.returnType == "V" &&
+                    it.parameterTypes.map { param -> param.toString() } == listOf("Landroid/view/Menu;")
+            }
+    } else {
+        null
+    }
 
-/** The title and the icon of Arsound's "My Wave" tab, which the bar reads as resources. */
+/** The title and the icon of RiSound's "My Wave" tab, which the bar reads as resources. */
 private val waveTabResourcePatch = resourcePatch {
     apply {
         copyResources(
@@ -105,13 +115,13 @@ private val waveTabResourcePatch = resourcePatch {
 /**
  * Tabs of the bottom bar the user can take out (Home, Feed, Search): the tabs that stay are put first in the list the
  * bar and the navigation controller are made from, the hidden ones last, and the buttons of the hidden ones are hidden.
- * With the Search tab out, a search button stands in the top bar of the Library. Arsound's "My Wave" tab
- * (`WaveNavigationTarget`) is put after Home in the same lists. Part of the "Arsound" patch, not shown on its own.
+ * With the Search tab out, a search button stands in the top bar of the Library. RiSound's "My Wave" tab
+ * (`WaveNavigationTarget`) is put after Home in the same lists. Part of the "RiSound" patch, not shown on its own.
  */
 val bottomTabsPatch = bytecodePatch {
     dependsOn(settingsPatch, waveTabResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         initialTargetsMethod.wrapLastReturnedObject(ARRANGE)
@@ -121,8 +131,11 @@ val bottomTabsPatch = bytecodePatch {
         // continuation, but at the comparison the register holds the new list: the method puts the answer there
         // ("move-result-object p3", "check-cast p3, Ljava/util/List;") right before "areEqual(p3, p2)".
         val compare = applyTargetsMethod.indexOfFirstInstructionOrThrow {
-            opcode == Opcode.INVOKE_STATIC && methodReference?.toString() ==
-                "Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z"
+            opcode == Opcode.INVOKE_STATIC && methodReference?.let {
+                it.definingClass == "Lkotlin/jvm/internal/Intrinsics;" &&
+                    it.returnType == "Z" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/Object;")
+            } == true
         }
         applyTargetsMethod.addInstructions(
             compare,
@@ -135,7 +148,7 @@ val bottomTabsPatch = bytecodePatch {
         // bar is not rebuilt for nothing. A rebuild puts the highlight back on Home while another tab is open.
         // The two inserted instructions are the call and its move-result: areEqual moved down by two.
         val areEqualIndex = compare + 2
-        check(applyTargetsMethod.getInstruction(areEqualIndex).methodReference?.name == "areEqual") {
+        check(applyTargetsMethod.getInstruction(areEqualIndex).methodReference?.definingClass == "Lkotlin/jvm/internal/Intrinsics;") {
             "The comparison of the tab lists is not where it was expected"
         }
         applyTargetsMethod.replaceInstruction(
@@ -149,9 +162,15 @@ val bottomTabsPatch = bytecodePatch {
             "invoke-static { p1 }, $BOTTOM_TABS->rememberSelection(Landroid/view/View;)V",
         )
 
-        setupMenuItemsMethod.insertBeforeLastReturnVoid(
-            "invoke-static { p1 }, $BOTTOM_TABS->hideButtons(Landroid/view/View;)V",
-        )
+        setupMenuItemsMethod.apply {
+            addInstructions(
+                indexOfFirstInstructionReversedOrThrow(Opcode.RETURN_VOID),
+                """
+                    iget-object v0, p0, Lcom/soundcloud/android/ui/main/MainNavigationView;->navigationModel:Lcom/soundcloud/android/foundation/navigation/NavigationModel;
+                    invoke-static { p1, v0 }, $BOTTOM_TABS->hideButtons(Landroid/view/View;Lcom/soundcloud/android/foundation/navigation/NavigationModel;)V
+                """,
+            )
+        }
 
         // One stack of screens per tab: "My Wave" is a sixth tab next to the stock five, and a tap on the Upgrade tab
         // (index 5) ended in IndexOutOfBoundsException "Can't switch to a tab that hasn't been initialized".
@@ -168,6 +187,6 @@ val bottomTabsPatch = bytecodePatch {
             replaceInstruction(count, "const/4 v$register, $MAX_TABS")
         }
 
-        libraryMenuMethod.addInstructions(0, "invoke-static { p1 }, $LIBRARY_SEARCH_BUTTON->onPrepareMenu(Landroid/view/Menu;)V")
+        libraryMenuMethod?.addInstructions(0, "invoke-static { p1 }, $LIBRARY_SEARCH_BUTTON->onPrepareMenu(Landroid/view/Menu;)V")
     }
 }

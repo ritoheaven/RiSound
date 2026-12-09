@@ -29,12 +29,12 @@ private val BytecodePatchContext.generateImportBannerStateMethod by gettingFirst
 
 /**
  * Hide the playlist import banner: Removes the "Transfer your gems" banner from the library.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val hideImportBannerPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The state is replaced at every exit of the method, so the banner is gone before the library

@@ -31,12 +31,12 @@ private val BytecodePatchContext.popupCommentsMethod by gettingFirstMethodDeclar
 
 /**
  * Hide pop-up comments: the comments of listeners no longer pop up over the player while a track plays, and are not
- * marked on the waveform. Part of the "Arsound" patch, not shown on its own.
+ * marked on the waveform. Part of the "RiSound" patch, not shown on its own.
  */
 val playerCommentsPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         playerSettingsConstructorMethod.hookConstructorEnd("$EXTENSION_CLASS_DESCRIPTOR->setPlayerSettings(Ljava/lang/Object;)V")

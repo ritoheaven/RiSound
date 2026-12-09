@@ -18,10 +18,10 @@ private val BytecodePatchContext.basicMarqueeMethod by gettingFirstMethodDeclara
  * No scrolling text in the Feed: A line of a Feed post that did not fit scrolled without end, so the tab drew every
  * frame, with or without music. The modifier now gets zero repeats, so it never starts scrolling. It has to stay: it
  * is what keeps such a line on one row, cut at the edge. Without it the line wraps and squeezes its neighbours.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val feedMarqueePatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         basicMarqueeMethod.addInstruction(0, "const/4 p1, 0x0")

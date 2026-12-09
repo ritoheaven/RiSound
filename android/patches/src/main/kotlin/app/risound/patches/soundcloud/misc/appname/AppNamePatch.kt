@@ -4,7 +4,7 @@ import app.risound.patches.soundcloud.misc.resources.findStringOrNull
 import app.revanced.patcher.patch.resourcePatch
 import app.revanced.patcher.patch.stringOption
 
-/** Custom app name: Changes the app name shown on the home screen and in the "Open with" dialog. Part of the "Arsound" patch, not shown on its own. */
+/** Custom app name: Changes the app name shown on the home screen and in the "Open with" dialog. Part of the "RiSound" patch, not shown on its own. */
 val appNamePatch = resourcePatch {
     compatibleWith("com.soundcloud.android")
 

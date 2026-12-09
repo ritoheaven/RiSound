@@ -59,7 +59,7 @@ final class ThemeCatalog {
         if (result != null) return result;
         result = new ArrayList<>();
         try {
-            JSONArray list = new JSONObject(ThemeFiles.readAsset(context, ThemeFiles.ROOT + "themes.json")).getJSONArray("themes");
+            JSONArray list = new JSONObject(ThemeFiles.readAsset(context, ThemeFiles.ASSET_ROOT + "themes.json")).getJSONArray("themes");
             for (int i = 0; i < list.length(); i++) result.add(new Theme(list.getJSONObject(i)));
         } catch (Exception ex) {
             Logger.printException(() -> "Theme: could not read the themes", ex);

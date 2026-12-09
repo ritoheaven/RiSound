@@ -5,7 +5,7 @@
  * file handling.
  *
  * <p>Entry points: none from Kotlin patches. (The mod-wide {@code Utils}, {@code Logger} and {@code PlaybackLog} are not
- * here but in the separate module {@code extensions/arsound-shared}, package {@code app.revanced.extension.shared}.)
+ * here but in the separate module {@code extensions/risound-shared}, package {@code app.revanced.extension.shared}.)
  *
  * <p>Classes by purpose:
  * <ul>

@@ -6,19 +6,19 @@ import app.revanced.patcher.patch.resourcePatch
 
 /**
  * vivo control centre player: The music player of vivo phones (com.vivo.musicwidgetmix) shows only the apps of its
- * own list. Arsound gives a command for a computer that grants it WRITE_SECURE_SETTINGS and wakes the receiver, which
- * adds Arsound to that list. Part of the "Arsound" patch, not shown on its own.
+ * own list. RiSound gives a command for a computer that grants it WRITE_SECURE_SETTINGS and wakes the receiver, which
+ * adds RiSound to that list. Part of the "RiSound" patch, not shown on its own.
  */
 val vivoMusicCardPatch = resourcePatch {
     apply {
         document("AndroidManifest.xml").use { document ->
-            // Only adb can grant it; without it Arsound only reads the list.
+            // Only adb can grant it; without it RiSound only reads the list.
             document.appendElement(
                 "manifest",
                 "uses-permission",
                 "android:name" to "android.permission.WRITE_SECURE_SETTINGS",
             )
-            // Lets Arsound see whether the vivo player is on the phone.
+            // Lets RiSound see whether the vivo player is on the phone.
             document.appendElement("manifest", "queries").appendChild(
                 document.createElement("package").apply {
                     setAttribute("android:name", "com.vivo.musicwidgetmix")

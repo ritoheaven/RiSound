@@ -68,7 +68,7 @@ private val downloadPermissionPatch = resourcePatch {
 private const val PLAYLIST_EXTENSION_CLASS_DESCRIPTOR =
     "Lcom/risound/extension/download/download/DownloadPlaylistPatch;"
 
-/** Download tracks: Adds a "Download file" button to the track menu and a download check to the playlist menu, for tracks whose artist enabled free downloads. Part of the "Arsound" patch, not shown on its own. */
+/** Download tracks: Adds a "Download file" button to the track menu and a download check to the playlist menu, for tracks whose artist enabled free downloads. Part of the "RiSound" patch, not shown on its own. */
 /** The step of the Downloads screen that keeps only downloaded tracks and playlists. */
 private val BytecodePatchContext.downloadsFilterMethod by gettingFirstMethodDeclaratively {
     name("apply")
@@ -91,12 +91,13 @@ private val BytecodePatchContext.offlinePropertiesProviderConstructorMethod by g
 }
 
 val downloadTrackPatch = bytecodePatch {
-    dependsOn(settingsPatch, downloadPermissionPatch)
+    dependsOn(settingsPatch, downloadPermissionPatch, downloadsSearchPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
-        // The Downloads screen lists the tracks downloaded by Arsound, as downloaded.
+        // Legacy Downloads screen (removed in SoundCloud 2026.12 in favour of DownloadsV2).
+        if (classDefs.any { it.type == "Lcom/soundcloud/android/features/library/downloads/DownloadsDataSource\$loadTracksAndPlaylists\$2;" }) {
         downloadsFilterMethod.apply {
             val stateIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_VIRTUAL &&
@@ -115,9 +116,10 @@ val downloadTrackPatch = bytecodePatch {
             )
             // The urn register receives the state, so the urn is kept before the call.
             addInstruction(stateIndex, "invoke-static { v$urnRegister }, Lcom/risound/extension/download/download/DownloadsScreen;->beforeState(Ljava/lang/Object;)V")
-            addInstruction(0, "invoke-static { p1 }, Lcom/risound/extension/download/download/DownloadsScreen;->addArsoundTracks(Ljava/lang/Object;)V")
+            addInstruction(0, "invoke-static { p1 }, Lcom/risound/extension/download/download/DownloadsScreen;->addRiSoundTracks(Ljava/lang/Object;)V")
         }
-        // The new Downloads screen: the same, tracks and playlists downloaded by Arsound join its lists and count as downloaded.
+        }
+        // The new Downloads screen: the same, tracks and playlists downloaded by RiSound join its lists and count as downloaded.
         downloadsV2FilterMethod.apply {
             val stateIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_VIRTUAL &&
@@ -135,22 +137,24 @@ val downloadTrackPatch = bytecodePatch {
                 """,
             )
             addInstruction(stateIndex, "invoke-static { v$urnRegister }, Lcom/risound/extension/download/download/DownloadsScreen;->beforeState(Ljava/lang/Object;)V")
-            // The first list (v0 holds it after the checks of the arguments) gets the Arsound tracks and playlists.
+            // The first list (v0 holds it after the checks of the arguments) gets the RiSound tracks and playlists.
             val startIndex = indexOfFirstInstructionOrThrow {
-                opcode == Opcode.INVOKE_STATIC &&
-                    (this as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
-                        .reference.toString().endsWith("->throwOnFailure(Ljava/lang/Object;)V")
+                opcode == Opcode.INVOKE_STATIC && methodReference?.let {
+                    it.definingClass == "Lkotlin/ResultKt;" &&
+                        it.returnType == "V" &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+                } == true
             }
             addInstructions(
                 startIndex + 1,
                 """
-                    invoke-static { v0 }, Lcom/risound/extension/download/download/DownloadsScreen;->withArsoundTracks(Ljava/lang/Object;)Ljava/lang/Object;
+                    invoke-static { v0 }, Lcom/risound/extension/download/download/DownloadsScreen;->withRiSoundTracks(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v0
                     check-cast v0, Ljava/util/List;
                 """,
             )
         }
-        // Kept so the Downloads screen can be told to filter its list again after Arsound downloads change.
+        // Kept so the Downloads screen can be told to filter its list again after RiSound downloads change.
         offlinePropertiesProviderConstructorMethod.apply {
             addInstruction(
                 indexOfFirstInstructionReversedOrThrow(Opcode.RETURN_VOID),
@@ -198,10 +202,21 @@ val downloadTrackPatch = bytecodePatch {
                 opcode == Opcode.IGET_OBJECT && fieldReference?.type == "Landroid/app/Dialog;"
             }
             val dialogRegister = getInstruction<TwoRegisterInstruction>(dialogIndex).registerA
+            // When the method has >15 locals, p1 is copied into a low register via move-object/from16 at the start.
+            val p1Reg = implementation!!.registerCount - 1
+            val dataArg = if (p1Reg <= 15) {
+                "p1"
+            } else {
+                val moveIndex = indexOfFirstInstructionOrThrow {
+                    opcode == Opcode.MOVE_OBJECT_FROM16 &&
+                        (this as TwoRegisterInstruction).registerB == p1Reg
+                }
+                "v${getInstruction<TwoRegisterInstruction>(moveIndex).registerA}"
+            }
 
             addInstruction(
                 dialogIndex + 1,
-                "invoke-static { v$dialogRegister, p1 }, " +
+                "invoke-static { v$dialogRegister, $dataArg }, " +
                     "$PLAYLIST_EXTENSION_CLASS_DESCRIPTOR->onPlaylistMenu(Landroid/app/Dialog;Ljava/lang/Object;)V",
             )
         }

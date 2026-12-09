@@ -379,7 +379,7 @@ public final class DownloadProgress {
     }
 
     /** The payload of {@link #rebindRows}: any object makes the list keep the row and bind it again. */
-    private static final Object REBIND = "arsound-download-state";
+    private static final Object REBIND = "risound-download-state";
 
     /** Rebinds the rows of the lists on screen, so their download icons are built again. */
     private static void redrawLists(Activity activity) {

@@ -116,7 +116,7 @@ private val playModeResourcePatch = resourcePatch {
 val playModePatch = bytecodePatch {
     dependsOn(playModeResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         requireResolved(

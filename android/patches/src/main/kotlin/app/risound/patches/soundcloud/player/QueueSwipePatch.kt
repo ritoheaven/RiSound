@@ -37,12 +37,12 @@ private val queueMethods = listOf(
 /**
  * Gestures on the rows of the play queue: a swipe to the left plays the track next (a short swipe) or saves the whole
  * queue as a playlist on the phone (a long one). The swipe to the right stays SoundCloud's (remove from the queue).
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val queueSwipePatch = bytecodePatch {
     dependsOn(settingsPatch, playModePatch, playNextPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         queueMethods.forEach { (type, name, parameters) ->

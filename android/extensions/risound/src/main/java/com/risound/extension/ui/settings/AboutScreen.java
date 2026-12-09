@@ -18,7 +18,7 @@ import com.risound.extension.system.update.UpdateChecker;
  * - App overview & version details
  * - Development & authorship: Heaven Rito (@ritoheaven)
  * - Community, contact, and project support
- * - Comprehensive Credits: Heaven Rito, Allvoid/Arsound, ReVanced Team, Wallhaven, LRCLIB, Last.fm/Deezer, AndroidX/Material Design
+ * - Comprehensive Credits: Heaven Rito, Allvoid, ReVanced Team, Wallhaven, LRCLIB, Last.fm/Deezer, AndroidX/Material Design
  * - Frequently Asked Questions (FAQ)
  */
 final class AboutScreen extends SectionScreen {
@@ -54,8 +54,8 @@ final class AboutScreen extends SectionScreen {
 
     @Override
     String keywords() {
-        return text("автор разработчик risound arsound allvoid heaven rito telegram канал о программе версия лицензия credits поддержка faq",
-                "author developer risound arsound allvoid heaven rito telegram channel about version license credits support faq");
+        return text("автор разработчик risound allvoid heaven rito telegram канал о программе версия лицензия credits поддержка faq",
+                "author developer risound allvoid heaven rito telegram channel about version license credits support faq");
     }
 
     @Override

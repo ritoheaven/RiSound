@@ -29,11 +29,11 @@ private val BytecodePatchContext.openCacheMethod by gettingFirstMethodDeclarativ
     returnType("Landroidx/media3/datasource/cache/SimpleCache;")
 }
 
-/** Stream cache: the size and lifetime of cached stream parts are set in the Arsound settings. Part of the "Arsound" patch, not shown on its own. */
+/** Stream cache: the size and lifetime of cached stream parts are set in the RiSound settings. Part of the "RiSound" patch, not shown on its own. */
 val streamCachePatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // A size set by the user replaces the default one; the size is a long, so the guard returns it from a pair.

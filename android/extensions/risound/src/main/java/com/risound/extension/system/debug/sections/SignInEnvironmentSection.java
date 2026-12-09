@@ -64,7 +64,7 @@ public final class SignInEnvironmentSection implements LogSection {
             PackageInfo webView = Build.VERSION.SDK_INT >= 26 ? WebView.getCurrentWebViewPackage() : null;
             return webView == null ? "unknown" : webView.packageName + " " + webView.versionName;
         });
-        addArsoundSettings(lines);
+        addRiSoundSettings(lines);
         out.write(lines.toString().getBytes(StandardCharsets.UTF_8));
     }
 
@@ -133,13 +133,13 @@ public final class SignInEnvironmentSection implements LogSection {
         });
     }
 
-    private static void addArsoundSettings(ReportLines lines) {
-        lines.probe("arsound custom dns", () -> Settings.isCustomDnsEnabled()
+    private static void addRiSoundSettings(ReportLines lines) {
+        lines.probe("risound custom dns", () -> Settings.isCustomDnsEnabled()
                 ? Settings.getDnsMode() + " " + Settings.getDnsPreset() + " " + Settings.getCustomDnsServers()
                 : "off");
-        lines.probe("arsound region guard", () -> Settings.isRegionGuardEnabled()
+        lines.probe("risound region guard", () -> Settings.isRegionGuardEnabled()
                 ? Settings.getRegionGuardCountries() + ", last country " + RegionGuard.lastCountry()
                 : "off");
-        lines.probe("arsound bot check prompt", Settings::isDataDomePromptEnabled);
+        lines.probe("risound bot check prompt", Settings::isDataDomePromptEnabled);
     }
 }

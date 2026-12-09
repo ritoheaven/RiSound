@@ -37,14 +37,14 @@ private val BytecodePatchContext.playerWidgetViewsMethod by gettingFirstMethodDe
 
 /**
  * Player widget heart: The heart of the player widget on the home screen takes the colour of the playing track's
- * cover, or the accent of the Arsound theme when the cover has none. The colour is chosen where the widget is built,
+ * cover, or the accent of the RiSound theme when the cover has none. The colour is chosen where the widget is built,
  * while the builder still holds the cover, and put on the finished views as a colour filter on the heart.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val playerWidgetHeartPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The extension finds the cover by its type: it has to be the only bitmap the builder holds.

@@ -42,21 +42,21 @@ private val BytecodePatchContext.bindTrackPageMethod by gettingFirstMethodDeclar
 // here so that a renamed one fails the patch instead of the player.
 private val BytecodePatchContext.playStatePlayingMethod by gettingFirstMethodDeclaratively {
     definingClass(PLAY_STATE)
-    name("a")
+    name("c")
     returnType("Z")
     parameterTypes()
 }
 
 private val BytecodePatchContext.playStateBufferingMethod by gettingFirstMethodDeclaratively {
     definingClass(PLAY_STATE)
-    name("h")
+    name("i")
     returnType("Z")
     parameterTypes()
 }
 
 private val BytecodePatchContext.playStateUrnMethod by gettingFirstMethodDeclaratively {
     definingClass(PLAY_STATE)
-    name("o")
+    name("p")
     returnType("Lcom/soundcloud/android/foundation/domain/Urn;")
     parameterTypes()
 }
@@ -64,11 +64,11 @@ private val BytecodePatchContext.playStateUrnMethod by gettingFirstMethodDeclara
 /**
  * Smooth waveform after a fast start: a track's page in the player is bound with the play state that is current
  * then, not the one from when the track's data arrived. A track that started playing before its page was bound was
- * shown as buffering to its end, and its waveform jumped twice a second instead of running. Part of the "Arsound"
+ * shown as buffering to its end, and its waveform jumped twice a second instead of running. Part of the "RiSound"
  * patch, not shown on its own.
  */
 val currentPlayStatePatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         sessionStateMethod.addInstruction(0, "invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->onState($PLAY_STATE)V")

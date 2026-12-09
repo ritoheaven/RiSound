@@ -16,7 +16,7 @@
  * <ul>
  * <li>{@code SearchScreen}, {@code SourceToggle}, {@code ResultTabs}, {@code ResultRow}, {@code SearchSourceSwitch} -
  * the views; {@code PreviewPlayer} - the preview; {@code DownloadQueue} - what is downloading and done.</li>
- * <li>{@code OtherSource} - search and audio streams through NewPipeExtractor (module {@code extensions/arsound/newpipe});
+ * <li>{@code OtherSource} - search and audio streams through NewPipeExtractor (module {@code extensions/risound/newpipe});
  * all calls block, run them off the main thread.</li>
  * <li>{@code YouTubeWebPlayer}, {@code PlayerCipher}, {@code PlayerConfig}, {@code SimpleJsonParser},
  * {@code PoTokenWebView}, {@code BotGuardData} - the way YouTube Music's web player is asked for a stream (signature
@@ -26,7 +26,7 @@
  * </ul>
  *
  * <p>Settings: no key in {@code settings.Settings}. The YouTube cookies are in the private preferences
- * {@code arsound_youtube_account} and go only to youtube.com.
+ * {@code risound_youtube_account} and go only to youtube.com.
  *
  * <p>Gotchas: {@code PoTokenWebView} and {@code PlayerCipher} depend on YouTube's current scripts and break when
  * YouTube changes them. Keep the screen code on the main thread and the network code off it.

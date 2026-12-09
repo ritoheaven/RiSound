@@ -43,11 +43,11 @@ private val BytecodePatchContext.updateWakeAndWifiLockMethod by gettingFirstMeth
     )
 }
 
-/** Power saving: Adds an option to reduce background network polling. Part of the "Arsound" patch, not shown on its own. */
+/** Power saving: Adds an option to reduce background network polling. Part of the "RiSound" patch, not shown on its own. */
 val powerSavingPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         playerPlayMethod.addInstruction(

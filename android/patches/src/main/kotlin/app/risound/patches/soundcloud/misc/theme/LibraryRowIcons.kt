@@ -70,7 +70,7 @@ internal sealed interface RowIconSource {
 }
 
 /**
- * Before each ActionListItem.ViewState of the method, puts the theme's icon for the row (ArsoundTheme.libraryRowIcon,
+ * Before each ActionListItem.ViewState of the method, puts the theme's icon for the row (RiSoundTheme.libraryRowIcon,
  * asked as [source] says) into the iconStart argument and clears bit 2 of the last argument, a mask of the arguments
  * left at their defaults (in SoundCloud's code it marks the icon as default, so the icon would be dropped).
  * Returns the number of rows changed.

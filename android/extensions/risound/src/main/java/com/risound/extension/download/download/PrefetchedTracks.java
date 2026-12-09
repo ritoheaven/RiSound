@@ -16,7 +16,7 @@ import app.revanced.extension.shared.Utils;
 
 /**
  * Whole copies of streamed tracks fetched before they play, so the next track starts from the phone at once and does
- * not stop on a weak network. They live in the app's cache ({@code cache/arsound-next}), apart from the user's
+ * not stop on a weak network. They live in the app's cache ({@code cache/risound-next}), apart from the user's
  * downloads: they are not shown as downloaded, take no room in the download folder, and only the copies of the
  * tracks around the playing one are kept.
  * <p>

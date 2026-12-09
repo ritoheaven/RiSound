@@ -25,7 +25,7 @@ import com.risound.extension.system.shared.StrictJson;
  * The file (pretty printed, in UTF-8):
  * <pre>
  * {
- *   "format": "arsound-settings",
+ *   "format": "risound-settings",
  *   "formatVersion": 1,
  *   "appVersion": "1.0.1",
  *   "exportedOn": "2026-11-03",

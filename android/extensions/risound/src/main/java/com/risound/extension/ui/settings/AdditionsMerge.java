@@ -10,7 +10,7 @@ import java.util.Set;
 import com.risound.extension.system.shared.StrictJson;
 
 /**
- * The tracks added to playlists on this phone ({@code additions} of {@code arsound_local_additions}: a JSON object of
+ * The tracks added to playlists on this phone ({@code additions} of {@code risound_local_additions}: a JSON object of
  * playlist urn to its entries) in the settings file. A SoundCloud track ({@code soundcloud:tracks:...}) is the user's
  * choice and travels; an imported file ({@code file:...}) is a file of this phone and does not.
  * <p>

@@ -4,6 +4,8 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 
+import com.soundcloud.android.foundation.navigation.NavigationModel;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -106,6 +108,14 @@ public final class BottomTabs {
         if (HidePaywallPatch.isUpgradeTab(tab)) return TabOrder.Placement.LAST;
         TabKind kind = TabKind.of(tab);
         return kind != null && kind.isHidden() ? TabOrder.Placement.HIDDEN : TabOrder.Placement.STAYS;
+    }
+
+    /**
+     * Injection point from {@code MainNavigationView.setupMenuItems} (1.3.3+ passes the navigation model).
+     * The placed tabs this fork arranged are in {@link #hideButtons(View)}; the model form delegates to it.
+     */
+    public static void hideButtons(View navigationBar, NavigationModel model) {
+        hideButtons(navigationBar);
     }
 
     /**

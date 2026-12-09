@@ -29,7 +29,7 @@ private val BytecodePatchContext.composeDownloadButtonMethod by gettingFirstMeth
 
 /**
  * Header download buttons: The round download button of a playlist, an album and "Your likes" checks and downloads
- * the available tracks with Arsound instead of opening the Go+ offer. Part of "Download tracks", not shown on its own.
+ * the available tracks with RiSound instead of opening the Go+ offer. Part of "Download tracks", not shown on its own.
  */
 internal val headerDownloadButtonPatch = bytecodePatch {
     apply {

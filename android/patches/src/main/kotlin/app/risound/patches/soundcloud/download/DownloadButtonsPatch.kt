@@ -44,7 +44,7 @@ private val BytecodePatchContext.featureOperationsConstructor by gettingFirstMet
 
 /**
  * SoundCloud download buttons: "Download" in the menus of tracks, playlists and albums, on the track page and in
- * "Your likes" download with Arsound instead of opening the subscription offer. Part of "Download tracks", not shown
+ * "Your likes" download with RiSound instead of opening the subscription offer. Part of "Download tracks", not shown
  * on its own.
  */
 internal val downloadButtonsPatch = bytecodePatch {

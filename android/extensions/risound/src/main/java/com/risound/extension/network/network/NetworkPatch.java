@@ -2,6 +2,7 @@ package com.risound.extension.network.network;
 
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.InetAddress;
 import java.util.List;
@@ -19,8 +20,8 @@ import com.risound.extension.ui.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class NetworkPatch {
-    private static final String INTERCEPTOR_NAME = "ArsoundNetworkInterceptor";
-    private static final String DNS_NAME = "ArsoundDns";
+    private static final String INTERCEPTOR_NAME = "RiSoundNetworkInterceptor";
+    private static final String DNS_NAME = "RiSoundDns";
 
     private NetworkPatch() {
     }
@@ -31,9 +32,9 @@ public final class NetworkPatch {
      */
     private static void installDns(Object builder, ClassLoader loader) throws Exception {
         Class<?> dnsClass = Class.forName("okhttp3.Dns", false, loader);
-        Object original = builder.getClass().getMethod("getDns$okhttp").invoke(builder);
+        Object original = findField(builder.getClass(), dnsClass, "dns").get(builder);
         if (ReflectiveProxy.isNamed(original, DNS_NAME)) return;
-        Object fallback = original != null ? original : dnsClass.getField("SYSTEM").get(null);
+        Object fallback = original != null ? original : findField(dnsClass, dnsClass, "SYSTEM").get(null);
 
         Object dns = ReflectiveProxy.create(loader, dnsClass, DNS_NAME, (method, args) -> {
             List<InetAddress> custom = CustomDns.lookup((String) args[0]);
@@ -44,7 +45,58 @@ public final class NetworkPatch {
                 throw ex.getCause();
             }
         });
-        builder.getClass().getMethod("dns", dnsClass).invoke(builder, dns);
+        findField(builder.getClass(), dnsClass, "dns").set(builder, dns);
+    }
+
+    /**
+     * A method of an OkHttp class by shape, not by name: SoundCloud's build obfuscates OkHttp (no {@code dns()},
+     * {@code interceptors()} or {@code addInterceptor()} names left), but the parameter and return types stay.
+     */
+    public static Method findMethod(Class<?> owner, int params, Class<?> paramType, Class<?> returnType) throws Exception {
+        return findMethod(owner, params, paramType, null, returnType, null);
+    }
+
+    /**
+     * The method of the given shape ({@code params} parameters of types {@code p1}/{@code p2}, this return type),
+     * preferring {@code preferredName} when the build kept the name. SoundCloud's 2026.12 builds obfuscate OkHttp.
+     */
+    public static Method findMethod(Class<?> owner, int params, Class<?> p1, Class<?> p2, Class<?> returnType, String preferredName)
+            throws Exception {
+        Method first = null;
+        for (Method method : owner.getDeclaredMethods()) {
+            if (method.getParameterCount() != params) continue;
+            if (params >= 1 && method.getParameterTypes()[0] != p1) continue;
+            if (params >= 2 && method.getParameterTypes()[1] != p2) continue;
+            if (returnType != null && method.getReturnType() != returnType) continue;
+            if (preferredName != null && preferredName.equals(method.getName())) {
+                method.setAccessible(true);
+                return method;
+            }
+            if (first == null) first = method;
+        }
+        if (first != null) {
+            first.setAccessible(true);
+            return first;
+        }
+        throw new NoSuchMethodException(owner.getName() + " (" + params + " params)");
+    }
+
+    /** The field of the given type, preferring {@code preferredName} when the build kept the name. */
+    public static Field findField(Class<?> owner, Class<?> type, String preferredName) throws Exception {
+        Field first = null;
+        for (Field field : owner.getDeclaredFields()) {
+            if (field.getType() != type) continue;
+            if (preferredName != null && preferredName.equals(field.getName())) {
+                field.setAccessible(true);
+                return field;
+            }
+            if (first == null) first = field;
+        }
+        if (first != null) {
+            first.setAccessible(true);
+            return first;
+        }
+        throw new NoSuchFieldException(owner.getName());
     }
 
     /** The exception an OkHttp interceptor may throw: IOException and unchecked ones as they are, others wrapped. */
@@ -60,14 +112,21 @@ public final class NetworkPatch {
             Class<?> interceptorClass = Class.forName("okhttp3.Interceptor", false, loader);
 
             // Builders copied with newBuilder() already carry the interceptor; do not stack delays.
-            for (Object existing : (List<?>) builder.getClass().getMethod("interceptors").invoke(builder)) {
-                if (ReflectiveProxy.isNamed(existing, INTERCEPTOR_NAME)) return;
+            // SoundCloud's build obfuscates OkHttp, so scan the builder's interceptor lists by field type.
+            for (Field field : builder.getClass().getDeclaredFields()) {
+                if (!List.class.isAssignableFrom(field.getType())) continue;
+                field.setAccessible(true);
+                Object value = field.get(builder);
+                if (!(value instanceof List)) continue;
+                for (Object existing : (List<?>) value) {
+                    if (ReflectiveProxy.isNamed(existing, INTERCEPTOR_NAME)) return;
+                }
             }
 
             RequestGate gate = new RequestGate(loader);
             Object interceptor = ReflectiveProxy.create(loader, interceptorClass, INTERCEPTOR_NAME,
                     (method, args) -> gate.intercept(args[0]));
-            builder.getClass().getMethod("addInterceptor", interceptorClass).invoke(builder, interceptor);
+            findMethod(builder.getClass(), 1, interceptorClass, null).invoke(builder, interceptor);
             installDns(builder, loader);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not configure OkHttp client", ex);
@@ -84,18 +143,67 @@ public final class NetworkPatch {
         private final Method requestMethod;
         private final Method proceedMethod;
         private final Method urlMethod;
-        private final Method hostMethod;
-        private final Method pathMethod;
+        private final Field urlField;
 
         RequestGate(ClassLoader loader) throws Exception {
             Class<?> chainClass = Class.forName("okhttp3.Interceptor$Chain", false, loader);
             Class<?> requestClass = Class.forName("okhttp3.Request", false, loader);
-            requestMethod = chainClass.getMethod("request");
-            proceedMethod = chainClass.getMethod("proceed", requestClass);
-            urlMethod = requestClass.getMethod("url");
-            Class<?> urlClass = urlMethod.getReturnType();
-            hostMethod = urlClass.getMethod("host");
-            pathMethod = urlClass.getMethod("encodedPath");
+            Class<?> responseClass = Class.forName("okhttp3.Response", false, loader);
+            Class<?> urlClass = Class.forName("okhttp3.HttpUrl", false, loader);
+            // By shape, not by name: the build obfuscates these (request/proceed/url are renamed).
+            requestMethod = findMethod(chainClass, 0, null, requestClass);
+            proceedMethod = findMethod(chainClass, 1, requestClass, responseClass);
+            Method urlAccessor = null;
+            Field urlHolder = null;
+            try {
+                urlAccessor = findMethod(requestClass, 0, null, urlClass);
+            } catch (NoSuchMethodException ignored) {
+                // This build has no url() accessor: the HttpUrl is a plain field of Request. Take it by type.
+                for (Field field : requestClass.getDeclaredFields()) {
+                    if (field.getType() == urlClass) {
+                        field.setAccessible(true);
+                        urlHolder = field;
+                        break;
+                    }
+                }
+                if (urlHolder == null) throw new NoSuchMethodException("okhttp3.Request url");
+            }
+            urlMethod = urlAccessor;
+            urlField = urlHolder;
+        }
+
+        /**
+         * A synthetic empty 503 answer for a request that cannot go out (blocked, or no route to the server):
+         * the obfuscated Interceptor declares no {@code throws IOException}, so an IOException thrown through the
+         * proxy would arrive wrapped as UndeclaredThrowableException and kill OkHttp's Dispatcher thread.
+         */
+        private Object blockedResponse(Object request) throws Throwable {
+            ClassLoader loader = request.getClass().getClassLoader();
+            Class<?> requestClass = Class.forName("okhttp3.Request", false, loader);
+            Class<?> responseClass = Class.forName("okhttp3.Response", false, loader);
+            Class<?> builderClass = Class.forName("okhttp3.Response$Builder", false, loader);
+            Class<?> protocolClass = Class.forName("okhttp3.Protocol", false, loader);
+            Class<?> bodyClass = Class.forName("okhttp3.ResponseBody", false, loader);
+            Class<?> mediaTypeClass = Class.forName("okhttp3.MediaType", false, loader);
+            Class<?> companionClass = Class.forName("okhttp3.MediaType$Companion", false, loader);
+            Object mediaType = findMethod(companionClass, 1, String.class, null, mediaTypeClass, "parse")
+                    .invoke(null, "text/plain");
+            Object body;
+            try {
+                body = findMethod(bodyClass, 2, byte[].class, mediaTypeClass, null, "create")
+                        .invoke(null, new byte[0], mediaType);
+            } catch (NoSuchMethodException ex) {
+                body = findMethod(bodyClass, 2, mediaTypeClass, byte[].class, null, "create")
+                        .invoke(null, mediaType, new byte[0]);
+            }
+            Object builder = builderClass.getConstructor().newInstance();
+            findField(builderClass, requestClass, "request").set(builder, request);
+            findField(builderClass, protocolClass, "protocol")
+                    .set(builder, findField(protocolClass, protocolClass, "HTTP_1_1").get(null));
+            findField(builderClass, int.class, "code").setInt(builder, 503);
+            findField(builderClass, String.class, "message").set(builder, "RiSound blocked");
+            findField(builderClass, bodyClass, "body").set(builder, body);
+            return findMethod(builderClass, 0, null, null, responseClass, "build").invoke(builder);
         }
 
         /** @param chain The {@code okhttp3.Interceptor.Chain}. @return The {@code okhttp3.Response}. */
@@ -103,16 +211,18 @@ public final class NetworkPatch {
             // OkHttp's Interceptor may only throw IOException. Any other checked exception, such as the wrapper
             // reflection puts around a cancelled download, became UndeclaredThrowableException on OkHttp's thread
             // and closed the app (a cover cancelled while a track was downloaded or a list was scrolled).
+            Object request = null;
             try {
-                Object request = requestMethod.invoke(chain);
+                request = requestMethod.invoke(chain);
+                final Object proceedRequest = request;
                 delay(request);
 
-                Object url = urlMethod.invoke(request);
-                String host = (String) hostMethod.invoke(url);
-                String path = (String) pathMethod.invoke(url);
+                Object url = urlField != null ? urlField.get(request) : urlMethod.invoke(request);
+                String host = hostOf(url.toString());
+                String path = pathOf(url.toString());
                 SharedArtwork.Call call = () -> {
                     try {
-                        return proceedMethod.invoke(chain, request);
+                        return proceedMethod.invoke(chain, proceedRequest);
                     } catch (InvocationTargetException ex) {
                         // Rethrow the original IOException, OkHttp handles it.
                         throw ex.getCause();
@@ -144,12 +254,64 @@ public final class NetworkPatch {
                 LikeWrites.watch(host, path, request, response);
                 return response;
             } catch (InvocationTargetException ex) {
-                throw unwrap(ex.getCause());
-            } catch (IOException | RuntimeException | Error ex) {
+                Throwable cause = unwrap(ex.getCause());
+                if (cause instanceof IOException && request != null) return blockedResponse(request);
+                throw cause;
+            } catch (IOException ex) {
+                // Through the proxy this would become UndeclaredThrowableException and kill the Dispatcher thread.
+                if (request != null) return blockedResponse(request);
+                throw ex;
+            } catch (RuntimeException | Error ex) {
                 throw ex;
             } catch (Throwable ex) {
                 throw unwrap(ex);
             }
+        }
+
+        /** The host of a URL text: the authority without userinfo and port (an IPv6 literal keeps its brackets). */
+        private static String hostOf(String url) {
+            String authority = authorityOf(url);
+            int at = authority.lastIndexOf('@');
+            if (at >= 0) authority = authority.substring(at + 1);
+            if (authority.startsWith("[")) {
+                int end = authority.indexOf(']');
+                return end >= 0 ? authority.substring(0, end + 1) : authority;
+            }
+            int colon = authority.indexOf(':');
+            return colon >= 0 ? authority.substring(0, colon) : authority;
+        }
+
+        /** The encoded path of a URL text: from the first slash after the authority to the query or fragment. */
+        private static String pathOf(String url) {
+            int start = url.indexOf('/', authorityEnd(url));
+            if (start < 0) return "/";
+            int end = url.length();
+            int query = url.indexOf('?', start);
+            if (query >= 0) end = Math.min(end, query);
+            int fragment = url.indexOf('#', start);
+            if (fragment >= 0) end = Math.min(end, fragment);
+            return url.substring(start, end);
+        }
+
+        private static String authorityOf(String url) {
+            int from = authorityStart(url);
+            int to = authorityEnd(url);
+            return url.substring(from, to);
+        }
+
+        private static int authorityStart(String url) {
+            int scheme = url.indexOf("://");
+            return scheme >= 0 ? scheme + 3 : 0;
+        }
+
+        private static int authorityEnd(String url) {
+            int from = authorityStart(url);
+            int end = url.length();
+            for (char delimiter : new char[]{'/', '?', '#'}) {
+                int at = url.indexOf(delimiter, from);
+                if (at >= 0) end = Math.min(end, at);
+            }
+            return end;
         }
 
         /** The developer option that slows every request down. */

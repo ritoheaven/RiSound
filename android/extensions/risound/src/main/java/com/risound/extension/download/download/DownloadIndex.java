@@ -94,7 +94,7 @@ public final class DownloadIndex {
         return snapshot;
     }
 
-    /** The name for the user of the place new downloads go to, in the language of the app: "Music/Arsound". */
+    /** The name for the user of the place new downloads go to, in the language of the app: "Music/RiSound". */
     public static String label() {
         return DownloadLocation.current().label();
     }

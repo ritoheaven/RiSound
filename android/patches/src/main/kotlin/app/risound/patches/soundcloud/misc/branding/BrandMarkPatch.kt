@@ -2,6 +2,7 @@ package app.risound.patches.soundcloud.misc.branding
 
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.util.findInstructionIndicesReversed
+import app.risound.util.indexOfFirstInstruction
 import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
 import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.extensions.fieldReference
@@ -11,10 +12,17 @@ import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val BRAND_MARK = "Lcom/risound/extension/ui/branding/BrandMark;"
+private const val SETTINGS_ENTRY = "Lcom/risound/extension/ui/settings/SettingsEntry;"
+private const val ICON_CHANGER = "Lcom/soundcloud/android/launcher/IconChanger;"
+private const val APP_ICON = "Lcom/soundcloud/android/launcher/AppIcon;"
+private const val SETTINGS_NAVIGATOR = "Lcom/soundcloud/android/listeners/navigation/DefaultSettingsFragmentNavigator;"
+private const val ICON_CHANGE_TARGET = "Lcom/soundcloud/android/navigation/NavigationLinks\$Target\$IconChange;"
+private const val ICON_CHANGE_FRAGMENT = "Lcom/soundcloud/android/settings/icon/change/IconChangeFragment;"
 
-/** SoundCloud's small icon of every notification, which the branding makes the Arsound letter. */
+/** SoundCloud's small icon of every notification, which the branding makes the RiSound letter. */
 private const val NOTIFICATION_ICON = "Lcom/soundcloud/android/ui/components/R\$drawable;->ic_logo_cloud_light:I"
 
 private const val PLAYER_NOTIFICATION = "Lcom/soundcloud/android/playback/PlaybackNotificationProvider;"
@@ -56,13 +64,13 @@ private fun MutableMethod.chooseIconAfterReads(field: String): Int {
 
 /**
  * The small icon of SoundCloud's notifications follows the app icon the user chose: SoundCloud's cloud for one of
- * SoundCloud's icons, the Arsound letter otherwise (`BrandMark.mark`). The choice is made when a
- * notification is built, so a new icon shows with the next one. Part of the "Arsound" patch, not shown on its own.
+ * SoundCloud's icons, the RiSound letter otherwise (`BrandMark.mark`). The choice is made when a
+ * notification is built, so a new icon shows with the next one. Part of the "RiSound" patch, not shown on its own.
  */
 val brandMarkPatch = bytecodePatch {
     dependsOn(brandingPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         NOTIFICATION_CLASSES.forEach { type ->
@@ -74,5 +82,39 @@ val brandMarkPatch = bytecodePatch {
         }
         val player = firstClassDef(PLAYER_NOTIFICATION).methods.sumOf { it.chooseIconAfterReads(PLAYER_NOTIFICATION_ICON) }
         if (player == 0) throw PatchException("The player's notification does not read its icon where expected")
+
+        // SoundCloud's own icon switcher would disable LauncherActivity (breaking all RiSoundIcon_* aliases) and try
+        // to enable SoundCloud's removed aliases: stop it and send native "App icon" entry points to RiSound's picker.
+        val changerMethod = firstClassDef(ICON_CHANGER).methods.firstOrNull {
+            it.parameterTypes == listOf(APP_ICON, APP_ICON) && it.returnType == "V"
+        } ?: throw PatchException("SoundCloud IconChanger method not found")
+        changerMethod.addInstructions(0, "return-void")
+
+        val navMethod = firstClassDef(SETTINGS_NAVIGATOR).methods.firstOrNull { method ->
+            method.indexOfFirstInstruction {
+                (this as? ReferenceInstruction)?.reference?.toString()?.contains(ICON_CHANGE_TARGET) == true
+            } >= 0
+        } ?: throw PatchException("Settings navigator IconChange method not found")
+        navMethod.addInstructions(
+            0,
+            """
+                invoke-static {}, $SETTINGS_ENTRY->openAppIcons()V
+                return-void
+            """,
+        )
+
+        val fragmentMethod = firstClassDef(ICON_CHANGE_FRAGMENT).methods.firstOrNull {
+            it.name == "onCreateView"
+        } ?: throw PatchException("IconChangeFragment.onCreateView not found")
+        fragmentMethod.addInstructions(
+            0,
+            """
+                invoke-static { p0 }, $SETTINGS_ENTRY->openAppIconsFromFragment(Ljava/lang/Object;)Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :risound_keep_icon_fragment
+                return-object v0
+                :risound_keep_icon_fragment
+            """,
+        )
     }
 }

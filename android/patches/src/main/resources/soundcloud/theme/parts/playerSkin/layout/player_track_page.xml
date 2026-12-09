@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- arsound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
+<!-- risound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
 <!-- New player (beta): SoundCloud's track page with the same views and ids, restyled in the theme. The artwork
      fades into the theme's background at the top and under the waveform, the title and artist stand on that fade
      without black boxes, the waveform is in the accent. -->

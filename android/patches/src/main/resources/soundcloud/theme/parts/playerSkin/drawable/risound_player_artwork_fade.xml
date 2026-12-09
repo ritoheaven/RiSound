@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- arsound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
+<!-- risound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
 <!-- New player (beta): the fades over the artwork. The artwork reaches 40dp under the button bar, so the bottom fade
      ends 40dp above its edge, where the bar begins, and the strip under the bar is the plain background. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">

@@ -33,7 +33,7 @@
  *
  * <p>Settings: {@code lyrics_enabled} (button shown, default on), {@code lyrics_visible} (off until the first tap),
  * {@code lyrics_ai_enabled}, {@code lyrics_ai_separate}; the language answered per artist is in the preferences
- * {@code arsound_song_languages}. The settings screen is {@code settings.LyricsAiRows}.
+ * {@code risound_song_languages}. The settings screen is {@code settings.LyricsAiRows}.
  *
  * <p>Gotchas: the title cleaning, matching and scoring classes are pure Java and covered by JUnit tests; keep them free
  * of Android. LRCLIB asks for few requests and an honest User-Agent ({@code LyricsHttp} spaces them). State of a page is

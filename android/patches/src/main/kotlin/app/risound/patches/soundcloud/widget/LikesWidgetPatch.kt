@@ -39,12 +39,12 @@ private val BytecodePatchContext.likesWidgetImageFileMethod by gettingFirstMetho
 /**
  * "Your likes" widget: Shows the covers instead of an error: a cached error page is not taken for a picture, missing
  * covers are downloaded, and a picture that still cannot be read is a grey square.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val likesWidgetPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The cover files come from WidgetImages.find instead of ImageFileFinder.b(context, url): the finder object

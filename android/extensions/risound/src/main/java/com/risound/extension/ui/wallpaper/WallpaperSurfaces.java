@@ -6,6 +6,11 @@ import android.view.View;
 import android.view.Window;
 
 import androidx.compose.runtime.Composer;
+import androidx.compose.runtime.CompositionLocal;
+
+import com.risound.extension.network.network.NetworkPatch;
+
+import java.lang.reflect.Method;
 import androidx.compose.ui.Modifier;
 import androidx.compose.ui.draw.AlphaKt;
 import androidx.compose.ui.draw.DrawModifierKt;
@@ -313,7 +318,7 @@ public final class WallpaperSurfaces {
      */
     private static boolean onHeaderScreen(Composer composer) {
         try {
-            Object host = composer.D(AndroidCompositionLocals_androidKt.getLocalView());
+            Object host = viewHost(composer);
             if (!(host instanceof View)) return false;
             View view = (View) host;
             MainScreen screen = MainScreen.of(view.getContext());
@@ -331,9 +336,24 @@ public final class WallpaperSurfaces {
     }
 
     /** The view of the Compose content if it belongs to a main screen that shows the wallpaper, else null. */
+    private static Method localValueMethod;
+
+    /**
+     * The current value of the local view: {@code Composer} reading a {@code CompositionLocal} is renamed in every
+     * Compose build (D, then E), so it is resolved by shape — the one method taking a CompositionLocal.
+     */
+    private static Object viewHost(Composer composer) throws Exception {
+        Method method = localValueMethod;
+        if (method == null) {
+            method = NetworkPatch.findMethod(Composer.class, 1, CompositionLocal.class, Object.class);
+            localValueMethod = method;
+        }
+        return method.invoke(composer, AndroidCompositionLocals_androidKt.getLocalView());
+    }
+
     private static View wallpaperView(Composer composer) {
         try {
-            Object host = composer.D(AndroidCompositionLocals_androidKt.getLocalView());
+            Object host = viewHost(composer);
             if (!(host instanceof View)) return null;
             View view = (View) host;
             MainScreen screen = MainScreen.of(view.getContext());

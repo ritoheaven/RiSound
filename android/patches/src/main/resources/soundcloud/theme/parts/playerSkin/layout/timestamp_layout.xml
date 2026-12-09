@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- arsound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
+<!-- risound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
 <!-- New player (beta): the time over the waveform on a rounded pill of the theme instead of a black box. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
     <View android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0" />

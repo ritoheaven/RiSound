@@ -32,7 +32,7 @@ import com.risound.extension.system.shared.Lang;
  * <p>
  * Everything that writes, finds, lists or removes a downloaded file asks the location, never builds a path
  * itself. There are two kinds. {@link PublicFolder} is a folder of the phone's shared storage that the media store
- * lists (Music/Arsound); the download manager can write there. {@link TreeFolder} is any folder the user picked with
+ * lists (Music/RiSound); the download manager can write there. {@link TreeFolder} is any folder the user picked with
  * the system's folder picker, also one on an SD card; it is reached only through the storage access framework, so
  * the app downloads into it by itself. A kind is recognised in {@link #of(String)} and chosen in {@link #current()};
  * the rest of the download code does not change. A location without paths returns {@code null} from
@@ -159,11 +159,11 @@ abstract class DownloadLocation {
     /** What the record of a track keeps, and what tells two locations apart. */
     abstract String id();
 
-    /** The name for the user, in the language of the app: "Music/Arsound". */
+    /** The name for the user, in the language of the app: "Music/RiSound". */
     abstract String label();
 
     /**
-     * The id the folder has as a document of the phone's storage provider ("primary:Music/Arsound"), which is the same
+     * The id the folder has as a document of the phone's storage provider ("primary:Music/RiSound"), which is the same
      * whichever way the folder is reached. Null if the folder is not there.
      */
     String documentId() {
@@ -288,7 +288,7 @@ abstract class DownloadLocation {
     }
 
     /**
-     * A folder of the shared storage, for example Music/Arsound. Files are written through the media store, which
+     * A folder of the shared storage, for example Music/RiSound. Files are written through the media store, which
      * since Android 10 is the only way for an app to put a file there.
      */
     static final class PublicFolder extends DownloadLocation {
@@ -313,12 +313,12 @@ abstract class DownloadLocation {
             return sub.isEmpty() ? null : new PublicFolder(id.substring(0, slash), sub);
         }
 
-        /** The path inside the storage, without a slash at the end: "Music/Arsound". */
+        /** The path inside the storage, without a slash at the end: "Music/RiSound". */
         String path() {
             return directory + "/" + subFolder;
         }
 
-        /** The path inside the storage, with the slash the media store keeps: "Music/Arsound/". */
+        /** The path inside the storage, with the slash the media store keeps: "Music/RiSound/". */
         @Override
         String id() {
             return path() + "/";

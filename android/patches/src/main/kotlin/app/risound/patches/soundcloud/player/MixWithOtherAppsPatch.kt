@@ -5,8 +5,10 @@ import app.risound.patches.soundcloud.misc.hooks.GuardExit
 import app.risound.patches.soundcloud.misc.hooks.insertGuard
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.revanced.patcher.definingClass
+import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.fieldReference
 import app.revanced.patcher.extensions.getInstruction
+import app.revanced.patcher.extensions.methodReference
 import app.revanced.patcher.gettingFirstMethodDeclaratively
 import app.revanced.patcher.instructions
 import app.revanced.patcher.method
@@ -17,10 +19,13 @@ import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.returnType
 import app.risound.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lcom/risound/extension/audio/player/MixWithOtherApps;"
+
+private const val FOREGROUND_GUARD = "Lcom/risound/extension/audio/player/MediaForegroundGuard;"
 
 /**
  * Asks Android for audio focus before the player starts. Every start and resume of SoundCloud's own player goes
@@ -37,12 +42,12 @@ private val BytecodePatchContext.requestAudioFocusMethod by gettingFirstMethodDe
 
 /**
  * Play along with other apps: the player starts without taking the audio focus, so a video, a voice message or
- * another player does not pause SoundCloud. Calls still pause it. Part of the "Arsound" patch, not shown on its own.
+ * another player does not pause SoundCloud. Calls still pause it. Part of the "RiSound" patch, not shown on its own.
  */
 val mixWithOtherAppsPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         requestAudioFocusMethod.apply {
@@ -57,6 +62,14 @@ val mixWithOtherAppsPatch = bytecodePatch {
                 GuardExit.ReturnTrue,
                 prelude = "iget-object v0, p0, $requestField",
             )
+            // Promote only for local playback and only once Android has allowed it, before stream preparation.
+            val focusCallIndex = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.INVOKE_VIRTUAL && methodReference?.definingClass == "Landroid/media/AudioManager;" &&
+                    methodReference?.name == "requestAudioFocus"
+            }
+            val grantedReturn = indexOfFirstInstructionOrThrow(focusCallIndex + 1, Opcode.RETURN)
+            val granted = getInstruction<OneRegisterInstruction>(grantedReturn).registerA
+            addInstruction(grantedReturn, "invoke-static { v$granted }, $FOREGROUND_GUARD->onPlaybackRequested(Z)V")
         }
     }
 }

@@ -29,13 +29,13 @@ public final class LogFile {
     private static final String PREFERENCES_NAME = "revanced_soundcloud";
     private static final String ENABLED_KEY = "file_logging";
 
-    private static final String FILE_NAME = "arsound-log.txt";
-    private static final String PREVIOUS_FILE_NAME = "arsound-log.1.txt";
+    private static final String FILE_NAME = "risound-log.txt";
+    private static final String PREVIOUS_FILE_NAME = "risound-log.1.txt";
     private static final int MAX_FILE_BYTES = 1_000_000;
 
     /** A single thread keeps the lines in order and off the thread that logged them. */
     private static final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "arsound-log");
+        Thread thread = new Thread(runnable, "risound-log");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
         return thread;

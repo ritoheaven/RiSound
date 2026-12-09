@@ -6,7 +6,7 @@ import org.w3c.dom.Element
 
 /**
  * Remove phone permission: SoundCloud asks for "Phone" to pause music during calls, which audio focus already does.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val removePhonePermissionPatch = resourcePatch {
     compatibleWith("com.soundcloud.android")

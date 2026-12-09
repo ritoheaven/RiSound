@@ -19,12 +19,12 @@ private val BytecodePatchContext.waveformViewSizeMethod by gettingFirstMethodDec
 
 /**
  * The waveform of the player in the accent of the theme: its colours are plain numbers in SoundCloud's style, which the
- * theme's colour table does not reach. Part of the "Arsound" patch, not shown on its own.
+ * theme's colour table does not reach. Part of the "RiSound" patch, not shown on its own.
  */
 val waveformColourPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         waveformViewSizeMethod.addInstruction(

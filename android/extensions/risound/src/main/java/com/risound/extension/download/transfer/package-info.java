@@ -27,7 +27,7 @@
  * <p>Shared: {@code TrackSearch} (each track looked up, three at a time, in the order of the collection, pure),
  * {@code SoundCloudSide} (search with {@code local.SongChoice} and the playlist through SoundCloud's own
  * {@code PlaylistOperations.createNewPlaylist}), {@code TransferJob} (the run, one at a time) and
- * {@code TransferStore} (JSON in {@code files/arsound-transfer}: the match of every source track for 60 days, a miss
+ * {@code TransferStore} (JSON in {@code files/risound-transfer}: the match of every source track for 60 days, a miss
  * for 3, and the last 20 transfers with their missing tracks).
  *
  * <p>Likes: {@code SoundCloudSide.like} goes through {@code local.SoundCloudLikes}, SoundCloud's own
@@ -35,8 +35,8 @@
  * first track of the list ends on top of the likes; tracks already liked are skipped, which is also how a repeat goes
  * on from where it stopped. A like that was written but not sent stays pending in SoundCloud's database.
  *
- * <p>Gotchas: the Yandex token is kept in the private preferences {@code arsound_yandex} and sent only to
- * {@code api.music.yandex.net}; the VK session stays in the WebView's cookies, {@code arsound_vk} holds only who is
+ * <p>Gotchas: the Yandex token is kept in the private preferences {@code risound_yandex} and sent only to
+ * {@code api.music.yandex.net}; the VK session stays in the WebView's cookies, {@code risound_vk} holds only who is
  * signed in, and VK's access is kept in memory. The keys of Yandex collections have no prefix (as before the other
  * sources), the others start with "vk:" or "ytm:". A closed Yandex profile shows empty likes to everyone else: that
  * is told apart from an empty list and reported as private. SoundCloud's search is asked three tracks at a time, with

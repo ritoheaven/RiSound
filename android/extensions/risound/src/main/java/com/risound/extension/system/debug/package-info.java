@@ -33,7 +33,7 @@
  *
  * <p>Settings: the playback log switch has the key {@code playback_log} ({@code PlaybackTimeline.ENABLED}, read with
  * {@code Settings.getBoolean}, default on in code, applies at the next start). {@code PlaybackLog} itself and the
- * mod's {@code Logger} are in the separate module {@code extensions/arsound-shared} (package
+ * mod's {@code Logger} are in the separate module {@code extensions/risound-shared} (package
  * {@code app.revanced.extension.shared}).
  *
  * <p>Gotchas: never put a new secret-carrying field in a section without passing it through {@code SecretRedactor}.

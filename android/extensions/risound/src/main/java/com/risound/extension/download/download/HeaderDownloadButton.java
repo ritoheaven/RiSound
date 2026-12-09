@@ -10,6 +10,8 @@ import com.risound.extension.system.shared.Reflect;
 import com.risound.extension.system.shared.Urns;
 import com.risound.extension.system.update.UpdateChecker;
 import kotlin.Unit;
+
+import com.risound.extension.system.shared.KotlinUnit;
 import kotlin.jvm.functions.Function0;
 
 /**
@@ -24,7 +26,7 @@ public final class HeaderDownloadButton {
     private static final Function0<Unit> LIKES_TAP = () -> {
         Activity activity = UpdateChecker.resumedActivity();
         if (activity != null) DownloadPlaylistPatch.checkLikes(activity);
-        return Unit.INSTANCE;
+        return KotlinUnit.VALUE;
     };
 
     private HeaderDownloadButton() {

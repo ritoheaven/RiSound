@@ -14,7 +14,10 @@ import app.revanced.extension.shared.Logger;
 
 /** Reading and writing the small files of the themes: the assets the theme patch put in the app and the files built from them. */
 final class ThemeFiles {
-    /** The folder of RiSound's assets in the app, and of the files built from them in the app's files folder. */
+    /** The folder of RiSound's assets in the app (the theme patch writes them under "risound/"). */
+    static final String ASSET_ROOT = "risound/";
+
+    /** The folder of the files built from the assets in the app's files folder; kept as "arsound/" so existing installs keep their themes. */
     static final String ROOT = "arsound/";
 
     private ThemeFiles() {

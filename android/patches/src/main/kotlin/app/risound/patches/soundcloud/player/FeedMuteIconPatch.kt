@@ -50,10 +50,10 @@ private val BytecodePatchContext.feedOverlayMethod by gettingFirstMethodDeclarat
  * is gone and the fill stands still in the middle. Without it nothing asks for frames: a fill that only keeps the same
  * value would still wake the app on every frame.
  * Also the spinner of a Discover card, which turned without end while hidden, is made only while it shows.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val feedMuteIconPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The spinner of a Discover card turned its circle without end, also while hidden (the layout only makes it

@@ -35,12 +35,12 @@ private val BytecodePatchContext.playNextMethod by gettingFirstMethodDeclarative
 /**
  * "Play next" puts the track right after the playing one, after the tracks put next before it (they play in the order they were
  * tapped), and then the queue goes on as it was; in "My Wave" too, whose batches SoundCloud counted as put next, and without the
- * place one too early that made the playing track's number point at the new one. Part of the "Arsound" patch, not shown on its own.
+ * place one too early that made the playing track's number point at the new one. Part of the "RiSound" patch, not shown on its own.
  */
 val playNextPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         playNextMethod.apply {

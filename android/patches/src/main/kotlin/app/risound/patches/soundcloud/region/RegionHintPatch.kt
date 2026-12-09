@@ -70,7 +70,9 @@ private fun MutableMethod.resultRegister(callIndex: Int): Int {
 
 private fun MutableMethod.indexOfDropCall() = indexOfFirstInstructionOrThrow {
     opcode == Opcode.INVOKE_STATIC && methodReference?.let {
-        it.definingClass == COLLECTIONS_CLASS && it.name == "drop"
+        it.definingClass == COLLECTIONS_CLASS &&
+            it.returnType == "Ljava/util/List;" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Iterable;", "I")
     } == true
 }
 
@@ -85,7 +87,7 @@ private fun MutableMethod.indexOfDropCall() = indexOfFirstInstructionOrThrow {
 val regionHintPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         composeMetaLabelMethod.apply {

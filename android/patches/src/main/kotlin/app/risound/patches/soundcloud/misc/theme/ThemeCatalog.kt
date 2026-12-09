@@ -28,7 +28,7 @@ internal sealed interface ThemeKind {
 
     /**
      * A theme whose colours are made on the phone: "monet" (from the wallpaper) or "custom" (the user's own). Its files
-     * name colour resources (@color/arsound_rt_*) instead of holding the colours, and the app fills those in. A
+     * name colour resources (@color/risound_rt_*) instead of holding the colours, and the app fills those in. A
      * [source] that is neither is treated as a runtime theme with a plain start screen.
      */
     class Runtime(private val source: String) : ThemeKind {

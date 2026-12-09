@@ -25,12 +25,12 @@ private val BytecodePatchContext.likedTracksQueryMethod by gettingFirstMethodDec
 
 /**
  * The search of "Your likes" finds a track by a line of its lyrics stored on the phone too: the WHERE of SoundCloud's
- * query gets "or the track is one of these". Part of the "Arsound" patch, not shown on its own.
+ * query gets "or the track is one of these". Part of the "RiSound" patch, not shown on its own.
  */
 val lyricsSearchPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         likedTracksQueryMethod.apply {

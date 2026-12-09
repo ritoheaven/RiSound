@@ -109,11 +109,11 @@ private val BytecodePatchContext.bannerSectionsMethod by gettingFirstMethodDecla
     returnType("Z")
 }
 
-/** Control playback advertisements: Adds an option to prevent SoundCloud from requesting audio, video and banner advertisements. Part of the "Arsound" patch, not shown on its own. */
+/** Control playback advertisements: Adds an option to prevent SoundCloud from requesting audio, video and banner advertisements. Part of the "RiSound" patch, not shown on its own. */
 val playbackAdsPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         val isAdsBlocked = "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->isAdsBlocked()Z"

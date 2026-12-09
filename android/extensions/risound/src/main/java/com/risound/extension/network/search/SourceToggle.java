@@ -39,15 +39,15 @@ final class SourceToggle {
 
     /** Called when the user picks a half. */
     interface Listener {
-        void onSelected(boolean arsound);
+        void onSelected(boolean risound);
     }
 
     private final Context context;
     private final int textColor;
     private final LinearLayout bar;
     private final TextView soundCloudButton;
-    private final TextView arsoundButton;
-    private final LinearLayout arsoundSegment;
+    private final TextView risoundButton;
+    private final LinearLayout risoundSegment;
     private final TextView help;
 
     SourceToggle(Context context, int textColor, Listener listener) {
@@ -68,18 +68,18 @@ final class SourceToggle {
         frame.setColor(withAlpha(textColor, 0x1A));
         toggle.setBackground(frame);
         soundCloudButton = segment("SoundCloud");
-        arsoundButton = segment("RiSound");
+        risoundButton = segment("RiSound");
         toggle.addView(soundCloudButton, new LinearLayout.LayoutParams(0, dpTruncated(context, 38), 1));
         soundCloudButton.setOnClickListener(v -> listener.onSelected(false));
 
-        arsoundSegment = new LinearLayout(context);
-        arsoundSegment.setOrientation(LinearLayout.HORIZONTAL);
-        arsoundSegment.setGravity(Gravity.CENTER);
-        arsoundSegment.setOnClickListener(v -> listener.onSelected(true));
-        arsoundSegment.addView(arsoundButton);
+        risoundSegment = new LinearLayout(context);
+        risoundSegment.setOrientation(LinearLayout.HORIZONTAL);
+        risoundSegment.setGravity(Gravity.CENTER);
+        risoundSegment.setOnClickListener(v -> listener.onSelected(true));
+        risoundSegment.addView(risoundButton);
         help = HelpBadge.create(context, textColor, text("Что такое поиск RiSound", "What RiSound search is"), HELP);
-        arsoundSegment.addView(help, HelpBadge.layoutParams(context));
-        toggle.addView(arsoundSegment, new LinearLayout.LayoutParams(0, dpTruncated(context, 38), 1));
+        risoundSegment.addView(help, HelpBadge.layoutParams(context));
+        toggle.addView(risoundSegment, new LinearLayout.LayoutParams(0, dpTruncated(context, 38), 1));
         bar.setPadding(dpTruncated(context, 16), dpTruncated(context, 4), dpTruncated(context, 16), dpTruncated(context, 8));
         bar.addView(toggle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
     }
@@ -98,10 +98,10 @@ final class SourceToggle {
     }
 
     /** Shows which half is selected. */
-    void showSelection(boolean arsound) {
-        style(soundCloudButton, soundCloudButton, !arsound);
-        style(arsoundSegment, arsoundButton, arsound);
-        HelpBadge.setColor(help, arsound ? textColor : withAlpha(textColor, 0xB0));
+    void showSelection(boolean risound) {
+        style(soundCloudButton, soundCloudButton, !risound);
+        style(risoundSegment, risoundButton, risound);
+        HelpBadge.setColor(help, risound ? textColor : withAlpha(textColor, 0xB0));
     }
 
     private void style(View segment, TextView label, boolean selected) {

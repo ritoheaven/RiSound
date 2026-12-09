@@ -35,12 +35,12 @@ private val BytecodePatchContext.playStatePlayerPageMethod by gettingFirstMethod
 /**
  * Player log: Records what the player page is asked to show, to catch the collapsed player bar
  * staying empty. Writes to the log only, and only while the log setting is on.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val playerBarLogPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The range form is required: these methods use dozens of registers, and a plain

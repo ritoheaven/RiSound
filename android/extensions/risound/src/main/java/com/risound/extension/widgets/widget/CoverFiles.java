@@ -9,7 +9,7 @@ import java.io.FileInputStream;
 /** The covers of the "Your likes" widget that RiSound keeps itself: where they lie, which files are pictures, what is kept. */
 final class CoverFiles {
     /** Covers of the widget downloaded here, when the HTTP cache has no picture for them. */
-    private static final String CACHE_FOLDER = "arsound-widget";
+    private static final String CACHE_FOLDER = "risound-widget";
     /** The widget shows ten tracks in three sizes; older covers beyond this are deleted. */
     private static final int MAX_FILES = 60;
     /** A cover the server refused (a missing avatar answers 404) is not asked for again for this long. */

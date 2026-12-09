@@ -27,7 +27,7 @@ final class RegionHintText {
     static String settingsPath(boolean russian) {
         return russian
                 ? "Библиотека → шестерёнка справа сверху → «RiSound»"
-                : "Library → the gear at the top right → \"Arsound\"";
+                : "Library → the gear at the top right → \"RiSound\"";
     }
 
     static Paragraph[] paragraphs(boolean russian) {

@@ -6,19 +6,19 @@ import java.io.File
 
 private const val THEME_RESOURCES = "soundcloud/theme"
 
-/** Parts every theme has, but that apply only once switched on in Settings → Arsound → Appearance (ArsoundTheme). */
+/** Parts every theme has, but that apply only once switched on in Settings → RiSound → Appearance (RiSoundTheme). */
 private val OPTIONAL_PARTS = listOf("playerSkin")
 
 /** A file shipped with the theme patch (under `src/main/resources/soundcloud/theme`). */
 internal fun themeResource(path: String) =
     patchResourceStream("$THEME_RESOURCES/$path", "Missing theme resource $path")
 
-/** The folder the app reads its theme files from (`assets/arsound`). */
-internal fun ResourcePatchContext.arsoundAssets(): File = get("assets").resolve("arsound").apply { mkdirs() }
+/** The folder the app reads its theme files from (`assets/risound`). */
+internal fun ResourcePatchContext.risoundAssets(): File = get("assets").resolve("risound").apply { mkdirs() }
 
 /** The files of the themes (description, fonts) as app assets. */
 internal fun ResourcePatchContext.writeThemeAssets(json: ByteArray) {
-    val assets = arsoundAssets()
+    val assets = risoundAssets()
     assets.resolve("themes.json").writeBytes(json)
     val fonts = assets.resolve("fonts").apply { mkdirs() }
     val fontNames = Regex("\"fonts\":\\s*\\{([^}]*)\\}").findAll(String(json))
@@ -30,10 +30,10 @@ internal fun ResourcePatchContext.writeThemeAssets(json: ByteArray) {
 /**
  * Whole resources a theme brings (drawables, colour lists, layouts): the files of the parts it lists
  * (parts/<part>/<type>/<name>.xml, shared by themes and filled with each theme's tokens) and its own
- * files (overrides/<theme>/<type>/<name>.xml) go to res/<type>/arsound_<theme>__<name>.xml. The app points
- * SoundCloud's resource of that name at them; names starting with arsound_ are additions used by other files.
+ * files (overrides/<theme>/<type>/<name>.xml) go to res/<type>/risound_<theme>__<name>.xml. The app points
+ * SoundCloud's resource of that name at them; names starting with risound_ are additions used by other files.
  *
- * Also writes assets/arsound/theme-resources.json, which tells the app which resources each theme brings, which are
+ * Also writes assets/risound/theme-resources.json, which tells the app which resources each theme brings, which are
  * optional and which colours it has to fill in for the runtime themes.
  */
 internal fun ResourcePatchContext.writeThemeResources(themes: List<ThemeDefinition>) {
@@ -45,7 +45,7 @@ internal fun ResourcePatchContext.writeThemeResources(themes: List<ThemeDefiniti
         index.filter { it.startsWith("parts/$part/") }.map { path ->
             val (type, file) = path.split("/").takeLast(2)
             "\"$type/${file.removeSuffix(".xml")}\""
-        }.filter { !it.contains("/arsound_") && !it.contains("/risound_") }
+        }.filter { !it.contains("/risound_") && !it.contains("/risound_") }
     }
     replaced.append("\n  \"_optional\": {")
         .append(optional.entries.joinToString(", ") { (part, names) -> "\"$part\": [${names.joinToString(", ")}]" })
@@ -65,11 +65,11 @@ internal fun ResourcePatchContext.writeThemeResources(themes: List<ThemeDefiniti
                 get("res").resolve(folder).apply { mkdirs() }.resolve("risound_${theme.id}__$name.xml")
                     .writeText(renderer.render(text, theme, tokens, path))
             // A theme with a light look gets each coloured file twice: light in res/<type>, dark in
-            // res/<type>-night, and Android picks the one of the phone's mode. A file marked arsound:one-look
+            // res/<type>-night, and Android picks the one of the phone's mode. A file marked risound:one-look
             // (the player, dark in every mode) keeps the dark colours. A runtime theme needs one file: its
             // colour resources have the day and the night value (see ThemeRenderer).
             val coloured = Regex("\\$\\{(?!theme\\})\\w+").containsMatchIn(text)
-            if (!theme.kind.isRuntime && theme.tokensLight.isNotEmpty() && coloured && !text.contains("arsound:one-look")) {
+            if (!theme.kind.isRuntime && theme.tokensLight.isNotEmpty() && coloured && !text.contains("risound:one-look")) {
                 write(type, theme.tokensLight)
                 write("$type-night", theme.tokens)
             } else {
@@ -81,7 +81,7 @@ internal fun ResourcePatchContext.writeThemeResources(themes: List<ThemeDefiniti
         replaced.append("\n  \"${theme.id}\": [${names.distinct().joinToString(", ")}]")
     }
     writeRuntimeColors(themes, renderer, replaced)
-    arsoundAssets().resolve("theme-resources.json").writeText(replaced.append("\n}\n").toString())
+    risoundAssets().resolve("theme-resources.json").writeText(replaced.append("\n}\n").toString())
 }
 
 /**

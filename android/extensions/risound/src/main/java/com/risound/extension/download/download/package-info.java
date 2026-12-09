@@ -2,7 +2,7 @@
  * Downloading tracks and playlists to the phone, and knowing which tracks are already downloaded.
  *
  * <p>User view: a "Download" row in the menu of a track, playlist or album, the round download button on playlists and
- * "Your likes", and SoundCloud's own download buttons save music files (default Music/Arsound, or any folder the user
+ * "Your likes", and SoundCloud's own download buttons save music files (default Music/RiSound, or any folder the user
  * picks). Downloads show on the library's Downloads screen, play without a network and carry title and artist tags.
  *
  * <p>Entry points (Kotlin: {@code download/*Patch.kt}, descriptors in {@code DownloadTrackPatch.kt}):
@@ -12,7 +12,7 @@
  * {@code offline.DownloadedPlaybackPatch}. {@code DownloadPlaylistPatch.onPlaylistMenu} - the "Check downloads" row.</li>
  * <li>{@code DownloadButtons}: {@code setFeatureOperations}, {@code interceptNavigation}, {@code showPlanBadge};
  * {@code HeaderDownloadButton}: {@code onPlaylistHeaderBound}, {@code likesAction}; {@code DownloadsScreen}:
- * {@code addArsoundTracks}, {@code beforeState}, {@code stateOnScreen}, {@code setOfflinePropertiesProvider}.</li>
+ * {@code addRiSoundTracks}, {@code beforeState}, {@code stateOnScreen}, {@code setOfflinePropertiesProvider}.</li>
  * <li>Screen hooks (no patch, wired in {@code update.UpdateChecker}): {@code MusicAccess}, {@code DownloadIndex},
  * {@code DownloadProgress}, {@code ProgressPill}.</li>
  * </ul>
@@ -27,9 +27,9 @@
  *
  * <p>Settings: {@code intercept_download_buttons} (default on), {@code download_folder}, {@code downloads_unplayed_*}.
  * Per-track records are in the preferences {@code revanced_soundcloud_downloads} ({@code track_uri_}, {@code track_dir_},
- * {@code track_file_}, ...); others: {@code arsound_downloaded_playlists}, {@code arsound_music_access},
- * {@code arsound_played_downloads}, {@code arsound_unavailable_tracks}, {@code revanced_soundcloud_download_parts}.
- * The per-track records and {@code arsound_played_downloads} go through {@code shared.BatchedPreferences}: changes reach
+ * {@code track_file_}, ...); others: {@code risound_downloaded_playlists}, {@code risound_music_access},
+ * {@code risound_played_downloads}, {@code risound_unavailable_tracks}, {@code revanced_soundcloud_download_parts}.
+ * The per-track records and {@code risound_played_downloads} go through {@code shared.BatchedPreferences}: changes reach
  * the disk together, at most every two seconds and when a screen leaves the front; never open those files directly.
  * The set of downloaded ids is read once and kept ({@code DownloadTrackPatch.getDownloadedTracks}, not to be changed).
  *

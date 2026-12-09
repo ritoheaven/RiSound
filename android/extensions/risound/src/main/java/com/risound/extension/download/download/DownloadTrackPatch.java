@@ -142,7 +142,7 @@ public final class DownloadTrackPatch {
      */
     private static final java.util.concurrent.ExecutorService ownDownloads =
             java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
-                Thread thread = new Thread(r, "arsound-own-download");
+                Thread thread = new Thread(r, "risound-own-download");
                 thread.setDaemon(true);
                 return thread;
             });
@@ -265,7 +265,7 @@ public final class DownloadTrackPatch {
                 : downloaded
                 ? text("Скачать файл ещё раз", "Download file again")
                 : text("Скачать файл", "Download file"));
-        icon.setImageResource(arsoundIcon(nativeDownloaded ? "ic_actions_delete" : nativeWaiting ? "ic_actions_close"
+        icon.setImageResource(risoundIcon(nativeDownloaded ? "ic_actions_delete" : nativeWaiting ? "ic_actions_close"
                 : downloaded ? "ic_actions_downloaded" : "ic_actions_download_initial"));
 
         row.setBackgroundResource(selectableBackground(context));
@@ -1870,9 +1870,8 @@ public final class DownloadTrackPatch {
      *
      * @param fallback The SoundCloud icon used if the branding resources are not patched in.
      */
-    public static int arsoundIcon(String fallback) {
+    public static int risoundIcon(String fallback) {
         int icon = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon_badge");
-        if (icon == 0) icon = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon");
         if (icon == 0) icon = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon");
         return icon != 0 ? icon : Utils.getResourceIdentifier(ResourceType.DRAWABLE, fallback);
     }
@@ -1891,7 +1890,7 @@ public final class DownloadTrackPatch {
         hide(row, "action_list_selectable_check_icon");
 
         titleView.setText(title);
-        icon.setImageResource(arsoundIcon(iconName));
+        icon.setImageResource(risoundIcon(iconName));
         row.setBackgroundResource(selectableBackground(context));
         row.setOnClickListener(listener);
         return row;

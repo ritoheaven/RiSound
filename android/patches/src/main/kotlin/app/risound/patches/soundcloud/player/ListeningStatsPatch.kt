@@ -9,11 +9,11 @@ import app.risound.patches.soundcloud.misc.settings.settingsPatch
 private const val EXTENSION_CLASS_DESCRIPTOR =
     "Lcom/risound/extension/audio/player/ListeningStats;"
 
-/** Listening statistics: counts what was played and for how long, on this phone only. Part of the "Arsound" patch, not shown on its own. */
+/** Listening statistics: counts what was played and for how long, on this phone only. Part of the "RiSound" patch, not shown on its own. */
 val listeningStatsPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         playerPlayMethod.addInstruction(0, "invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->onPlaybackItem(Ljava/lang/Object;)V")

@@ -49,7 +49,7 @@ final class SearchScreen {
     /** The screen that is on show: previews and downloads redraw its rows. */
     private static WeakReference<SearchScreen> current = new WeakReference<>(null);
     /** Which half of the switch is selected. Kept when the tab is left and opened again. */
-    private static boolean arsoundSelected;
+    private static boolean risoundSelected;
 
     final Context context;
     final int textColor;
@@ -126,7 +126,7 @@ final class SearchScreen {
             @Override
             public void afterTextChanged(Editable s) {
                 SearchThreads.MAIN.removeCallbacks(searchLater);
-                if (arsoundSelected) SearchThreads.MAIN.postDelayed(searchLater, SEARCH_DELAY_MS);
+                if (risoundSelected) SearchThreads.MAIN.postDelayed(searchLater, SEARCH_DELAY_MS);
             }
         });
 
@@ -159,10 +159,10 @@ final class SearchScreen {
         for (ResultRow row : rows.values()) row.refresh();
     }
 
-    private void select(boolean arsound) {
-        if (arsoundSelected == arsound) return;
-        arsoundSelected = arsound;
-        if (!arsound) {
+    private void select(boolean risound) {
+        if (risoundSelected == risound) return;
+        risoundSelected = risound;
+        if (!risound) {
             PreviewPlayer.stop();
             // A search waiting for the typing to pause is for the RiSound half, which is left now.
             SearchThreads.MAIN.removeCallbacks(searchLater);
@@ -172,11 +172,11 @@ final class SearchScreen {
 
     /** Shows the results of the selected source. */
     private void apply() {
-        toggle.showSelection(arsoundSelected);
-        soundCloudResults.setVisibility(arsoundSelected ? View.GONE : View.VISIBLE);
-        results.setVisibility(arsoundSelected ? View.VISIBLE : View.GONE);
-        tabs.view().setVisibility(arsoundSelected ? View.VISIBLE : View.GONE);
-        if (arsoundSelected) search();
+        toggle.showSelection(risoundSelected);
+        soundCloudResults.setVisibility(risoundSelected ? View.GONE : View.VISIBLE);
+        results.setVisibility(risoundSelected ? View.VISIBLE : View.GONE);
+        tabs.view().setVisibility(risoundSelected ? View.VISIBLE : View.GONE);
+        if (risoundSelected) search();
     }
 
     private void onTabChanged() {
@@ -191,7 +191,7 @@ final class SearchScreen {
 
     private void search() {
         // A search posted while the RiSound half was on, run after it was left.
-        if (!arsoundSelected) return;
+        if (!risoundSelected) return;
         String query = edit.getText().toString().trim();
         if (query.equals(shownQuery)) return;
         shownQuery = query;

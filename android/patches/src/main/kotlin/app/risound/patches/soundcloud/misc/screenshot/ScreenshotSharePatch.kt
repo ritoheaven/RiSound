@@ -45,12 +45,12 @@ private val BytecodePatchContext.unregisterCallbackMethod by gettingFirstMethodD
 
 /**
  * Screenshot share sheet: off by default; when turned on, it opens once per screenshot instead of twice.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val screenshotSharePatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         shareScreenshotMethod.insertGuard(

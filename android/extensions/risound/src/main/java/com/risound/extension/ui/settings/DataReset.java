@@ -12,7 +12,7 @@ import app.revanced.extension.shared.Logger;
  * The login survives because SoundCloud keeps its tokens in the Android account manager,
  * which lives outside the app data directory. RiSound preference files survive: settings, the
  * downloaded tracks list, the playlist order, local additions and the "Imported" playlist; so do the
- * imported audio files and covers in files/arsound.
+ * imported audio files and covers in files/risound.
  * Only the playlist preload marks are removed, so the emptied database is filled again on the
  * next start instead of a day later.
  */
@@ -20,12 +20,12 @@ public final class DataReset {
     private static final String[] KEPT_PREFERENCES_PREFIXES = {"revanced_", "risound_"};
     private static final String PRELOAD_PREFERENCES = "risound_playlist_preload.xml";
     /** Inside "files": imported audio and covers. */
-    private static final String KEPT_FILES_FOLDER = "arsound";
+    private static final String KEPT_FILES_FOLDER = "risound";
 
     /**
      * Folders the app needs to run, which are rebuilt by Android and must not be removed.
      */
-    private static final String[] KEPT_FOLDERS = {"lib", "code_cache", "app_revanced"};
+    private static final String[] KEPT_FOLDERS = {"lib", "code_cache", "app_revanced", "app_risound_scrobble"};
 
     public static void resetKeepingLogin(Context context) {
         File dataDir = context.getDataDir();

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The 2 x 2 widget before anything played, and its picture in the launcher's list: the Arsound mark on the card. -->
+<!-- The 2 x 2 widget before anything played, and its picture in the launcher's list: the RiSound mark on the card. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@id/widget_body"
     android:layout_width="match_parent"

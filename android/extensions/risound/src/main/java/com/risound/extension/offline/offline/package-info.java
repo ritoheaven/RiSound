@@ -24,8 +24,8 @@
  * </ul>
  *
  * <p>Settings: {@code offline_first} (default on), {@code playback_retry} (default on), {@code playlist_preload}
- * (default on), all in {@code settings.Settings}. Own preference files: {@code arsound_followings},
- * {@code arsound_playlist_preload}.
+ * (default on), all in {@code settings.Settings}. Own preference files: {@code risound_followings},
+ * {@code risound_playlist_preload}.
  *
  * <p>Gotchas: all these methods take {@code Object} and use reflection because SoundCloud's classes are obfuscated
  * and not on the compile path; never rename the patched ones. Playlist covers saved by the preloader are kept as files

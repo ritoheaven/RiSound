@@ -27,7 +27,7 @@ import app.revanced.extension.shared.Utils;
  */
 final class UnfinishedParts {
     /** A file that is still arriving has a hidden name of this shape; it gets its real name once it is whole. */
-    private static final String PART_PREFIX = ".arsound-";
+    private static final String PART_PREFIX = ".risound-";
     private static final String PART_SUFFIX = ".part";
     /** A type no provider takes an extension from, so the hidden name is kept as it is. */
     static final String MIME = "application/octet-stream";

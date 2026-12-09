@@ -95,7 +95,7 @@ private fun risoundGroup(name: String, description: String, vararg features: Pat
     description = description,
 ) {
     dependsOn(basePatch, *features)
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 }
 
 @Suppress("unused")

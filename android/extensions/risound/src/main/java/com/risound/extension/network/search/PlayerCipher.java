@@ -313,14 +313,14 @@ public final class PlayerCipher {
                             if (error != null && !error.isEmpty()) loadError.set(error);
                             loaded.countDown();
                         }
-                    }, "ArsoundPlayer");
+                    }, "RiSoundPlayer");
                     String html = "<!DOCTYPE html><html><head><script>"
                             + "var _yt_player={};"
-                            + "try{(0,eval)(ArsoundPlayer.code());"
-                            + "ArsoundPlayer.done(typeof window._cipherSigFunc==='function'?'':'no exports');}"
-                            + "catch(e){ArsoundPlayer.done(String(e));}"
+                            + "try{(0,eval)(RiSoundPlayer.code());"
+                            + "RiSoundPlayer.done(typeof window._cipherSigFunc==='function'?'':'no exports');}"
+                            + "catch(e){RiSoundPlayer.done(String(e));}"
                             + "</script></head><body></body></html>";
-                    webView.loadDataWithBaseURL("https://www.youtube.com/watch?v=arsound", html, "text/html", "utf-8", null);
+                    webView.loadDataWithBaseURL("https://www.youtube.com/watch?v=risound", html, "text/html", "utf-8", null);
                     solver = webView;
                 } catch (Exception e) {
                     loadError.set(String.valueOf(e));

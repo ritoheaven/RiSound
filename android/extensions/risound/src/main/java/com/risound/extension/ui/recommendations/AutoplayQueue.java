@@ -28,7 +28,7 @@ import com.risound.extension.system.shared.Getters;
 public final class AutoplayQueue {
     private static final String AUTO_PLAY = "AUTO_PLAY";
     /** The start page of the tracks the wave adds to the queue; SoundCloud keeps it with the queue on the phone. */
-    static final String WAVE_PAGE = "arsound:wave";
+    static final String WAVE_PAGE = "risound:wave";
     /** How far back and ahead of the playing track the queue is read: a queue of all likes can be long. */
     private static final int WINDOW = 500;
 
@@ -210,6 +210,14 @@ public final class AutoplayQueue {
 
     private static boolean isExplicit(Object context) {
         return context != null && "Explicit".equals(context.getClass().getSimpleName());
+    }
+
+    /**
+     * Injection point for remote tracks (port of the 1.3.3 hook). The upstream retry of an empty related list
+     * needs seed-alternative helpers this fork does not have yet, so the original list passes through unchanged.
+     */
+    public static Object retryEmptyRelated(Object operations, Object seed, String page, Object related) {
+        return related;
     }
 
     private static Object queueOf(Object manager) throws Exception {

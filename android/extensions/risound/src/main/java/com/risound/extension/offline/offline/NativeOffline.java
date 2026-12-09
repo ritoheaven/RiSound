@@ -31,7 +31,7 @@ import com.risound.extension.system.shared.Rx;
  * <p>
  * To the user such a track looks like any other download: RiSound reads SoundCloud's own offline state of the track
  * ({@link #offlineState}) and shows it the same downloaded icon and counts it the same way, even though the audio
- * lives in SoundCloud's offline library rather than as a file in Music/Arsound.
+ * lives in SoundCloud's offline library rather than as a file in Music/RiSound.
  * <p>
  * Everything here is by reflection against SoundCloud's own classes. Names are shrunk and change between versions,
  * so only the stable interface method names ({@code makeTrackAvailableOffline}, {@code startFromUserConsumer}) and
@@ -533,8 +533,8 @@ public final class NativeOffline {
     private static Field offlineStateMapField(Object provider) {
         Field field = offlineStateMapField;
         if (field == null) {
-            // The track-state provider keeps the urn -> OfflineState map in its one Map field.
-            field = Reflect.field(provider.getClass(), Reflect.typeIs(Map.class));
+            // SoundCloud can declare this field as LinkedHashMap instead of the Map interface.
+            field = Reflect.field(provider.getClass(), candidate -> Map.class.isAssignableFrom(candidate.getType()));
             offlineStateMapField = field;
         }
         return field;

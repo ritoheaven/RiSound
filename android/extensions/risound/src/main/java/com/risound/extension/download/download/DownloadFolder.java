@@ -16,7 +16,7 @@ import app.revanced.extension.shared.Logger;
 import com.risound.extension.ui.settings.Settings;
 
 /**
- * The folder new tracks are downloaded to, as the settings screen sees it: the default Music/Arsound, or any folder of
+ * The folder new tracks are downloaded to, as the settings screen sees it: the default Music/RiSound, or any folder of
  * the phone or its SD card that the user picked with the system's folder picker.
  * <p>
  * Tracks already downloaded stay where they are and keep playing: every track remembers its own folder

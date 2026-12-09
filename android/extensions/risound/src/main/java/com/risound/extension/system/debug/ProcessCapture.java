@@ -40,7 +40,7 @@ public final class ProcessCapture {
             } catch (IOException ex) {
                 failure[0] = ex;
             }
-        }, "arsound-process-capture");
+        }, "risound-process-capture");
         reader.setDaemon(true);
         reader.start();
 

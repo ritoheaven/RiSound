@@ -34,8 +34,8 @@
  *
  * <p>Settings: {@code duplicate_filter} and {@code merge_edited_versions} ({@code settings.Settings}),
  * {@code dislikes_enabled} ({@code TrackDislikes.ENABLED}, default on).
- * {@code hide_tab_wave} ({@code settings.BoolSettings.HIDE_TAB_WAVE}), {@code wave_src_soundcloud/lastfm/deezer}. Preference files: {@code arsound_dislikes}, {@code arsound_dislike_songs}, {@code arsound_wave_session},
- * {@code arsound_wave}. Screen:
+ * {@code hide_tab_wave} ({@code settings.BoolSettings.HIDE_TAB_WAVE}), {@code wave_src_soundcloud/lastfm/deezer}. Preference files: {@code risound_dislikes}, {@code risound_dislike_songs}, {@code risound_wave_session},
+ * {@code risound_wave}. Screen:
  * {@code settings.RecommendationsScreen}.
  *
  * <p>Gotchas: dislikes never touch likes, playlists or search. My Wave sends only names to Last.fm; all {@code LastFm}

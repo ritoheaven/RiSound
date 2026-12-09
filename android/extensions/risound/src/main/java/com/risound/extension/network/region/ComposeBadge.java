@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier;
 import androidx.compose.ui.viewinterop.AndroidView_androidKt;
 
 import kotlin.Unit;
+
+import com.risound.extension.system.shared.KotlinUnit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function3;
 
@@ -18,7 +20,7 @@ final class ComposeBadge implements Function3<Object, Object, Object, Object> {
     static final ComposeBadge INSTANCE = new ComposeBadge();
 
     private static final Function1<Context, RegionHintBadge> FACTORY = RegionHintBadge::new;
-    private static final Function1<RegionHintBadge, Unit> NO_UPDATE = badge -> Unit.INSTANCE;
+    private static final Function1<RegionHintBadge, Unit> NO_UPDATE = badge -> KotlinUnit.VALUE;
 
     private ComposeBadge() {
     }
@@ -26,6 +28,6 @@ final class ComposeBadge implements Function3<Object, Object, Object, Object> {
     @Override
     public Object invoke(Object modifier, Object composer, Object changed) {
         AndroidView_androidKt.AndroidView(FACTORY, (Modifier) modifier, NO_UPDATE, (Composer) composer, 0, 0);
-        return Unit.INSTANCE;
+        return KotlinUnit.VALUE;
     }
 }

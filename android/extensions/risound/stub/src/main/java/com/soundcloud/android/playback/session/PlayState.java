@@ -3,7 +3,7 @@ package com.soundcloud.android.playback.session;
 import com.soundcloud.android.foundation.domain.Urn;
 
 /**
- * A state of the media session as the app sees it. The "Arsound" patch checks these names, so a renamed method fails
+ * A state of the media session as the app sees it. The "RiSound" patch checks these names, so a renamed method fails
  * the patch, not the app.
  */
 public interface PlayState {

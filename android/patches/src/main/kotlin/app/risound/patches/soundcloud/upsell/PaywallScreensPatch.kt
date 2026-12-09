@@ -9,12 +9,14 @@ import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.extensions.getInstruction
+import app.revanced.patcher.firstClassDef
 import app.revanced.patcher.gettingFirstMethodDeclaratively
 import app.revanced.patcher.name
 import app.revanced.patcher.parameterTypes
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
+import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
 import app.revanced.patcher.returnType
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -81,10 +83,16 @@ private val BytecodePatchContext.factoryPaywallIntentMethod by gettingFirstMetho
  * The Downloads row of the library. Without a subscription it opens the offer of one instead of the
  * screen; the offer is replaced by an empty screen, so the row did nothing.
  */
-private val BytecodePatchContext.libraryDownloadsClickMethod by gettingFirstMethodDeclaratively {
-    name("accept")
-    definingClass("Lcom/soundcloud/android/features/library/LibraryPresenter${'$'}attachView${'$'}14;")
-}
+/**
+ * The old library's Downloads row click. Nullable: from 2026.12.04 the library is Compose and LibraryPresenter is gone.
+ */
+private val BytecodePatchContext.libraryDownloadsClickMethod: MutableMethod?
+    get() = if (classes.any { it.type == "Lcom/soundcloud/android/features/library/LibraryPresenter\$attachView\$14;" }) {
+        firstClassDef("Lcom/soundcloud/android/features/library/LibraryPresenter\$attachView\$14;")
+            .methods.firstOrNull { it.name == "accept" }
+    } else {
+        null
+    }
 
 /**
  * The Downloads row of the new library: builds the row's state from the plan. Without a subscription the state is
@@ -177,7 +185,7 @@ internal val paywallScreensPatch = bytecodePatch {
 
         // Fallback, in case the offer screen is opened some other way.
         // The Downloads row opens the downloads screen, as with a subscription.
-        libraryDownloadsClickMethod.apply {
+        libraryDownloadsClickMethod?.apply {
             val checkIndex = indexOfFirstInstructionOrThrow {
                 (opcode == Opcode.INVOKE_INTERFACE || opcode == Opcode.INVOKE_VIRTUAL) &&
                     (this as ReferenceInstruction).reference.toString().endsWith("->isOfflineContentEnabled()Z")

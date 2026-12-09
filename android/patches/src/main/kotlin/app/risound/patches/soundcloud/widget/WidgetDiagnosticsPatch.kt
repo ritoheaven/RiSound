@@ -67,12 +67,12 @@ private val BytecodePatchContext.providerReceiveMethod by gettingFirstMethodDecl
  * Log lines about the player widget on the home screen: the buttons built, a tap that came to the app and what the
  * player did with it, what the system tells the widget, why each process started, and what the phone allows the app in
  * the background. They also go to the widget's own log file. For the log the user sends when a button of the widget
- * does nothing. Part of the "Arsound" patch, not shown on its own.
+ * does nothing. Part of the "RiSound" patch, not shown on its own.
  */
 val widgetDiagnosticsPatch = bytecodePatch {
     dependsOn(widgetRelayResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The three buttons that send a broadcast (pause, previous, next) are built by PendingIntent.getBroadcast; each call

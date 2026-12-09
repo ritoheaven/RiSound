@@ -77,7 +77,6 @@ final class PlayerVolume {
             levels[source.ordinal()] = level;
             target = product(levels);
             if (target >= 1f && applied >= 1f) return;
-            applied = target;
             current = player;
             method = setVolume;
             crossfade = levels[Source.CROSSFADE.ordinal()];
@@ -87,6 +86,9 @@ final class PlayerVolume {
         if (current == null) return;
         try {
             method.invoke(current, target);
+            synchronized (lock) {
+                if (player == current) applied = target;
+            }
         } catch (Throwable ex) {
             Logger.printException(() -> "Player volume: could not set it", ex);
         }

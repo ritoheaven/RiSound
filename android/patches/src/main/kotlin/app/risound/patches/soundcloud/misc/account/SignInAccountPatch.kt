@@ -38,7 +38,7 @@ private val BytecodePatchContext.addAccountMethod by gettingFirstMethodDeclarati
 val signInAccountPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         addAccountMethod.apply {

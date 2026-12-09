@@ -75,9 +75,9 @@ final class LikeWrites {
      */
     static void watch(String host, String path, Object request, Object response) {
         try {
-            String method = (String) request.getClass().getMethod("method").invoke(request);
+            String method = requestMethod(request);
             if (!isLikeWrite(host, path, method)) return;
-            int code = (Integer) response.getClass().getMethod("code").invoke(response);
+            int code = NetworkPatch.findField(response.getClass(), int.class, "code").getInt(response);
             String body = isRefusal(code) ? peek(response) : null;
             Logger.printInfo(() -> logLine(path, code, body));
             // 429 and 403 are the limit of likes (or a closed account): a notice of its own says it, not a toast.
@@ -91,19 +91,28 @@ final class LikeWrites {
     /** A like written to the server that got no answer at all (no network, a cut connection): the log says so. */
     static void failed(String host, String path, Object request, Exception error) {
         try {
-            String method = (String) request.getClass().getMethod("method").invoke(request);
+            String method = requestMethod(request);
             if (isLikeWrite(host, path, method)) Logger.printInfo(() -> "Like request " + path + " got no answer: " + error);
         } catch (Exception | LinkageError ex) {
             Logger.printException(() -> "Could not log the failure of a like", ex);
         }
     }
 
+    /**
+     * The request's HTTP method. The accessor name is obfuscated in SoundCloud's builds and a String-returning
+     * method search would also catch {@code toString()}; the method name is the request's only String field.
+     */
+    private static String requestMethod(Object request) throws Exception {
+        Class<?> requestClass = Class.forName("okhttp3.Request", false, request.getClass().getClassLoader());
+        return (String) NetworkPatch.findField(requestClass, String.class, "method").get(request);
+    }
+
     /** The first bytes of the body without taking them from the app ({@code Response.peekBody}). */
     private static String peek(Object response) {
         try {
-            Method peekBody = response.getClass().getMethod("peekBody", long.class);
+            Method peekBody = NetworkPatch.findMethod(response.getClass(), 1, long.class, null, null, "peekBody");
             Object body = peekBody.invoke(response, 2048L);
-            return (String) body.getClass().getMethod("string").invoke(body);
+            return (String) NetworkPatch.findMethod(body.getClass(), 0, null, null, String.class, "string").invoke(body);
         } catch (Exception ex) {
             return null;
         }

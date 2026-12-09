@@ -139,7 +139,7 @@ final class AppIconScreen extends SectionScreen {
     /** The variants waiting for the worker, so a cell is not asked for twice. */
     private final java.util.Set<String> pending = new java.util.HashSet<>();
     private final com.risound.extension.system.shared.SerialWork worker =
-            new com.risound.extension.system.shared.SerialWork("arsound-icon-pictures");
+            new com.risound.extension.system.shared.SerialWork("risound-icon-pictures");
     private android.view.ViewTreeObserver.OnScrollChangedListener scrollListener;
     private boolean bindPosted;
 

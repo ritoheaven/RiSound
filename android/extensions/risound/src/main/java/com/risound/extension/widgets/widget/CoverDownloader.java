@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.network.network.NetworkPatch;
 
 /**
  * Downloads a cover of the widget with SoundCloud's own OkHttp. It is reached by reflection: the library is in the
@@ -46,16 +47,18 @@ final class CoverDownloader {
         if (known != null) return known;
         synchronized (CoverDownloader.class) {
             if (client == null) {
-                Object builder = Class.forName("okhttp3.OkHttpClient$Builder", true, CoverDownloader.class.getClassLoader())
-                        .getConstructor().newInstance();
+                ClassLoader loader = CoverDownloader.class.getClassLoader();
+                Class<?> builderClass = Class.forName("okhttp3.OkHttpClient$Builder", true, loader);
+                Object builder = builderClass.getConstructor().newInstance();
                 try {
-                    builder.getClass().getMethod("callTimeout", long.class, TimeUnit.class)
+                    NetworkPatch.findMethod(builderClass, 2, long.class, TimeUnit.class, null, "callTimeout")
                             .invoke(builder, CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS);
                 } catch (NoSuchMethodException ex) {
                     // An OkHttp without a call timeout: its own timeouts for connecting and reading stay.
                     Logger.printInfo(() -> "Widget: no call timeout in this OkHttp");
                 }
-                client = builder.getClass().getMethod("build").invoke(builder);
+                Class<?> clientClass = Class.forName("okhttp3.OkHttpClient", true, loader);
+                client = NetworkPatch.findMethod(builderClass, 0, null, null, clientClass, "build").invoke(builder);
             }
             return client;
         }
@@ -78,7 +81,7 @@ final class CoverDownloader {
             File folder = target.getParentFile();
             if (folder != null && !folder.isDirectory() && !folder.mkdirs()) return false;
             response = execute(url);
-            int code = (int) response.getClass().getMethod("code").invoke(response);
+            int code = NetworkPatch.findField(response.getClass(), int.class, "code").getInt(response);
             if (code != 200) {
                 Logger.printInfo(() -> "Widget: cover answered " + code + ": " + url);
                 if (code >= 400 && code < 500 && code != 408 && code != 429) CoverFiles.markMiss(miss);
@@ -129,18 +132,25 @@ final class CoverDownloader {
     private static Closeable execute(String url) throws Exception {
         ClassLoader loader = CoverDownloader.class.getClassLoader();
         Class<?> requestClass = Class.forName("okhttp3.Request", true, loader);
-        Object requestBuilder = Class.forName("okhttp3.Request$Builder", true, loader).getConstructor().newInstance();
-        requestBuilder.getClass().getMethod("url", String.class).invoke(requestBuilder, url);
-        Object request = requestBuilder.getClass().getMethod("build").invoke(requestBuilder);
+        Class<?> requestBuilderClass = Class.forName("okhttp3.Request$Builder", true, loader);
+        Object requestBuilder = requestBuilderClass.getConstructor().newInstance();
+        NetworkPatch.findMethod(requestBuilderClass, 1, String.class, null, null, "url").invoke(requestBuilder, url);
+        Object request = NetworkPatch.findMethod(requestBuilderClass, 0, null, null, requestClass, "build")
+                .invoke(requestBuilder);
         Object http = client();
-        Object call = http.getClass().getMethod("newCall", requestClass).invoke(http, request);
-        return (Closeable) Class.forName("okhttp3.Call", true, loader).getMethod("execute").invoke(call);
+        Object call = NetworkPatch.findMethod(http.getClass(), 1, requestClass, null, null, "newCall")
+                .invoke(http, request);
+        Class<?> responseClass = Class.forName("okhttp3.Response", true, loader);
+        return (Closeable) NetworkPatch.findMethod(call.getClass(), 0, null, null, responseClass, "execute")
+                .invoke(call);
     }
 
     /** Writes the body of the answer to the file; false when it is bigger than any cover. */
     private static boolean copyBody(Closeable response, File part) throws Exception {
-        Object body = response.getClass().getMethod("body").invoke(response);
-        try (InputStream input = (InputStream) body.getClass().getMethod("byteStream").invoke(body);
+        Class<?> bodyClass = Class.forName("okhttp3.ResponseBody", true, CoverDownloader.class.getClassLoader());
+        Object body = NetworkPatch.findField(response.getClass(), bodyClass, "body").get(response);
+        try (InputStream input = (InputStream) NetworkPatch
+                .findMethod(body.getClass(), 0, null, null, InputStream.class, "byteStream").invoke(body);
              FileOutputStream output = new FileOutputStream(part)) {
             byte[] buffer = new byte[16 * 1024];
             int total = 0;

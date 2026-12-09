@@ -44,6 +44,6 @@ public final class WaveNavigationTarget extends NavigationModel.Target.Selectabl
 
     @Override
     public String getTrackingName() {
-        return "navbar:arsound_wave";
+        return "navbar:risound_wave";
     }
 }

@@ -4,7 +4,7 @@ import androidx.fragment.app.Fragment;
 
 import com.soundcloud.android.foundation.domain.Screen;
 
-/** The tabs of SoundCloud's bottom bar. Arsound adds a tab of its own ({@code navbar.WaveNavigationTarget}). */
+/** The tabs of SoundCloud's bottom bar. RiSound adds a tab of its own ({@code navbar.WaveNavigationTarget}). */
 public class NavigationModel {
     /** One tab: its title (a string resource), its icon (a drawable resource) and the screen it stands for. */
     public abstract static class Target {

@@ -7,7 +7,7 @@
  * applies after a restart of the app, which {@code RiSoundTheme.restartApp} does. Requires Android 11 (API 30) or newer;
  * on older phones nothing is applied.
  *
- * <p>How it works: the theme patch ({@code misc/theme/ThemePatch.kt}) puts {@code assets/arsound/themes.json} and fonts
+ * <p>How it works: the theme patch ({@code misc/theme/ThemePatch.kt}) puts {@code assets/risound/themes.json} and fonts
  * into the APK. At run time {@code ThemeTableBuilder} builds a small resource table ({@code ArscWriter}) that overrides
  * SoundCloud's colour tokens, and {@code ThemeLoader} adds it to the app's resources as one {@code ResourcesLoader}.
  *
@@ -29,8 +29,8 @@
  * {@code SplashStyle}/{@code SplashGrid}/{@code SplashColors} (start screen), {@code ThemeEffect} +
  * {@code ThemeBackdrop} (animated background, scenes in {@code theme.effect}), {@code OriginalAssets}.
  *
- * <p>Settings: {@code arsound_theme} ({@code RiSoundTheme.KEY}, a theme id, default {@code soundcloud}),
- * {@code arsound_player_skin} (new player, beta, off), {@code arsound_custom_theme} (JSON), and in
+ * <p>Settings: {@code risound_theme} ({@code RiSoundTheme.KEY}, a theme id, default {@code soundcloud}),
+ * {@code risound_player_skin} (new player, beta, off), {@code risound_custom_theme} (JSON), and in
  * {@code settings.Settings}: {@code theme_effects}, {@code theme_effects_density}, {@code hide_header_artwork}.
  * Screens: {@code settings.AppearanceScreen}, {@code CustomThemeScreen}, {@code ThemeSheet}.
  *

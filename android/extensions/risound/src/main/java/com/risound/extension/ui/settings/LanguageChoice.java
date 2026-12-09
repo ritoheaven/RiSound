@@ -73,7 +73,7 @@ public final class LanguageChoice {
                 .show();
     }
 
-    /** The system's page of this app's languages (Arsound's package, whatever it is called on this phone). */
+    /** The system's page of this app's languages (RiSound's package, whatever it is called on this phone). */
     private static void openSystemPage(Activity activity) {
         try {
             activity.startActivity(new Intent(Settings.ACTION_APP_LOCALE_SETTINGS,

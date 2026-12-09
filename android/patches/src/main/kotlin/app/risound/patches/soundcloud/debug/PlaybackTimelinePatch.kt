@@ -12,12 +12,12 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 /**
  * Playback timeline (on by default, switched in the developer settings): Catches SoundCloud's own playback log and writes it to a file
  * kept for two days, with the delay of every track start and its cause.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val playbackTimelinePatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         applicationOnCreateMethod.addInstructions(

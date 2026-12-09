@@ -10,7 +10,7 @@ internal const val OFFLINE_FIRST_DESCRIPTOR =
 
 /**
  * Offline first playlists: Shows stored playlists and albums immediately and refreshes them in the background.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  *
  * The work is split by the repository whose answer is changed: the playlists ([playlistsOfflinePatch]), the followings
  * ([followingsOfflinePatch]), the profiles ([usersOfflinePatch]) and the track items ([tracksOfflinePatch]).
@@ -18,5 +18,5 @@ internal const val OFFLINE_FIRST_DESCRIPTOR =
 val offlineFirstPatch = bytecodePatch {
     dependsOn(settingsPatch, playlistsOfflinePatch, followingsOfflinePatch, usersOfflinePatch, tracksOfflinePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 }

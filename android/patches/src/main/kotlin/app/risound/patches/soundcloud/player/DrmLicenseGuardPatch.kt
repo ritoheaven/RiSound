@@ -43,10 +43,10 @@ private val BytecodePatchContext.licenseForStreamMethod by gettingFirstMethodDec
 /**
  * Encrypted tracks: a saved licence that the phone's DRM store no longer has is not given to the player (it made
  * the track pause at once, on every tap), and a phone that loses licences is not given more of them to save. Part of
- * the "Arsound" patch, not shown on its own.
+ * the "RiSound" patch, not shown on its own.
  */
 val drmLicenseGuardPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // Both returns: the one with the found licence is checked, the one with null passes through unchanged.

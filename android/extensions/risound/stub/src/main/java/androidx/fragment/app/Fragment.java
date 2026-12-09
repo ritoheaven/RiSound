@@ -7,7 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * The parts of AndroidX's fragment that Arsound's own tab page ({@code navbar.WavePage}) uses. SoundCloud keeps these
+ * The parts of AndroidX's fragment that RiSound's own tab page ({@code navbar.WavePage}) uses. SoundCloud keeps these
  * names unshrunk: the fragment manager calls them on every fragment.
  */
 public class Fragment {

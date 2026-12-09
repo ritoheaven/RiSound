@@ -112,12 +112,12 @@ private val squarePlayerWidgetResourcePatch = resourcePatch {
 
 /**
  * Square player widget: A 2 x 2 player widget on the home screen, the cover with the track, the buttons and the heart
- * over it, filled by SoundCloud's own widget builder. Part of the "Arsound" patch, not shown on its own.
+ * over it, filled by SoundCloud's own widget builder. Part of the "RiSound" patch, not shown on its own.
  */
 val squarePlayerWidgetPatch = bytecodePatch {
     dependsOn(squarePlayerWidgetResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         pushPlayerWidgetMethod.addInstruction(

@@ -8,7 +8,7 @@ import com.risound.extension.system.shared.StrictJson;
 
 /**
  * The covers the user set on playlists, in the settings file: one string value {@code playlist_covers} of the file
- * {@code arsound_local_covers}, a JSON object of playlist urn to the picture (base64 of a small JPEG). It is not a real
+ * {@code risound_local_covers}, a JSON object of playlist urn to the picture (base64 of a small JPEG). It is not a real
  * preference: {@code TransferFiles} makes it from the cover files when exporting and sets the covers from it when
  * importing. Coming back, the covers of the file replace those of the same playlists; covers of other playlists stay.
  * <p>
@@ -16,7 +16,7 @@ import com.risound.extension.system.shared.StrictJson;
  * must be base64, one picture and the whole value are bounded.
  */
 final class PlaylistCoversMerge implements TransferPlan.Merge {
-    /** The one key of the file {@code arsound_local_covers} that travels. */
+    /** The one key of the file {@code risound_local_covers} that travels. */
     static final String KEY = "playlist_covers";
 
     private static final Pattern URN = Pattern.compile("[A-Za-z0-9_:.@~+-]{1,200}");

@@ -20,7 +20,7 @@ internal sealed interface SplashLook {
     val animations: List<SplashAnimation>
     val styles: List<SplashStyle>
 
-    /** Files the app reads about this look, by their name in assets/arsound. */
+    /** Files the app reads about this look, by their name in assets/risound. */
     val assets: Map<String, String> get() = emptyMap()
 
     /** A shipped theme: one letter colour on one background, the theme's dark look. */
@@ -30,7 +30,7 @@ internal sealed interface SplashLook {
             SplashColor("risound_theme_${id}_accent", accent),
         )
         override val animations = listOf(SplashAnimation("risound_splash_$id", "risound_theme_${id}_accent"))
-        override val styles = listOf(SplashStyle("Arsound.Splash.$id", "risound_splash_$id", "risound_theme_${id}_surface"))
+        override val styles = listOf(SplashStyle("RiSound.Splash.$id", "risound_splash_$id", "risound_theme_${id}_surface"))
     }
 
     /**
@@ -54,7 +54,7 @@ internal sealed interface SplashLook {
         private val seed = Fixed(id, seedSurface, seedAccent)
 
         /** printf pattern of a cell's style name, with the background's and the letter colour's index (two digits). */
-        private val cellStyle = "Arsound.Splash.${id}_%02d_%02d"
+        private val cellStyle = "RiSound.Splash.${id}_%02d_%02d"
 
         init {
             if (backgrounds.isEmpty() || inks.isEmpty()) error("The start screen grid of theme $id is empty")

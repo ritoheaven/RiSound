@@ -56,10 +56,10 @@ private fun MutableMethod.endTweenAtOnce() {
  * new position, and the next position came before it got there. So while music played the ring never stopped
  * animating: the app composed and drew every frame, 120 a second, on any screen, for a change of less than a pixel.
  * The ring now takes each new position at once, so a frame is drawn only when the player reports its position.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  */
 val progressRingPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         miniPlayerRingMethod.endTweenAtOnce()

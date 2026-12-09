@@ -47,11 +47,11 @@ private val BytecodePatchContext.audioProcessorChainMethod by gettingFirstMethod
     parameterTypes("[Landroidx/media3/common/audio/AudioProcessor;")
 }
 
-/** Equalizer: shapes the player's sound in its own audio chain. Part of the "Arsound" patch, not shown on its own. */
+/** Equalizer: shapes the player's sound in its own audio chain. Part of the "RiSound" patch, not shown on its own. */
 val equalizerPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The equalizer, the preamp, the bass boost and the reverb run in the player's own audio chain, in software, so

@@ -12,7 +12,7 @@ import app.revanced.extension.shared.Utils;
  * (HyperOS, One UI's Now Bar, vivo, the live updates of Android 16) shows for the playing track.
  * <p>
  * The cloud is SoundCloud's own notification icon, copied by the branding patch under a name of its own before the
- * letter replaces it ({@code arsound_sc_notification}).
+ * letter replaces it ({@code risound_sc_notification}).
  */
 @SuppressWarnings("unused")
 public final class BrandMark {

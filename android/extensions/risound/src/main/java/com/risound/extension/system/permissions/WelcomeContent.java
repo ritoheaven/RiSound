@@ -59,7 +59,6 @@ final class WelcomeContent {
     private static void addLogo(LinearLayout row, Context context, int sizeDp, int gapDp) {
         int logoId = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon_badge");
         if (logoId == 0) logoId = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon");
-        if (logoId == 0) logoId = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon");
         if (logoId == 0) return;
         ImageView logo = new ImageView(context);
         logo.setImageResource(logoId);
@@ -107,7 +106,7 @@ final class WelcomeContent {
                 text("Откройте вкладку «Библиотека».", "Open the Library tab."),
                 text("Нажмите шестерёнку справа сверху.", "Tap the gear in the top right corner."),
                 text("Самый верхний пункт — «RiSound». Там всё, что добавляет приложение.",
-                        "The topmost item is \"Arsound\". Everything the app adds is there."),
+                        "The topmost item is \"RiSound\". Everything the app adds is there."),
         };
         for (int i = 0; i < steps.length; i++) {
             settings.addView(step(context, i + 1, steps[i], accent, primary), margins(context, 10));

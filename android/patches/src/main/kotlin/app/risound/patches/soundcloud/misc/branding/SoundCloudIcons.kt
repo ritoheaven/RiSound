@@ -1,12 +1,12 @@
 package app.risound.patches.soundcloud.misc.branding
 
 /**
- * SoundCloud's own launcher icons, offered in the icon picker after the Arsound ones: the name of the original
+ * SoundCloud's own launcher icons, offered in the icon picker after the RiSound ones: the name of the original
  * adaptive icon in mipmap-anydpi and the id of the picker variant. "ic_launcher_default" is left out: it is the same
  * picture as "ic_launcher". Must match SoundCloudIconList in the extension.
  *
  * The pictures are not stored in this project: the patch copies them from the APK being patched, before the
- * branding replaces them with the Arsound icon.
+ * branding replaces them with the RiSound icon.
  */
 internal val SOUNDCLOUD_APP_ICONS = listOf(
     "ic_launcher" to "sc_orange",
@@ -39,4 +39,4 @@ internal const val SOUNDCLOUD_NOTIFICATION_ICON_COPY = "risound_sc_notification"
 internal const val SOUNDCLOUD_START_ICON = SOUNDCLOUD_FOREGROUND_COPY + "_orange"
 
 /** The style of the start screen with that picture; `SplashStyle` in the extension knows it by this name. */
-internal const val SOUNDCLOUD_START_THEME = "Arsound.Splash.SoundCloud"
+internal const val SOUNDCLOUD_START_THEME = "RiSound.Splash.SoundCloud"

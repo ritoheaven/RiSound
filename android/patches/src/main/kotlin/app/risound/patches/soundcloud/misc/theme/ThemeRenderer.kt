@@ -10,7 +10,7 @@ internal fun androidColor(hex: String) = if (hex.length == 9) "#" + hex.substrin
 /**
  * A colour of a runtime theme that the app sets when it builds the theme's resource table: the resource the files
  * name, the token it comes from, the opacity in percent (null: the token's own) and whether it keeps the dark look in
- * both modes (the files marked arsound:one-look).
+ * both modes (the files marked risound:one-look).
  */
 internal class RuntimeColor(val name: String, val token: String, val alpha: Int?, val dark: Boolean)
 
@@ -26,8 +26,8 @@ internal fun tokenColor(tokens: Map<String, String>, name: String, alpha: Int?, 
  * theme's tokens as Android's #aarrggbb, ${token@NN} the same colour with NN % opacity.
  *
  * For a runtime theme the colour is not known yet: the file names a colour resource of the app instead
- * (@color/arsound_rt_accent_30), collected in [runtimeColors], and the app puts the real colour into its resource
- * table when it builds the theme. A file marked arsound:one-look names the dark colours, which the other files get in
+ * (@color/risound_rt_accent_30), collected in [runtimeColors], and the app puts the real colour into its resource
+ * table when it builds the theme. A file marked risound:one-look names the dark colours, which the other files get in
  * the night folder only; the colour of the glyph on the accent follows the mode like the accent does.
  */
 internal class ThemeRenderer {
@@ -43,7 +43,7 @@ internal class ThemeRenderer {
             if (name != ON_ACCENT && name !in theme.tokens) {
                 error("Theme ${theme.id} has no token \"$name\" used by $file")
             }
-            val dark = name != ON_ACCENT && text.contains("arsound:one-look")
+            val dark = name != ON_ACCENT && text.contains("risound:one-look")
             val resource = "risound_rt_" + (if (dark) "dark_" else "") +
                 name.replace(Regex("[A-Z]")) { "_" + it.value.lowercase() } + (alpha?.let { "_$it" } ?: "")
             runtimeColors[resource] = RuntimeColor(resource, name, alpha, dark)

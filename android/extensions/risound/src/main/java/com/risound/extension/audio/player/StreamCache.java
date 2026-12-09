@@ -129,7 +129,7 @@ public final class StreamCache {
 
     /** Deletes the parts last used before the time, and what is left in the trash, off the opening of the cache. */
     private static void removeOldInBackground(File directory, File trash, long before) {
-        runInBackground("arsound-cache-old", () -> {
+        runInBackground("risound-cache-old", () -> {
             try {
                 int removed = removeOlderThan(directory, before);
                 Logger.printInfo(() -> "Stream cache: " + removed + " old parts removed");
@@ -143,7 +143,7 @@ public final class StreamCache {
     /** Empties the trash, also what an earlier run did not finish deleting. */
     private static void deleteInBackground(File trash) {
         if (trash == null || !trash.exists()) return;
-        runInBackground("arsound-cache-trash", () -> {
+        runInBackground("risound-cache-trash", () -> {
             try {
                 int deleted = FileTree.deleteAll(trash);
                 Logger.printInfo(() -> "Stream cache trash emptied: " + deleted + " files");
@@ -155,7 +155,7 @@ public final class StreamCache {
 
     /** Counts the cache for {@link #customSize()} of the next start: counting walks every part. */
     private static void measureInBackground(File directory) {
-        runInBackground("arsound-cache-size", () -> {
+        runInBackground("risound-cache-size", () -> {
             try {
                 long used = FileTree.size(directory);
                 Settings.putLong(USED_BYTES, used);
@@ -214,7 +214,7 @@ public final class StreamCache {
      * counted with the stream cache and go with it: they were neither shown in the storage nor cleared. So are the
      * covers kept for playing without a network (OfflineArtwork), which lie in the app's files, not in its cache.
      */
-    private static final String[] OTHER_CACHES = {"arsound-next", "wallhaven-grid"};
+    private static final String[] OTHER_CACHES = {"risound-next", "wallhaven-grid"};
 
     /** Space the other caches take, in bytes. Blocks. */
     public static long otherCachesBytes() {
@@ -231,7 +231,7 @@ public final class StreamCache {
     public static void clearOtherCaches() {
         android.content.Context context = Utils.getContext();
         if (context == null) return;
-        runInBackground("arsound-cache-other", () -> {
+        runInBackground("risound-cache-other", () -> {
             for (String name : OTHER_CACHES) {
                 File[] files = new File(context.getCacheDir(), name).listFiles();
                 if (files == null) continue;

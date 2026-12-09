@@ -32,7 +32,7 @@ import com.risound.extension.widgets.widget.WidgetHeart;
  * and the loading animation (recoloured to the accent) for every lookup ({@link ThemeLoader}).
  * "SoundCloud" adds no loader and leaves the original look.
  * <p>
- * The themes are described in {@code assets/arsound/themes.json} ({@link ThemeCatalog}), put there by the theme patch
+ * The themes are described in {@code assets/risound/themes.json} ({@link ThemeCatalog}), put there by the theme patch
  * together with the fonts and a start screen per theme. Two of them, Monet and the user's Custom theme, only have a seed
  * there: their colours are made on the phone ({@link RuntimeThemes}) and may change while the app runs, so a theme is
  * told apart by its {@link Theme#key()}, not only by its id.
@@ -117,7 +117,7 @@ public final class RiSoundTheme {
         }
 
         /**
-         * The value of a colour resource a runtime theme's files name (arsound_rt_*): a token with the opacity
+         * The value of a colour resource a runtime theme's files name (risound_rt_*): a token with the opacity
          * in percent instead of its own (-1 keeps it). {@code dark} keeps the dark look in both modes.
          */
         int runtimeColor(boolean night, String token, int percent, boolean dark) {
@@ -184,7 +184,7 @@ public final class RiSoundTheme {
 
     /**
      * Injection point: the icon in front of a row of the Library tab (SoundCloud shows none). A theme with the part
-     * "libraryIcons" has one per row, named arsound_<theme>__arsound_library_<row> after the row's view id
+     * "libraryIcons" has one per row, named risound_<theme>__risound_library_<row> after the row's view id
      * library_header_<row>. 0 keeps the row without an icon.
      */
     public static int libraryRowIcon(View row) {
@@ -208,7 +208,7 @@ public final class RiSoundTheme {
         try {
             Theme theme = appContext == null ? null : currentTheme(appContext);
             if (theme == null) return 0;
-            return AppResources.identifier(appContext, "risound_" + theme.id + "__arsound_library_" + row, "drawable");
+            return AppResources.identifier(appContext, "risound_" + theme.id + "__risound_library_" + row, "drawable");
         } catch (Exception ex) {
             Logger.printException(() -> "Theme: no library row icon", ex);
             return 0;

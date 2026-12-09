@@ -33,6 +33,13 @@ private const val REMOVE_RECOMMENDATIONS = "Lcom/soundcloud/android/foundation/p
 
 private const val EXPLICIT_CONTEXT = "Lcom/soundcloud/android/foundation/playqueue/PlaybackContext\$Explicit;"
 
+private const val EXTENDER_OPERATIONS =
+    "Lcom/soundcloud/android/features/playqueue/extender/PlayQueueExtenderOperations;"
+
+private const val LOAD_REMOTE_RELATED =
+    "$EXTENDER_OPERATIONS->a(Lcom/soundcloud/android/foundation/domain/Urn;Ljava/lang/String;)" +
+        "Lio/reactivex/rxjava3/internal/operators/single/SingleMap;"
+
 private const val AUTOPLAY_DESCRIPTOR =
     "Lcom/soundcloud/android/features/playqueue/extender/PlayQueueExtenderOperations\$loadRelatedForRemoteTrack\$1;"
 
@@ -52,6 +59,13 @@ private val BytecodePatchContext.autoplayItemsMethod by gettingFirstMethodDeclar
     definingClass(AUTOPLAY_DESCRIPTOR)
 }
 
+/** Chooses the local or remote recommendation loader. */
+private val BytecodePatchContext.loadRelatedMethod by gettingFirstMethodDeclaratively {
+    name("b")
+    definingClass(EXTENDER_OPERATIONS)
+    returnType("Lio/reactivex/rxjava3/core/Single;")
+}
+
 /** SoundCloud's play queue holder, a single instance. */
 private val BytecodePatchContext.queueManagerConstructorMethod by gettingFirstMethodDeclaratively {
     definingClass(QUEUE_MANAGER_DESCRIPTOR)
@@ -69,11 +83,11 @@ private val HOME_LIST_VIEWS = listOf(
     "Carousel", "Gallery", "Suggestions", "ListPreview", "ContentWall", "Pair", "RepostsCarousel", "UpdateCarousel",
 ).map { "Lcom/soundcloud/android/sdui/components/SDUIView\$$it;" }
 
-/** Hide duplicate recommendations: Adds an option to hide re-uploads of the same song in home sections and autoplay. Part of the "Arsound" patch, not shown on its own. */
+/** Hide duplicate recommendations: Adds an option to hide re-uploads of the same song in home sections and autoplay. Part of the "RiSound" patch, not shown on its own. */
 val duplicateFilterPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // Home screen (server-driven UI): every item list is filtered in place before the view object keeps it.
@@ -157,6 +171,22 @@ val duplicateFilterPatch = bytecodePatch {
                     iget-object v4, v0, $AUTOPLAY_DESCRIPTOR->a:Lcom/soundcloud/android/foundation/domain/Urn;
                     invoke-static { v1, v4 }, $EXTENSION_CLASS_DESCRIPTOR->filterAutoplay(Ljava/lang/Iterable;Ljava/lang/Object;)Ljava/util/Iterator;
                     move-result-object v17
+                """,
+            )
+        }
+
+        loadRelatedMethod.apply {
+            val remoteCall = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.INVOKE_VIRTUAL && methodReference?.toString() == LOAD_REMOTE_RELATED
+            }
+            // Keep the receiver through the remote branch so the fallback can call the same loader.
+            replaceInstruction(remoteCall + 1, "move-result-object v0")
+            addInstructions(
+                remoteCall + 2,
+                """
+                    invoke-static { p0, p1, p2, v0 }, $AUTOPLAY_QUEUE_DESCRIPTOR->retryEmptyRelated(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object p0
+                    check-cast p0, Lio/reactivex/rxjava3/core/Single;
                 """,
             )
         }

@@ -38,7 +38,7 @@ public final class PlaybackLog {
     private static final String OWN_TAG = "playback-log";
 
     private static final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "arsound-playback-log");
+        Thread thread = new Thread(runnable, "risound-playback-log");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
         return thread;

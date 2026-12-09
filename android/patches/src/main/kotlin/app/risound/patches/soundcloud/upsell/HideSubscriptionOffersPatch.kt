@@ -6,7 +6,7 @@ import app.revanced.patcher.patch.bytecodePatch
 
 /**
  * Hide subscription offers: Adds an option to remove the SoundCloud Go and Go+ offer screen and marketing popups.
- * Part of the "Arsound" patch, not shown on its own.
+ * Part of the "RiSound" patch, not shown on its own.
  *
  * The work is split by what is hidden: the offer screens ([paywallScreensPatch]), the banners
  * ([upsellBannersPatch]), the Upgrade tab ([navigationTabsPatch]) and the marketing popups ([inAppMessagesPatch]).
@@ -14,5 +14,5 @@ import app.revanced.patcher.patch.bytecodePatch
 val hideSubscriptionOffersPatch = bytecodePatch {
     dependsOn(settingsPatch, paywallScreensPatch, upsellBannersPatch, navigationTabsPatch, inAppMessagesPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 }

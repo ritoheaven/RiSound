@@ -113,7 +113,7 @@ public final class YandexLoginActivity extends Activity {
         String fragment = url.getEncodedFragment();
         if (done || fragment == null || !fragment.contains("access_token=") && !fragment.contains("error=")) return false;
         done = true;
-        Uri values = Uri.parse("arsound://token?" + fragment);
+        Uri values = Uri.parse("risound://token?" + fragment);
         String token = values.getQueryParameter("access_token");
         if (token == null || token.isEmpty()) {
             Logger.printInfo(() -> "Yandex sign-in refused: " + values.getQueryParameter("error"));

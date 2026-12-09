@@ -4,7 +4,7 @@ import app.risound.util.asSequence
 import app.revanced.patcher.patch.ResourcePatchContext
 import org.w3c.dom.Element
 
-/** The window of the launcher activity after the start screen; the app sets its colour (ArsoundTheme). */
+/** The window of the launcher activity after the start screen; the app sets its colour (RiSoundTheme). */
 private const val LAUNCH_BACKGROUND = "risound_launch_background"
 
 /**
@@ -15,7 +15,7 @@ private const val LAUNCH_BACKGROUND = "risound_launch_background"
 internal fun ResourcePatchContext.writeSplashScreens(themes: List<ThemeDefinition>) {
     val looks = themes.map { it.splashLook() }
     writeSplashColors(looks)
-    val assets = arsoundAssets()
+    val assets = risoundAssets()
     looks.flatMap { it.assets.entries }.forEach { (name, text) -> assets.resolve(name).writeText(text) }
     writeSplashAnimations(looks)
     writeSplashStyles(looks)
@@ -42,8 +42,7 @@ private fun ResourcePatchContext.writeSplashColors(looks: List<SplashLook>) {
  * The names stay per look: the styles and the app refer to them.
  */
 private fun ResourcePatchContext.writeSplashAnimations(looks: List<SplashLook>) {
-    val splashFile = get("res").resolve("drawable/risound_splash.xml").takeIf { it.exists() }
-        ?: get("res").resolve("drawable/arsound_splash.xml")
+    val splashFile = get("res").resolve("drawable/risound_splash.xml")
     val splash = splashFile.readText()
     for (animation in looks.flatMap { it.animations }) {
         get("res").resolve("drawable/${animation.name}.xml").writeText(splash)

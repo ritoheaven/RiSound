@@ -44,7 +44,7 @@ val changePackageNamePatch = resourcePatch(
     packageNameOption()
 
     val updatePermissions by booleanOption(
-        // On: Arsound installs next to the original SoundCloud, which needs unique permissions and providers.
+        // On: RiSound installs next to the original SoundCloud, which needs unique permissions and providers.
         default = true,
         name = "Update permissions",
         description = "Update compatibility receiver permissions. " +
@@ -52,7 +52,7 @@ val changePackageNamePatch = resourcePatch(
     )
 
     val updateProviders by booleanOption(
-        // On: Arsound installs next to the original SoundCloud, which needs unique permissions and providers.
+        // On: RiSound installs next to the original SoundCloud, which needs unique permissions and providers.
         default = true,
         name = "Update providers",
         description = "Update provider names declared by the app. " +

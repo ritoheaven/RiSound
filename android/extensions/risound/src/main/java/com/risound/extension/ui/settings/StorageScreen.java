@@ -286,7 +286,7 @@ final class StorageScreen extends SectionScreen {
      * "Delete all".
      */
     private final com.risound.extension.system.shared.SerialWork counts =
-            new com.risound.extension.system.shared.SerialWork("arsound-storage-counts");
+            new com.risound.extension.system.shared.SerialWork("risound-storage-counts");
     private final java.util.Map<TextView, Integer> countGenerations = new java.util.HashMap<>();
 
     /** Counts off the main thread and puts the line into the row, unless a newer count for it was started. */

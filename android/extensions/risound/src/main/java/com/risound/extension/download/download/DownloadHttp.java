@@ -1,10 +1,8 @@
 package com.risound.extension.download.download;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -22,6 +20,17 @@ final class DownloadHttp {
     static final int MAX_RETRIES = 3;
     /** The longest pause before a new try, also for a longer Retry-After. */
     private static final long MAX_RETRY_PAUSE_MS = 15_000;
+
+    // Up to eight HLS parts can be in flight. A bad playlist must not buffer a whole track in each worker.
+    static final int MAX_PART_BYTES = 4 * 1024 * 1024;
+    // SoundCloud's signed segment URLs can make an eight-hour mix's playlist larger than 2 MiB.
+    private static final int MAX_PLAYLIST_BYTES = 4 * 1024 * 1024;
+
+    private static final class OversizedResponse extends IOException {
+        OversizedResponse(int limit) {
+            super("HLS response exceeds " + limit + " bytes");
+        }
+    }
 
     private DownloadHttp() {
     }
@@ -48,12 +57,18 @@ final class DownloadHttp {
      * server. A single request of a track of hundreds of segments must not throw all the others away.
      */
     static <T> T withRetry(NetworkCall<T> call) throws Exception {
+        return withRetry(call, null);
+    }
+
+    static <T> T withRetry(NetworkCall<T> call, java.util.function.BooleanSupplier cancelled) throws Exception {
         for (int attempt = 0; ; attempt++) {
+            if (cancelled != null && cancelled.getAsBoolean()) throw new java.io.InterruptedIOException("cancelled");
             try {
                 return call.run();
             } catch (IOException ex) {
                 // pool.shutdownNow() interrupts the threads of an assembly that has already failed.
-                if (attempt >= MAX_RETRIES || !isTransient(ex) || Thread.currentThread().isInterrupted()) throw ex;
+                if (attempt >= MAX_RETRIES || !isTransient(ex) || Thread.currentThread().isInterrupted()
+                        || (cancelled != null && cancelled.getAsBoolean())) throw ex;
                 long pause = pauseBeforeRetry(ex, attempt);
                 int retry = attempt + 1;
                 Logger.printInfo(() -> "HLS request failed (" + ex + "), retry " + retry + " of " + MAX_RETRIES
@@ -72,7 +87,7 @@ final class DownloadHttp {
 
     /** Whether asking again can help. A refusal (403, 404), the region guard and a broken link would answer the same. */
     static boolean isTransient(IOException ex) {
-        if (ex instanceof RegionGuard.BlockedException || ex instanceof MalformedURLException) return false;
+        if (ex instanceof OversizedResponse || ex instanceof RegionGuard.BlockedException || ex instanceof MalformedURLException) return false;
         if (ex instanceof HttpStatusException) {
             int code = ((HttpStatusException) ex).code;
             return code == 408 || code == 429 || code >= 500;
@@ -82,28 +97,45 @@ final class DownloadHttp {
 
     static byte[] readBytes(String url) throws Exception {
         HttpURLConnection connection = open(url);
+        long expected = connection.getContentLengthLong();
         try (InputStream input = connection.getInputStream()) {
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = input.read(buffer)) > 0) output.write(buffer, 0, read);
-            return output.toByteArray();
+            return readAll(input, expected, url);
         } finally {
             connection.disconnect();
         }
     }
 
+    static byte[] readAll(InputStream input, long expected, String url) throws IOException {
+        return readAll(input, expected, url, MAX_PART_BYTES);
+    }
+
+    static byte[] readAll(InputStream input, long expected, String url, int limit) throws IOException {
+        if (expected > limit) throw new OversizedResponse(limit);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[64 * 1024];
+        int read;
+        while ((read = input.read(buffer)) > 0) {
+            if (read > limit - output.size()) throw new OversizedResponse(limit);
+            output.write(buffer, 0, read);
+        }
+        if (expected >= 0 && output.size() != expected) {
+            throw new IOException("Truncated response for " + url + ": " + output.size() + " of " + expected);
+        }
+        if (output.size() == 0) throw new IOException("Empty response for " + url);
+        return output.toByteArray();
+    }
+
     static String readText(String url) throws Exception {
         HttpURLConnection connection = open(url);
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-            StringBuilder body = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) body.append(line).append('\n');
-            return body.toString();
+        try (InputStream input = connection.getInputStream()) {
+            return readPlaylist(input, connection.getContentLengthLong(), url);
         } finally {
             connection.disconnect();
         }
+    }
+
+    static String readPlaylist(InputStream input, long expected, String url) throws IOException {
+        return new String(readAll(input, expected, url, MAX_PLAYLIST_BYTES), StandardCharsets.UTF_8);
     }
 
     static HttpURLConnection open(String url) throws Exception {
@@ -122,7 +154,11 @@ final class DownloadHttp {
         try {
             connection.setConnectTimeout(15_000);
             connection.setReadTimeout(30_000);
-            if (userAgent != null) connection.setRequestProperty("User-Agent", userAgent);
+            if (userAgent != null) {
+                connection.setRequestProperty("User-Agent", userAgent);
+                // Range offsets refer to the unencoded audio, including on the first request.
+                connection.setRequestProperty("Accept-Encoding", "identity");
+            }
             if (from > 0) connection.setRequestProperty("Range", "bytes=" + from + "-");
             int code = connection.getResponseCode();
             boolean part = from > 0 && code == HttpURLConnection.HTTP_PARTIAL;

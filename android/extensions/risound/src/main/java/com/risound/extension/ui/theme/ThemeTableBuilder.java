@@ -157,7 +157,7 @@ final class ThemeTableBuilder {
 
     /**
      * Whole resources (drawables, colour lists, layouts): the theme's own copy, put into the app by the
-     * theme patch as arsound_&lt;theme&gt;__&lt;name&gt; and listed in theme-resources.json, stands in for SoundCloud's.
+     * theme patch as risound_&lt;theme&gt;__&lt;name&gt; and listed in theme-resources.json, stands in for SoundCloud's.
      * Files whose name starts with "risound_" are the theme's additions, used by its other files.
      */
     private void addResourceFiles() {
@@ -165,7 +165,7 @@ final class ThemeTableBuilder {
         JSONArray runtimeColors = null;
         Set<String> switchedOff = new HashSet<>();
         try {
-            JSONObject index = new JSONObject(ThemeFiles.readAsset(context, ThemeFiles.ROOT + "theme-resources.json"));
+            JSONObject index = new JSONObject(ThemeFiles.readAsset(context, ThemeFiles.ASSET_ROOT + "theme-resources.json"));
             replaced = index.optJSONArray(theme.id);
             runtimeColors = index.optJSONArray("_runtimeColors");
             // Parts switched on in the settings ("_optional": part -> its resources) stay out while off.
@@ -177,7 +177,7 @@ final class ThemeTableBuilder {
         } catch (Exception ex) {
             Logger.printException(() -> "Theme: could not read the theme resources", ex);
         }
-        // The files of a runtime theme name colour resources of the app (arsound_rt_*) instead of holding colours; they
+        // The files of a runtime theme name colour resources of the app (risound_rt_*) instead of holding colours; they
         // get the theme's tokens here, in the day and the night value.
         if (theme.isRuntime() && runtimeColors != null) addRuntimeColors(runtimeColors);
         if (replaced != null) addReplacements(replaced, switchedOff);
@@ -221,9 +221,10 @@ final class ThemeTableBuilder {
         for (String[] slot : FONTS) {
             String file = fonts.optString(slot[0], "");
             if (file.isEmpty()) continue;
+            String asset = ThemeFiles.ASSET_ROOT + "fonts/" + file + ".ttf";
             String path = ThemeFiles.ROOT + "fonts/" + file + ".ttf";
             // Android loads a font resource only from a path under res/.
-            if (ThemeFiles.copyAsset(context, path, new File(context.getFilesDir(), path))) {
+            if (ThemeFiles.copyAsset(context, asset, new File(context.getFilesDir(), path))) {
                 overrides.file("font", slot[1], "res/" + path);
             }
         }

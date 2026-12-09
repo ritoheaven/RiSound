@@ -1,15 +1,22 @@
 package app.risound.patches.soundcloud.misc.settings
 
+import app.revanced.patcher.definingClass
+import app.revanced.patcher.gettingFirstMethodDeclaratively
+import app.revanced.patcher.name
+import app.revanced.patcher.returnType
 import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.fieldReference
 import app.revanced.patcher.extensions.getInstruction
 import app.revanced.patcher.extensions.methodReference
 import app.revanced.patcher.extensions.replaceInstruction
+import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.applicationOnCreateMethod
 import app.risound.patches.soundcloud.misc.extension.sharedExtensionPatch
+import app.risound.patches.soundcloud.misc.hooks.GuardExit
+import app.risound.patches.soundcloud.misc.hooks.insertGuard
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
 import app.risound.util.ResourceGroup
 import app.risound.util.copyResources
@@ -27,6 +34,13 @@ private const val SETTINGS_ENTRY_CLASS_DESCRIPTOR =
 
 private const val LANGUAGE_CHOICE_CLASS_DESCRIPTOR =
     "Lcom/risound/extension/ui/settings/LanguageChoice;"
+
+/** SoundCloud opens a subscription offer from Downloads for accounts without offline settings. */
+private val BytecodePatchContext.offlineSettingsOfferMethod by gettingFirstMethodDeclaratively {
+    definingClass("Lcom/soundcloud/android/listeners/navigation/DefaultSettingsFragmentNavigator;")
+    returnType("V")
+    name("E")
+}
 
 private val settingsActivityPatch = resourcePatch {
     apply {
@@ -96,11 +110,11 @@ private val updaterResourcePatch = resourcePatch {
     }
 }
 
-/** Settings: Adds a ReVanced menu to the SoundCloud settings, styled like the app. Part of the "Arsound" patch, not shown on its own. */
+/** Settings: Adds a ReVanced menu to the SoundCloud settings, styled like the app. Part of the "RiSound" patch, not shown on its own. */
 val settingsPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch, settingsActivityPatch, settingsIconsResourcePatch, updaterResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         settingsScreenContentMethod.apply {
@@ -116,7 +130,7 @@ val settingsPatch = bytecodePatch {
             }
             val composerRegister = getInstruction<FiveRegisterInstruction>(stringResourceIndex).registerD
 
-            // Add the Arsound row at the top of the list, before "Import my music". It goes after the title's
+            // Add the RiSound row at the top of the list, before "Import my music". It goes after the title's
             // move-result: a jump label sits on the sget above, and code inserted there would be jumped over.
             addInstruction(
                 stringResourceIndex + 2,
@@ -126,7 +140,7 @@ val settingsPatch = bytecodePatch {
         }
 
         // "Language" on SoundCloud's "Basic settings": the system's page of app languages for the original app's package
-        // (nothing on a phone without it, the wrong app's languages with it) is replaced by Arsound's own choice.
+        // (nothing on a phone without it, the wrong app's languages with it) is replaced by RiSound's own choice.
         languageRowClickMethod.apply {
             val start = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_VIRTUAL && methodReference?.name == "startActivity"
@@ -135,6 +149,19 @@ val settingsPatch = bytecodePatch {
             replaceInstruction(
                 start,
                 "invoke-static { v$fragment }, $LANGUAGE_CHOICE_CLASS_DESCRIPTOR->openFromSoundCloud(Ljava/lang/Object;)V",
+            )
+        }
+
+        // A hidden subscription offer otherwise leaves Downloads as a dead row for free accounts.
+        offlineSettingsOfferMethod.apply {
+            indexOfFirstInstructionOrThrow {
+                opcode == Opcode.SGET_OBJECT && fieldReference?.let {
+                    it.definingClass == "Lcom/soundcloud/android/foundation/upsell/UpsellContext;" && it.name == "OFFLINE_SETTINGS"
+                } == true
+            }
+            insertGuard(
+                "invoke-static {}, $SETTINGS_ENTRY_CLASS_DESCRIPTOR->openStorageIfOffersHidden()Z",
+                GuardExit.ReturnVoid,
             )
         }
 

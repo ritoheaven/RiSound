@@ -86,7 +86,7 @@ public final class LyricsSearch {
             LOADING.set(false);
             long took = loadedAt - start;
             Logger.printInfo(() -> "Lyrics search: " + fresh.size() + " texts read in " + took + " ms");
-        }, "arsound-lyrics-search");
+        }, "risound-lyrics-search");
         thread.setPriority(Thread.MIN_PRIORITY);
         thread.start();
     }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- arsound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
+<!-- risound:one-look: the player is dark in every mode, so this file keeps the dark colours. -->
 <!-- New player (beta): the round buttons at the top right, light icons on dark glass (player_buttons_background_circular). -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@id/player_expanded_top_bar" android:background="@null" android:paddingTop="@dimen/outer_icon_padding" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentEnd="true" android:paddingHorizontal="@dimen/outer_icon_padding">

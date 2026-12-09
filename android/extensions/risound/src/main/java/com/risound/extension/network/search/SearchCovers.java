@@ -42,7 +42,7 @@ final class SearchCovers {
     };
     private static final ThreadPoolExecutor POOL = new ThreadPoolExecutor(3, 3, 10, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(), task -> {
-        Thread thread = new Thread(task, "arsound-search-covers");
+        Thread thread = new Thread(task, "risound-search-covers");
         thread.setDaemon(true);
         return thread;
     });

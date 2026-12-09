@@ -24,7 +24,7 @@ private val BytecodePatchContext.imageProviderUriMethod by gettingFirstMethodDec
  * Android's native MediaStyle notification and Android Auto to load full-resolution artwork without errors.
  */
 val notificationArtworkPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         imageProviderUriMethod.addInstructions(

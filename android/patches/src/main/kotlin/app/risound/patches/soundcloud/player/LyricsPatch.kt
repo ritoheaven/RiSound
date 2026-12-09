@@ -44,12 +44,12 @@ private val lyricsResourcePatch = resourcePatch {
     apply {
         copyResources(
             "soundcloud/player",
-            ResourceGroup("drawable", "risound_lyrics.xml", "risound_lyrics_on.xml", "arsound_lyrics.xml", "arsound_lyrics_on.xml", "risound_slowed.xml", "risound_dislike.xml", "risound_wave.xml"),
+            ResourceGroup("drawable", "risound_lyrics.xml", "risound_lyrics_on.xml", "risound_slowed.xml", "risound_dislike.xml", "risound_wave.xml"),
         )
         document("res/layout/player_vertical_top_bar.xml").use { document ->
             document.documentElement.appendChild(
                 document.createElement("ImageButton").apply {
-                    setAttribute("android:id", "@+id/arsound_lyrics_toggle")
+                    setAttribute("android:id", "@+id/risound_lyrics_toggle")
                     setAttribute("android:visibility", "gone")
                     setAttribute("android:layout_marginTop", "@dimen/top_margin_icon")
                     setAttribute("app:layout_goneMarginTop", "@dimen/top_margin_icon")
@@ -67,13 +67,13 @@ private val lyricsResourcePatch = resourcePatch {
 
 /**
  * Lyrics: A button in the full-screen player that shows the words of the playing song over the blurred cover, found
- * on LRCLIB. Synced lyrics light up line by line and jump the song to a tapped line. Part of the "Arsound" patch,
+ * on LRCLIB. Synced lyrics light up line by line and jump the song to a tapped line. Part of the "RiSound" patch,
  * not shown on its own.
  */
 val lyricsPatch = bytecodePatch {
     dependsOn(settingsPatch, lyricsResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         // The range form is required: these methods use dozens of registers, and a plain

@@ -12,15 +12,15 @@ import java.util.function.BooleanSupplier;
 import app.revanced.extension.shared.Logger;
 
 /**
- * Saves a track that SoundCloud offers as one file, into a location the download manager cannot write to (a folder the
- * user picked): the app fetches the file itself and writes it into the folder as it arrives.
+ * Saves a track that SoundCloud offers as one file, into a picked folder or, with a VPN on Android 10+, the public
+ * music folder: the app fetches the file itself and writes it into the folder as it arrives.
  * <p>
  * Nothing is staged in the cache of the phone first, unlike an HLS track, which has to be a file on the phone to be
  * packed. The room of the phone is often the very reason a folder on a card is picked, and a download of an author
  * can be hundreds of megabytes.
  * <p>
  * Where the download manager can write, it fetches the file itself and does so in the background even when the app
- * is closed ({@link DownloadTrackPatch#enqueue}); this class is the way into the other locations. It runs on the
+ * is closed ({@link DownloadTrackPatch#enqueue}); a VPN uses this class to retain the app's network route. It runs on the
  * same pool as the HLS assembly and is counted the same way, so the progress counter, the spinner of the track and
  * the check of a playlist see no difference.
  */
@@ -30,6 +30,26 @@ final class ProgressiveDownloader {
     private static final long CARD_RESERVE_BYTES = 8L * 1024 * 1024;
     /** How many times a file may break in all, however much arrived in between, before the download gives up. */
     private static final int MAX_BREAKS = 20;
+
+    private static final java.util.regex.Pattern CONTENT_RANGE =
+            java.util.regex.Pattern.compile("bytes ([0-9]+)-([0-9]+)/([0-9]+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** An offset is safe to append only when the server confirms the same range and file size. */
+    static long resumedTotal(String header, long offset, long length, long previousTotal) {
+        if (header == null) return -1;
+        java.util.regex.Matcher match = CONTENT_RANGE.matcher(header.trim());
+        if (!match.matches()) return -1;
+        try {
+            long start = Long.parseLong(match.group(1));
+            long end = Long.parseLong(match.group(2));
+            long size = Long.parseLong(match.group(3));
+            return start == offset && start <= end && end < size
+                    && (length < 0 || length == end - start + 1)
+                    && (previousTotal < 0 || previousTotal == size) ? size : -1;
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
+    }
 
     private ProgressiveDownloader() {
     }
@@ -58,6 +78,7 @@ final class ProgressiveDownloader {
             }
             DownloadLocation.Saved saved = writing.finish();
             finished = true;
+            if (saved.uri != null) MediaTags.tag(context, saved.uri, track.title, track.artist);
             DownloadIndex.Ref file = new DownloadIndex.Ref(location.id(), saved.name,
                     saved.uri == null ? null : saved.uri.toString());
             DownloadIndex.noteSaved(context, file, written);
@@ -97,6 +118,7 @@ final class ProgressiveDownloader {
         int failures = 0;
         int breaks = 0;
         while (true) {
+            if (cancelled.getAsBoolean()) return -1;
             HttpURLConnection connection = null;
             // Whether this try got any of the file: a long file over a poor link breaks more than three times.
             boolean progressed = false;
@@ -111,9 +133,18 @@ final class ProgressiveDownloader {
                     tagBytes = 0;
                 }
                 long length = connection.getContentLengthLong();
-                if (total < 0 && length > 0) {
-                    total = have + length;
-                    requireRoom(writing, length);
+                if (resumed) {
+                    long size = resumedTotal(connection.getHeaderField("Content-Range"), have, length, total);
+                    if (size < 0) {
+                        writing.restart();
+                        have = tagBytes = 0;
+                        total = -1;
+                        throw new IOException("Server returned a different byte range");
+                    }
+                    total = size;
+                } else {
+                    total = length;
+                    if (length > 0) requireRoom(writing, length);
                 }
                 try (InputStream input = new BufferedInputStream(connection.getInputStream(), 64 * 1024)) {
                     OutputStream output = writing.stream();
@@ -127,14 +158,24 @@ final class ProgressiveDownloader {
                         progressed = true;
                     }
                 }
-                if (total >= 0 && have < total) throw new IOException("The file ended at " + have + " of " + total + " bytes");
+                if (total >= 0 && have != total) throw new IOException("The file ended at " + have + " of " + total + " bytes");
+                if (have <= 0) throw new IOException("The download response was empty");
                 return tagBytes + have;
             } catch (IOException ex) {
                 // A file is picked up where it stopped, so a break after some progress costs nothing: the count of tries
                 // starts again. Without it the fourth drop anywhere in a big file threw all that was written away. The
                 // total still ends a link that never holds.
+                if (have > 0 && ex instanceof DownloadHttp.HttpStatusException
+                        && ((DownloadHttp.HttpStatusException) ex).code == 416 && breaks < MAX_BREAKS) {
+                    writing.restart();
+                    have = tagBytes = 0;
+                    total = -1;
+                    breaks++;
+                    continue;
+                }
                 if (progressed) failures = 0;
                 breaks++;
+                if (cancelled.getAsBoolean()) return -1;
                 if (ex instanceof HlsDownloader.NoSpaceException || DownloadLocation.isFull(ex)
                         || failures >= DownloadHttp.MAX_RETRIES || breaks >= MAX_BREAKS || !DownloadHttp.isTransient(ex)
                         || Thread.currentThread().isInterrupted()) {
@@ -145,6 +186,7 @@ final class ProgressiveDownloader {
                 Logger.printInfo(() -> "Download of " + url + " failed after " + kept + " bytes (" + ex + "), trying again in "
                         + pause + " ms");
                 Thread.sleep(pause);
+                if (cancelled.getAsBoolean()) return -1;
             } finally {
                 if (connection != null) connection.disconnect();
             }

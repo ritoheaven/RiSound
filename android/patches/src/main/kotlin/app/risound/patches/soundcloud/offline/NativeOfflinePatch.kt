@@ -16,7 +16,7 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 
 /**
  * SoundCloud's own offline content operations. The extension keeps the instance to hand a DRM track to the native
- * offline download, which Arsound's own downloader cannot save.
+ * offline download, which RiSound's own downloader cannot save.
  */
 private val BytecodePatchContext.offlineContentOperationsConstructor by gettingFirstMethodDeclaratively {
     definingClass("Lcom/soundcloud/android/offline/DefaultOfflineContentOperations;")
@@ -42,7 +42,7 @@ internal val nativeOfflinePatch = bytecodePatch {
                 "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->setOfflineOperations(Ljava/lang/Object;)V",
             )
         }
-        // Every failed download of SoundCloud's own downloader is written to the Arsound log with its reason.
+        // Every failed download of SoundCloud's own downloader is written to the RiSound log with its reason.
         downloadErrorMethod.apply {
             addInstructions(0, "invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->onDownloadError(Ljava/lang/Object;)V")
         }

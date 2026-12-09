@@ -21,10 +21,10 @@ private val BytecodePatchContext.planChangeListenerMethod by gettingFirstMethodD
 /**
  * Removes the plan transition screens ("Don't stop the music", the welcome screen of a new plan) and the app restart
  * that follows them. The listener never starts, so a plan change reported by the server shows nothing.
- * Part of the "Arsound: без лишнего" group, not shown on its own.
+ * Part of the "RiSound: без лишнего" group, not shown on its own.
  */
 internal val hidePlanTransitionsPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         planChangeListenerMethod.addInstructions(0, "return-void")

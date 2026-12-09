@@ -89,7 +89,7 @@ public final class WidgetDiagnostics {
      */
     public static void onApplicationStart(Application application) {
         try {
-            Thread thread = new Thread(() -> logProcessStart(application), "arsound-widget-diagnostics");
+            Thread thread = new Thread(() -> logProcessStart(application), "risound-widget-diagnostics");
             thread.setDaemon(true);
             thread.setPriority(Thread.MIN_PRIORITY);
             thread.start();

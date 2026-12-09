@@ -50,11 +50,11 @@ private val BytecodePatchContext.playbackDataMethod by gettingFirstMethodDeclara
     definingClass("Lcom/soundcloud/android/playback/PlaybackMediaProvider;")
 }
 
-/** Play downloaded files: Plays tracks downloaded by Arsound from the file instead of streaming them. Part of the "Arsound" patch, not shown on its own. */
+/** Play downloaded files: Plays tracks downloaded by RiSound from the file instead of streaming them. Part of the "RiSound" patch, not shown on its own. */
 val downloadedPlaybackPatch = bytecodePatch {
     dependsOn(downloadTrackPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION))
+    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
         playbackItemForTrackMethod.apply {

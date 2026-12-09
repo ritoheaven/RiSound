@@ -28,8 +28,8 @@ import com.risound.extension.system.shared.AppResources;
 final class SplashStyle {
     /** The style last given to Android, to ask it again only when the theme's start screen changed. */
     private static final String LAST_KEY = "risound_splash_style";
-    private static final String GRID_ASSET = ThemeFiles.ROOT + "splash-grid.json";
-    private static final String STYLE_PREFIX = "Arsound.Splash.";
+    private static final String GRID_ASSET = ThemeFiles.ASSET_ROOT + "splash-grid.json";
+    private static final String STYLE_PREFIX = "RiSound.Splash.";
 
     /** Read once; null when the patch baked no grid. */
     private static SplashGrid grid;

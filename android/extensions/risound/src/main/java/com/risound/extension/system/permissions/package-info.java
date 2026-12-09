@@ -21,7 +21,7 @@
  * language to the app with a fade.</li>
  * </ul>
  *
- * <p>Settings: the greeting is remembered in its own preferences file {@code arsound_welcome} (key {@code shown_v2};
+ * <p>Settings: the greeting is remembered in its own preferences file {@code risound_welcome} (key {@code shown_v2};
  * raising the suffix shows the greeting once more to everybody).
  *
  * <p>Gotchas: {@code isShownThisLaunch()} is how other prompts ({@code download.MusicAccess},

@@ -17,7 +17,7 @@ private val BytecodePatchContext.playServicesCheckMethod by gettingFirstMethodDe
 /**
  * No Google Play services dialog: Without Google Play services (Huawei phones with HarmonyOS, other phones without
  * Google) SoundCloud showed "Device not compatible" on every start of the main screen, though everything works
- * without them. The check stays, the dialog is not shown. Part of the "Arsound" patch, not shown on its own.
+ * without them. The check stays, the dialog is not shown. Part of the "RiSound" patch, not shown on its own.
  */
 val playServicesDialogPatch = bytecodePatch {
     apply {

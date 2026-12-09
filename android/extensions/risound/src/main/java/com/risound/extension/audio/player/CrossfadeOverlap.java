@@ -13,6 +13,7 @@ import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadTrackPatch;
 import com.risound.extension.download.local.LocalAdditions;
+import com.risound.extension.ui.settings.BoolSettings;
 
 /**
  * The real overlap of the smooth transition (bot ticket #63): while the end of a track fades out in SoundCloud's
@@ -55,6 +56,7 @@ public final class CrossfadeOverlap {
     private static long endAt;
     private static boolean starting;
     private static boolean handedOff;
+    private static boolean handoffRequested;
     /** The last position report of SoundCloud's player: without them it is paused or stuck. */
     private static long reportedAt;
     /**
@@ -365,6 +367,8 @@ public final class CrossfadeOverlap {
                 }
                 // The speed SoundCloud's player gives this track. Set on a prepared player it starts it, as start() does.
                 if (useSpeed != 1f) created.setPlaybackParams(new PlaybackParams().setSpeed(useSpeed).setPitch(useSpeed));
+                float initial = fadeInLevel(SystemClock.uptimeMillis(), fadeStartAt, fadeWallMs) * PlayerVolume.level(PlayerVolume.Source.SLEEP);
+                created.setVolume(initial, initial);
                 created.start();
                 player = created;
                 trackId = next;
@@ -494,9 +498,10 @@ public final class CrossfadeOverlap {
      */
     public static long startPosition(String trackId, long position) {
         synchronized (lock) {
-            if (player == null || handedOff || trackId == null || !trackId.equals(CrossfadeOverlap.trackId)) return position;
+            if (position > 0 || player == null || handedOff || trackId == null || !trackId.equals(CrossfadeOverlap.trackId)) return position;
             try {
                 long at = player.getCurrentPosition();
+                handoffRequested = true;
                 Logger.printInfo(() -> "Crossfade: SoundCloud starts the next track at " + at + " ms, where the overlap is");
                 return at;
             } catch (Exception ex) {
@@ -513,14 +518,23 @@ public final class CrossfadeOverlap {
      */
     static boolean onPlay(String trackId, boolean newTrack) {
         synchronized (lock) {
-            if (!newTrack) return false;
+            boolean expected = handoffRequested && player != null && !handedOff
+                    && trackId != null && trackId.equals(CrossfadeOverlap.trackId);
+            // Adjacent queue entries can have the same URN. The file start position distinguishes a handoff from resume.
+            if (!newTrack && !expected) return false;
+            // With both modes off there is no overlap or fade clock to prepare.
+            if (player == null && !starting && !Crossfade.isEnabled() && !BoolSettings.GAPLESS.get()) {
+                currentFactor = 1f;
+                return false;
+            }
             // The speed this track plays at, for the time left: looked up on the overlap thread (it reads the title store).
             // The same item as refreshFactor looks at: the urn of the item that started (set just before this call).
             String urn = PlaybackEvents.playingUrn();
             handler().post(() -> currentFactor = factorOfPlaying(urn));
-            boolean expected = player != null && !handedOff && trackId != null && trackId.equals(CrossfadeOverlap.trackId);
+            expected = player != null && !handedOff && trackId != null && trackId.equals(CrossfadeOverlap.trackId);
             starting = false;
             attempt++;
+            handoffRequested = false;
             if (!expected) {
                 if (player != null) handler().post(CrossfadeOverlap::stop);
                 return false;
@@ -568,6 +582,7 @@ public final class CrossfadeOverlap {
             player = null;
             trackId = null;
             handedOff = false;
+            handoffRequested = false;
             if (old != null && rearm) {
                 starting = false;
                 attempt++;

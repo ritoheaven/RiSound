@@ -496,7 +496,7 @@ java -jar revanced-cli-6.0.0-all.jar patch -bp patches-<версия>.rvp soundc
 ### Файл для ReVanced Manager
 
 `patches.json` в корне репозитория — описание последней версии в формате ReVanced API. Manager подключает его
-по ссылке `https://raw.githubusercontent.com/Allvoid/arsound/main/patches.json` и сам проверяет обновления.
+по ссылке `https://raw.githubusercontent.com/ritoheaven/RiSound/main/patches.json` и сам проверяет обновления.
 При выпуске новой версии обновите в нём `version`, `created_at` и `download_url`.
 
 Классы патчей лежат в `app.arsound.*`, а расширения называются `arsound*.rve`: если взять имена ReVanced,

@@ -6,7 +6,7 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 
 /**
- * Presses a media key for the player, as the headphones' button would: the media session that plays (Arsound's)
+ * Presses a media key for the player, as the headphones' button would: the media session that plays (RiSound's)
  * gets it. Used where RiSound's own buttons must pause or resume SoundCloud's player.
  */
 public final class MediaKeys {

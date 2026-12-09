@@ -104,7 +104,7 @@ public final class LyricsRepository {
             Context context = Utils.getContext();
             File root = context == null ? new File(System.getProperty("java.io.tmpdir", "."))
                     : context.getCacheDir();
-            cache = new LyricsCache(new File(new File(root, "arsound"), "lyrics"));
+            cache = new LyricsCache(new File(new File(root, "risound"), "lyrics"));
         }
         return cache;
     }

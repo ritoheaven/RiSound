@@ -6,10 +6,12 @@ import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -172,24 +174,17 @@ public final class HlsDownloader {
         }
     }
 
+    /** Downloads and decrypts the segments and packs them into one file. */
     static Packed assemble(String trackId, String playlistUrl, String mimeType, Parts parts, BooleanSupplier cancelled)
             throws Exception {
         return assemble(trackId, playlistUrl, mimeType, parts, cancelled, 0);
     }
 
-    /**
-     * Downloads and decrypts the segments of a track and packs them into one file a player reads to the end.
-     *
-     * @param maxSegments A track of more segments is not assembled; 0 for any length.
-     * @return The packed file, or null if the playlist has no audio segments or too many.
-     * @throws CancelledException If {@code cancelled} turned true between segments.
-     * @throws NoSpaceException   If there is no room for the packed copies next to the stream.
-     */
     static Packed assemble(String trackId, String playlistUrl, String mimeType, Parts parts, BooleanSupplier cancelled,
                            int maxSegments) throws Exception {
         List<Segment> segments = parsePlaylist(playlistUrl);
         if (maxSegments > 0 && segments.size() > maxSegments) {
-            Logger.printInfo(() -> "HLS track " + trackId + " is too long to assemble ahead: " + segments.size() + " segments");
+            Logger.printInfo(() -> "HLS track exceeds the prefetch budget: " + trackId);
             return null;
         }
         boolean hasAudio = false;
@@ -328,7 +323,8 @@ public final class HlsDownloader {
         long pendingBandwidth = -1;
         boolean nextLineIsVariant = false;
         boolean drmSeen = false;
-        for (String rawLine : playlist.split("\n")) {
+        BufferedReader reader = new BufferedReader(new StringReader(playlist));
+        for (String rawLine; (rawLine = reader.readLine()) != null; ) {
                 String line = rawLine.trim();
                 if (line.isEmpty()) continue;
                 if (nextLineIsVariant && !line.startsWith("#")) {
@@ -377,7 +373,6 @@ public final class HlsDownloader {
 
     private static List<Segment> parsePlaylist(String playlistUrl, int depth) throws Exception {
         if (depth >= MAX_PLAYLIST_DEPTH) throw new IOException("HLS playlist nesting is too deep");
-        String playlist = DownloadHttp.withRetry(() -> DownloadHttp.readText(playlistUrl));
         List<Segment> segments = new ArrayList<>();
         Key key = new Key();
         long sequence = 0;
@@ -385,7 +380,9 @@ public final class HlsDownloader {
         long variantBandwidth = -1;
         long pendingBandwidth = -1;
 
-        for (String rawLine : playlist.split("\n")) {
+        String playlist = DownloadHttp.withRetry(() -> DownloadHttp.readText(playlistUrl));
+        BufferedReader reader = new BufferedReader(new StringReader(playlist));
+        for (String rawLine; (rawLine = reader.readLine()) != null; ) {
             String line = rawLine.trim();
             if (line.isEmpty()) continue;
             if (line.startsWith("#EXT-X-STREAM-INF:")) {
@@ -518,7 +515,7 @@ public final class HlsDownloader {
                 if (cancelled.getAsBoolean()) throw new CancelledException();
                 while (next < segments.size() && pending.size() < SEGMENTS_AHEAD) {
                     Segment segment = segments.get(next++);
-                    pending.add(pool.submit(() -> decrypt(segment, keys)));
+                    pending.add(pool.submit(() -> decrypt(segment, keys, cancelled)));
                 }
                 byte[] data = pending.poll().get();
                 output.write(data);
@@ -535,9 +532,9 @@ public final class HlsDownloader {
         }
     }
 
-    private static byte[] decrypt(Segment segment, Map<String, byte[]> keys) throws Exception {
+    private static byte[] decrypt(Segment segment, Map<String, byte[]> keys, BooleanSupplier cancelled) throws Exception {
         // Only the download is repeated; a failure of the key or the cipher below would come out the same again.
-        byte[] data = DownloadHttp.withRetry(() -> DownloadHttp.readBytes(segment.url));
+        byte[] data = DownloadHttp.withRetry(() -> DownloadHttp.readBytes(segment.url), cancelled);
         Key key = segment.key;
         if ("NONE".equals(key.method)) return data;
         // The headers of a fragmented MP4 come in the clear, and decrypting them would destroy them.
@@ -592,6 +589,20 @@ public final class HlsDownloader {
 
     // region packing
 
+    private static int adtsHeaderLength(ByteBuffer data, int offset) {
+        return (data.get(offset + 1) & 1) == 0 ? 9 : 7;
+    }
+
+    /** Reads one complete ADTS frame. Unsupported or incomplete data falls back to the original transport stream. */
+    static int adtsFrameLength(ByteBuffer data, int offset, int end) throws IOException {
+        if (end - offset < 7 || (data.get(offset) & 0xff) != 0xff || (data.get(offset + 1) & 0xf6) != 0xf0
+                || (data.get(offset + 6) & 3) != 0) throw new IOException("Unsupported ADTS frame");
+        int length = ((data.get(offset + 3) & 3) << 11) | ((data.get(offset + 4) & 0xff) << 3)
+                | ((data.get(offset + 5) & 0xe0) >>> 5);
+        if (length <= adtsHeaderLength(data, offset) || length > end - offset) throw new IOException("Invalid ADTS frame size");
+        return length;
+    }
+
     /**
      * Copies the audio track of the decrypted transport stream into an MP4 container.
      *
@@ -618,6 +629,13 @@ public final class HlsDownloader {
             if (audioTrack < 0) return false;
 
             extractor.selectTrack(audioTrack);
+            boolean adts = MediaFormat.MIMETYPE_AUDIO_AAC.equals(format.getString(MediaFormat.KEY_MIME))
+                    && format.containsKey(MediaFormat.KEY_IS_ADTS) && format.getInteger(MediaFormat.KEY_IS_ADTS) == 1;
+            int sampleRate = adts ? format.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 0;
+            if (adts) {
+                if (sampleRate <= 0) return false;
+                format.setInteger(MediaFormat.KEY_IS_ADTS, 0);
+            }
             muxer = new MediaMuxer(target.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             int outputTrack = muxer.addTrack(format);
             muxer.start();
@@ -627,19 +645,36 @@ public final class HlsDownloader {
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             long lastTime = -1;
             while (true) {
+                buffer.clear();
                 int size = extractor.readSampleData(buffer, 0);
                 if (size < 0) break;
                 long time = extractor.getSampleTime();
                 // The transport stream may repeat its clock; keeping the samples in order avoids a broken file.
                 if (time <= lastTime) time = lastTime + 1;
-                lastTime = time;
-
-                info.offset = 0;
-                info.size = size;
-                info.presentationTimeUs = time;
-                info.flags = extractor.getSampleFlags();
-                muxer.writeSampleData(outputTrack, buffer, info);
+                int flags = extractor.getSampleFlags();
+                if (adts) {
+                    // Android may return several ADTS frames in one TS sample. MP4 needs one raw AAC unit per sample.
+                    if (lastTime >= 0) time = Math.max(time, lastTime + 1_024_000_000L / sampleRate);
+                    for (int offset = 0, frame = 0; offset < size; frame++) {
+                        int length = adtsFrameLength(buffer, offset, size);
+                        int header = adtsHeaderLength(buffer, offset);
+                        lastTime = time + frame * 1_024_000_000L / sampleRate;
+                        info.set(offset + header, length - header, lastTime, flags);
+                        muxer.writeSampleData(outputTrack, buffer, info);
+                        offset += length;
+                    }
+                } else {
+                    lastTime = time;
+                    info.set(0, size, lastTime, flags);
+                    muxer.writeSampleData(outputTrack, buffer, info);
+                }
                 extractor.advance();
+            }
+            // Finalize the MP4 container inside try so any muxer.stop() failure (e.g. ENOSPC) fails remux() instead
+            // of being swallowed in finally and publishing a corrupted .m4a.
+            if (started) {
+                started = false;
+                muxer.stop();
             }
             return lastTime >= 0;
         } catch (Exception ex) {
