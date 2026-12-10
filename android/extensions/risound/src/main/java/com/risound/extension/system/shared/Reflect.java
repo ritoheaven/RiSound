@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Finding the parts of SoundCloud's classes by what they are, never by name: the names are shrunk and change from
@@ -110,6 +111,9 @@ public final class Reflect {
         return null;
     }
 
+    private static final ConcurrentHashMap<String, Method> METHOD_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Field> FIELD_CACHE = new ConcurrentHashMap<>();
+
     /**
      * The named method with the given parameters if it exists today, otherwise the first method of the
      * given shape anywhere in the hierarchy: the name is a preference, the shape is the fallback, so a
@@ -117,30 +121,52 @@ public final class Reflect {
      */
     public static Method findMethod(Class<?> owner, String preferredName, Predicate<Method> shape,
                                     Class<?>... preferredParams) {
+        String key = owner.getName() + '#' + preferredName + '#' + Arrays.toString(preferredParams)
+                + '#' + (shape == null ? "" : shape.getClass().getName());
+        Method cached = METHOD_CACHE.get(key);
+        if (cached != null) return cached;
+        Method result = null;
         if (preferredName != null) {
             try {
-                return owner.getMethod(preferredName, preferredParams);
+                result = owner.getMethod(preferredName, preferredParams);
             } catch (Throwable ignored) {
             }
-            Method named = methodInHierarchy(owner, method -> preferredName.equals(method.getName())
-                    && Arrays.equals(method.getParameterTypes(), preferredParams));
-            if (named != null) return named;
+            if (result == null) {
+                result = methodInHierarchy(owner, method -> preferredName.equals(method.getName())
+                        && Arrays.equals(method.getParameterTypes(), preferredParams));
+            }
         }
-        return shape == null ? null : methodInHierarchy(owner, shape);
+        if (result == null && shape != null) result = methodInHierarchy(owner, shape);
+        if (result != null) {
+            if (METHOD_CACHE.size() > 4096) METHOD_CACHE.clear();
+            METHOD_CACHE.put(key, result);
+        }
+        return result;
     }
 
     /** The named field if it exists today, otherwise the first field of the given shape in the hierarchy. Null if neither matches. */
     public static Field findField(Class<?> owner, String preferredName, Predicate<Field> shape) {
+        String key = owner.getName() + '#' + preferredName
+                + '#' + (shape == null ? "" : shape.getClass().getName());
+        Field cached = FIELD_CACHE.get(key);
+        if (cached != null) return cached;
+        Field result = null;
         if (preferredName != null) {
             try {
-                Field field = owner.getDeclaredField(preferredName);
-                field.setAccessible(true);
-                return field;
+                result = owner.getDeclaredField(preferredName);
+                result.setAccessible(true);
             } catch (Throwable ignored) {
+                result = null;
             }
-            Field named = fieldInHierarchy(owner, field -> preferredName.equals(field.getName()));
-            if (named != null) return named;
+            if (result == null) {
+                result = fieldInHierarchy(owner, field -> preferredName.equals(field.getName()));
+            }
         }
-        return shape == null ? null : fieldInHierarchy(owner, shape);
+        if (result == null && shape != null) result = fieldInHierarchy(owner, shape);
+        if (result != null) {
+            if (FIELD_CACHE.size() > 4096) FIELD_CACHE.clear();
+            FIELD_CACHE.put(key, result);
+        }
+        return result;
     }
 }
