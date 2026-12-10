@@ -21,6 +21,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.Toast;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -84,7 +85,7 @@ public final class QueueSwipe {
             // Unlock drag and swipe for ALL tracks in the queue (including played items before current)
             unlockQueueItem(item);
 
-            // Hide subscription badges in queue rows (keep SoundCloud's round queue covers)
+            // Hide subscription badges in queue rows
             try {
                 int goId = Utils.getResourceIdentifier(ResourceType.ID, "cell_track_go");
                 if (goId != 0) {
@@ -98,6 +99,8 @@ public final class QueueSwipe {
                 }
             } catch (Throwable ignored) {
             }
+
+            squareQueueCovers(row);
 
             // Capture active RecyclerView for instant real-time updates
             row.post(() -> {
@@ -657,5 +660,100 @@ public final class QueueSwipe {
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
         }
+    }
+
+    /** The fixed corner of a queue cover, in raw pixels: independent of the global corner-radius setting. */
+    private static final float QUEUE_COVER_RADIUS_PX = 15f;
+    private static volatile Object squareShapeModel;
+    private static volatile boolean squareShapeTried;
+    private static volatile Method setShapeMethod;
+
+    /**
+     * Queue covers are square: SoundCloud inflates TrackArtwork (a ShapeableImageView) with a circular shape
+     * appearance, and nothing re-sets the model after the bind (Picasso only swaps the drawable), so putting a
+     * fixed 15px rounded-square model on it here sticks — recycled rows included.
+     */
+    private static void squareQueueCovers(View row) {
+        try {
+            List<View> pending = new ArrayList<>();
+            pending.add(row);
+            while (!pending.isEmpty()) {
+                View view = pending.remove(pending.size() - 1);
+                if (view instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) view;
+                    for (int i = 0; i < group.getChildCount(); i++) pending.add(group.getChildAt(i));
+                }
+                if ("TrackArtwork".equals(view.getClass().getSimpleName())) applySquareModel(view);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applySquareModel(View view) {
+        try {
+            Object model = squareModel();
+            if (model == null) return;
+            Method setter = setShapeMethod;
+            if (setter == null) {
+                // By signature, not by name: the bundled Material renames its methods per release.
+                Class<?> modelType = Class.forName("com.google.android.material.shape.ShapeAppearanceModel");
+                for (Class<?> c = view.getClass(); c != null && setter == null; c = c.getSuperclass()) {
+                    for (Method m : c.getDeclaredMethods()) {
+                        if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == modelType
+                                && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                            m.setAccessible(true);
+                            setter = m;
+                            break;
+                        }
+                    }
+                }
+                if (setter == null) return;
+                setShapeMethod = setter;
+            }
+            setter.invoke(view, model);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** The shared rounded-square model, built once purely by signature: the bundled Material class and method names are obfuscated. */
+    private static Object squareModel() {
+        if (squareShapeTried) return squareShapeModel;
+        squareShapeTried = true;
+        try {
+            Class<?> modelType = Class.forName("com.google.android.material.shape.ShapeAppearanceModel");
+            Class<?> builderType = Class.forName("com.google.android.material.shape.ShapeAppearanceModel$Builder");
+            Class<?> cornerType = Class.forName("com.google.android.material.shape.AbsoluteCornerSize");
+            Object corner = cornerType.getConstructor(float.class).newInstance(QUEUE_COVER_RADIUS_PX);
+            Object builder = builderType.getConstructor().newInstance();
+            int setters = 0;
+            for (Method m : builderType.getDeclaredMethods()) {
+                if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                m.setAccessible(true);
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == float.class
+                        && m.getReturnType() == void.class) {
+                    // This Material version sets corner sizes as floats.
+                    m.invoke(builder, QUEUE_COVER_RADIUS_PX);
+                    setters++;
+                } else if (m.getParameterCount() == 1 && m.getParameterTypes()[0].isAssignableFrom(cornerType)
+                        && m.getReturnType() == builderType) {
+                    m.invoke(builder, corner);
+                    setters++;
+                }
+            }
+            Method build = null;
+            for (Method m : builderType.getDeclaredMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType() == modelType
+                        && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                    m.setAccessible(true);
+                    build = m;
+                    break;
+                }
+            }
+            if (build == null || setters == 0) return null;
+            squareShapeModel = build.invoke(builder);
+        } catch (Throwable ignored) {
+            squareShapeModel = null;
+        }
+        return squareShapeModel;
     }
 }
