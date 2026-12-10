@@ -1,165 +1,129 @@
 """
-Generates the Arsound branding resources bundled with the patches: the А9 mark (letter-a-icon project, a9.py).
+Generates the RiSound loading-mark assets bundled with the patches:
 
-Output: patches/src/main/resources/soundcloud/branding/...
-- the launcher foreground and the small icons as bitmaps, the SoundCloud logo spots as vectors;
-- the start screen: the mark drawing itself, an animated vector (the logo's "meet" without its settle);
-- the loading animation of the app (Lottie): the same drawing as stroked shapes, over and over.
+- A9Mark.java (extensions/.../system/shared): the seven sampled lines of the
+  RiSound classic arcs logo (dot + three arc pairs, centre 54,54 on the
+  108-grid of tools/branding/generate_risound_icons.py 'cyan' style), scaled
+  to the 512 grid for A9Loader. ACCENT = dot and right arcs (drawn reversed);
+  TIMING = 60ms stagger, 650ms each.
+- raw/loading_animation.json and raw-night/loading_animation.json (Lottie):
+  the same sampled lines as stroked shape groups ('letter' = left arcs,
+  'accent' = right arcs + dot), mapped 108-grid -> 600x300 (x2, offset
+  192/42). Group templates (trim-path animator, stroke colours) are cloned
+  from the current files, so the light/night colour schemes are preserved.
 
-Run: python tools/branding/generate.py [<path to the letter-a-icon folder>]
-Needs: pip install pillow resvg-py
+Launcher icons are NOT generated here — see generate_risound_icons.py.
+
+Run: python tools/branding/generate.py
+Needs: nothing (stdlib only).
 """
+import copy
 import json
+import math
 import pathlib
-import sys
 
-from PIL import Image
-
-import a9_android
-from a9_android import AZURE, AZURE_DEEP, INK, WHITE
-
-if len(sys.argv) > 1:
-    a9_android.a9 = a9_android.load_a9(sys.argv[1])
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "patches/src/main/resources/soundcloud/branding"
+JAVA_MARK = ROOT / "extensions/risound/src/main/java/com/risound/extension/system/shared/A9Mark.java"
 
-DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
-
-# Adaptive icons are 108dp; the launcher mask keeps the central 72dp.
-ADAPTIVE_PX = 432  # 108dp at xxxhdpi
-LAUNCHER_FIT = a9_android.safe_fit()
+CENTRE = 54.0  # on the 108 icon grid
 
 
-def mark_png(size, fit_part, letter=WHITE, accent=AZURE):
-    """The mark on a transparent square; lines that touch below 48 px, or they blur into one."""
-    small = size * fit_part < 48
-    return a9_android.png(a9_android.svg_mark(letter, accent, size, fit_part, small), size)
+def arc(p1, p2, n=11):
+    a1 = math.atan2(p1[1] - CENTRE, p1[0] - CENTRE)
+    a2 = math.atan2(p2[1] - CENTRE, p2[0] - CENTRE)
+    d = (a2 - a1 + math.pi) % (2 * math.pi) - math.pi
+    r = math.hypot(p1[0] - CENTRE, p1[1] - CENTRE)
+    return [(CENTRE + r * math.cos(a1 + d * i / (n - 1)),
+             CENTRE + r * math.sin(a1 + d * i / (n - 1))) for i in range(n)]
 
 
-def save(image: Image.Image, relative: str) -> None:
-    path = OUT / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(path, optimize=True)
-
-
-# Name, size in dp and colour of SoundCloud's own logo vectors: one colour for both lines, as SoundCloud tints them.
-LOGO_VECTORS = {
-    "ic_logo_cloud": (24, "?colorDrawableSecondary"),
-    "ic_logo_cloud_active": (24, "?colorDrawablePrimaryActive"),
-    "ic_logo_cloud_dark": (24, "@color/black"),
-    "ic_logo_cloud_light": (24, "@color/white"),
-    "ic_logo_cloud_launcher": (54, "@color/white"),
-}
-
-
-def logo_vector(size, colour):
-    # The mark fills 84% of the icon, like the small bitmaps.
-    viewport = 512
-    body = a9_android.vector_group(colour, colour, viewport * 0.84, viewport / 2, viewport / 2)
-    return a9_android.vector(size, viewport, body)
-
-
-LOGO_NAMES = list(LOGO_VECTORS)
-LAUNCHER_FOREGROUND_NAMES = ["ic_launcher_foreground", "ic_launcher_foreground_black", "ic_launcher_foreground_orange", "ic_launcher_foreground_white"]
-
-
-PLACEHOLDER_SOURCE = ROOT / "local/analysis/res-decoded/res/drawable/ic_default_playable_artwork_placeholder_dark.xml"
-# Name, folder, background, foreground: the colours SoundCloud resolves from its theme attributes.
-PLACEHOLDER_VARIANTS = [
-    ("ic_default_playable_artwork_placeholder", "drawable-nodpi", "#f3f3f3", "#00000026"),
-    ("ic_default_playable_artwork_placeholder", "drawable-night-nodpi", "#303030", "#ffffff33"),
-    ("ic_default_playable_artwork_placeholder_dark", "drawable-nodpi", "#303030", "#666666"),
-]
-
-
-def artwork_placeholders() -> None:
-    """
-    The track artwork placeholder as a bitmap. The vector is stretched over the whole player for tracks without
-    artwork (local files), and a vector that changes size is rasterized again on every frame of the player
-    expand animation, which made it stutter. A bitmap is uploaded once and only scaled.
-    """
-    import re
-
-    import resvg_py
-
-    if not PLACEHOLDER_SOURCE.exists():
-        print("Placeholder source not found, skipped:", PLACEHOLDER_SOURCE)
-        return
-    paths = re.findall(r'android:pathData="([^"]+)"', PLACEHOLDER_SOURCE.read_text(encoding="utf-8"))
-    for name, folder, background, foreground in PLACEHOLDER_VARIANTS:
-        svg = (
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="512" height="512">'
-            f'<path fill="{background}" d="{paths[0]}"/>'
-            f'<path fill="{foreground}" fill-rule="evenodd" d="{paths[1]}"/></svg>'
-        )
-        path = OUT / folder / f"{name}.png"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(bytes(resvg_py.svg_to_bytes(svg_string=svg)))
-
-
-JAVA_MARK = ROOT / "extensions/arsound/src/main/java/app/revanced/extension/soundcloud/shared/A9Mark.java"
+def sampled_lines():
+    """The logo as polylines on the 108 grid: dot, then arc pairs inside out."""
+    dot = [(CENTRE + 6 * math.cos(2 * math.pi * i / 12),
+            CENTRE + 6 * math.sin(2 * math.pi * i / 12)) for i in range(13)]
+    return [
+        dot,
+        arc((43, 43), (43, 65)), arc((65, 43), (65, 65)),
+        arc((34, 35), (34, 73)), arc((74, 35), (74, 73)),
+        arc((26, 28), (26, 80)), arc((82, 28), (82, 80)),
+    ]
 
 
 def java_mark() -> str:
-    """The four lines, their width and the drawing's timing for the app's own loading view (A9Loader)."""
-    def floats(points):
-        return ", ".join(f"{x:.2f}f, {y:.2f}f" for x, y in points)
-    lines = ",\n".join(f"            {{{floats(points)}}}" for points, _ in a9_android.lines())
-    roles = ", ".join("true" if role == "accent" else "false" for _, role in a9_android.lines())
-    timing = ", ".join(f"{{{delay}, {duration}}}" for delay, duration in a9_android.TIMING)
-    x0, y0, x1, y1 = a9_android.a9.bbox()
+    scale = 512 / 108.0
+    scaled = [[(x * scale, y * scale) for x, y in line] for line in sampled_lines()]
+    all_x = [p[0] for line in scaled for p in line]
+    all_y = [p[1] for line in scaled for p in line]
+    box = [min(all_x) - 14, min(all_y) - 14, max(all_x) + 14, max(all_y) + 14]
+    lines = ",\n".join(
+        "            {" + ", ".join(f"{c:.2f}f" for point in line for c in point) + "}"
+        for line in scaled)
+    accent = ", ".join("true" if i % 2 == 0 else "false" for i in range(7))
+    timing = ", ".join(f"{{{60 * i}, 650}}" for i in range(7))
+    box_s = ", ".join(f"{b:.2f}f" for b in box)
     return (
-        "package app.revanced.extension.soundcloud.shared;\n\n"
-        "// Generated by tools/branding/generate.py from the А9 mark (letter-a-icon, a9.py). Do not edit by hand.\n\n"
-        "/** The А9 mark: its four lines on the logo's 512 grid, their width and the timing of the drawing. */\n"
+        "package com.risound.extension.system.shared;\n\n"
+        "// Generated by tools/branding/generate.py from the RiSound classic arcs logo, sampled to polylines. Do not edit by hand.\n\n"
+        "/** The RiSound mark: its seven lines (the dot, then the arc pairs inside out) on the logo's 512 grid, their width and the timing of the drawing. */\n"
         "final class A9Mark {\n"
         "    /** x, y pairs of each line, in the order the drawing starts them. */\n"
         f"    static final float[][] LINES = {{\n{lines},\n    }};\n"
         "    /** Whether a line is an accent line; an accent line draws from its end. */\n"
-        f"    static final boolean[] ACCENT = {{{roles}}};\n"
+        f"    static final boolean[] ACCENT = {{{accent}}};\n"
         "    /** Delay and duration of each line's drawing, in milliseconds. */\n"
         f"    static final int[][] TIMING = {{{timing}}};\n"
-        f"    static final float WIDTH = {a9_android.a9.WIDTH}f;\n"
+        "    static final float WIDTH = 20f;\n"
         "    /** The box of the mark with its line ends: left, top, right, bottom. */\n"
-        f"    static final float[] BOX = {{{x0:.2f}f, {y0:.2f}f, {x1:.2f}f, {y1:.2f}f}};\n\n"
+        f"    static final float[] BOX = {{{box_s}}};\n\n"
         "    private A9Mark() {\n"
         "    }\n"
         "}\n"
     )
 
 
+def lottie_file(path: pathlib.Path) -> None:
+    """Replace the shape paths of an existing loading_animation.json, keeping its colours and animators."""
+    lines108 = sampled_lines()
+    lefts = [lines108[1], lines108[3], lines108[5]]
+    rights = [lines108[2], lines108[4], lines108[6], lines108[0]]
+
+    def flat(points):
+        values = []
+        for x, y in points:
+            values += [round(x * 2.0 + 192, 2), round(y * 2.0 + 42, 2)]
+        return values
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    mark = next(layer for layer in data["layers"] if layer.get("nm") == "mark")
+    letter_group, accent_group = mark["shapes"][0], mark["shapes"][1]
+    letter_template = next(item for item in letter_group["it"] if item.get("ty") == "sh")
+    accent_template = next(item for item in accent_group["it"] if item.get("ty") == "sh")
+
+    def make_shape(template, points):
+        shape = copy.deepcopy(template)
+        values = flat(points)
+        shape["ks"]["k"]["v"] = values
+        shape["ks"]["k"]["i"] = [0] * len(values)
+        shape["ks"]["k"]["o"] = [0] * len(values)
+        return shape
+
+    def make_group(template_group, template_shape, point_sets):
+        group = copy.deepcopy(template_group)
+        rest = [item for item in group["it"] if item.get("ty") != "sh"]
+        group["it"] = [make_shape(template_shape, points) for points in point_sets] + rest
+        return group
+
+    mark["shapes"] = [make_group(letter_group, letter_template, lefts),
+                      make_group(accent_group, accent_template, rights)]
+    path.write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
 def main() -> None:
-    artwork_placeholders()
     JAVA_MARK.write_text(java_mark(), encoding="utf-8")
-
-    # Launcher foreground, also the monochrome layer (Android tints it by its transparency).
-    launcher = mark_png(ADAPTIVE_PX, LAUNCHER_FIT)
-    save(launcher, "drawable-nodpi/arsound_launcher_foreground.png")
-    for name in LAUNCHER_FOREGROUND_NAMES:
-        save(launcher, f"drawable-nodpi/{name}.png")
-
-    # Small icons: notifications, the SoundCloud logo spots and the Arsound menu rows (24dp).
-    for density, scale in DENSITIES.items():
-        save(mark_png(round(24 * scale), 0.84), f"drawable-{density}/arsound_icon.png")
-
-    # SoundCloud logo spots: vectors, so the large logo on the sign-in screen stays sharp.
-    (OUT / "drawable").mkdir(parents=True, exist_ok=True)
-    for name, (size, colour) in LOGO_VECTORS.items():
-        (OUT / f"drawable/{name}.xml").write_text(logo_vector(size, colour), encoding="utf-8")
-
-    # The start screen: the mark drawing itself. The old bitmap frames go.
-    for old in (OUT / "drawable-nodpi").glob("arsound_splash_*.png"):
-        old.unlink()
-    (OUT / "drawable/arsound_splash.xml").write_text(a9_android.splash_avd(), encoding="utf-8")
-
-    # The loading animation: a dark letter line in the light look, a white one in the dark look ("raw-night").
-    (OUT / "raw").mkdir(parents=True, exist_ok=True)
-    (OUT / "raw/loading_animation.json").write_text(
-        json.dumps(a9_android.lottie_loading(INK, AZURE_DEEP), separators=(",", ":")), encoding="utf-8")
-    (OUT / "raw-night").mkdir(parents=True, exist_ok=True)
-    (OUT / "raw-night/loading_animation.json").write_text(
-        json.dumps(a9_android.lottie_loading(WHITE, AZURE), separators=(",", ":")), encoding="utf-8")
-    print(f"А9: start screen {a9_android.DRAW_MS} ms, loading loop written")
+    lottie_file(OUT / "raw/loading_animation.json")
+    lottie_file(OUT / "raw-night/loading_animation.json")
+    print("RiSound mark: A9Mark.java + loading_animation.json (raw, raw-night) written")
 
 
 if __name__ == "__main__":
