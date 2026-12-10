@@ -1,13 +1,18 @@
 package com.risound.extension.audio.player;
 
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -144,6 +149,24 @@ public final class OriginIslandBridge {
         }
         int progress = duration > 0 ? (int) Math.min(100, Math.max(0, position * 100 / duration)) : 0;
 
+        // Template 8 buttons mirror SoundCloud's own media actions (first three with an intent — the
+        // media-standard prev/play/next), so the island offers controls without a second card. With no
+        // usable actions much, template 2 (progress) stays exactly as before.
+        ArrayList<String> btnTexts = new ArrayList<>();
+        ArrayList<Bitmap> btnIcons = new ArrayList<>();
+        ArrayList<PendingIntent> btnClicks = new ArrayList<>();
+        if (notification.actions != null) {
+            for (Notification.Action action : notification.actions) {
+                if (btnTexts.size() >= 3) break;
+                if (action == null || action.actionIntent == null) continue;
+                Bitmap icon = actionIconBitmap(action, cover);
+                if (icon == null) continue;
+                btnTexts.add(action.title != null ? action.title.toString() : "");
+                btnIcons.add(icon);
+                btnClicks.add(action.actionIntent);
+            }
+        }
+        int template = btnTexts.isEmpty() ? 2 : 8;
 
         Bundle baseInfos = new Bundle();
         if (cover != null) baseInfos.putParcelable("icon", cover);
@@ -156,6 +179,27 @@ public final class OriginIslandBridge {
         if (cover != null) infos.putParcelable("image", cover);
         infos.putInt("progress", progress);
         infos.putInt("progressColor", ACCENT);
+        if (template == 8) {
+            // Element types are best-guess: the protocol names these keys but documents no types.
+            ArrayList<Integer> textColors = new ArrayList<>();
+            ArrayList<Integer> colors = new ArrayList<>();
+            for (int i = 0; i < btnTexts.size(); i++) {
+                textColors.add(0xFFFFFFFF);
+                colors.add(ACCENT);
+            }
+            infos.putInt("btnType", 1);
+            infos.putInt(PREFIX + "infos.btnType", 1);
+            infos.putStringArrayList("btnTextList", btnTexts);
+            infos.putStringArrayList(PREFIX + "infos.btnTextList", btnTexts);
+            infos.putParcelableArrayList("btnIconList", btnIcons);
+            infos.putParcelableArrayList(PREFIX + "infos.btnIconList", btnIcons);
+            infos.putParcelableArrayList("btnClickRespList", btnClicks);
+            infos.putParcelableArrayList(PREFIX + "infos.btnClickRespList", btnClicks);
+            infos.putIntegerArrayList("btnTextColorList", textColors);
+            infos.putIntegerArrayList(PREFIX + "infos.btnTextColorList", textColors);
+            infos.putIntegerArrayList("btnColorList", colors);
+            infos.putIntegerArrayList(PREFIX + "infos.btnColorList", colors);
+        }
 
         Bundle leftInfo = new Bundle();
         if (cover != null) leftInfo.putParcelable("icon", cover);
@@ -176,7 +220,7 @@ public final class OriginIslandBridge {
 
         extras.putInt(PREFIX + "operation", 0);
         extras.putBoolean(PREFIX + "showNotify", true);
-        extras.putInt(PREFIX + "template", 2);
+        extras.putInt(PREFIX + "template", template);
         extras.putString(PREFIX + "scene", "NAVIGATION");
         extras.putInt(PREFIX + "versionCode", 1);
         extras.putInt(PREFIX + "changedRecord", CHANGED_RECORD.incrementAndGet());
@@ -184,6 +228,29 @@ public final class OriginIslandBridge {
         extras.putBundle(PREFIX + "infos", infos);
         extras.putBundle(PREFIX + "island", island);
         extras.putBundle(PREFIX + "capsule", capsule);
+    }
+
+    /** The action's icon rendered to a bitmap; the cover stands in when the icon cannot be rendered. */
+    private static Bitmap actionIconBitmap(Notification.Action action, Bitmap fallback) {
+        try {
+            Icon icon = action.getIcon();
+            Context context = Utils.getContext();
+            if (icon != null && context != null) {
+                Drawable drawable = icon.loadDrawable(context);
+                if (drawable instanceof android.graphics.drawable.BitmapDrawable) {
+                    Bitmap bitmap = ((android.graphics.drawable.BitmapDrawable) drawable).getBitmap();
+                    if (bitmap != null) return bitmap;
+                }
+                int w = drawable.getIntrinsicWidth() > 0 ? drawable.getIntrinsicWidth() : 96;
+                int h = drawable.getIntrinsicHeight() > 0 ? drawable.getIntrinsicHeight() : 96;
+                Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                drawable.setBounds(0, 0, w, h);
+                drawable.draw(new Canvas(bitmap));
+                return bitmap;
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
     }
 
     private static void strip(Notification notification) {
