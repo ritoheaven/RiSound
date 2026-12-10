@@ -37,7 +37,7 @@ public final class DownloadsScreen {
      */
     public static void addRiSoundTracks(Object prepared) {
         try {
-            java.lang.reflect.Field field = prepared.getClass().getDeclaredField("a");
+            java.lang.reflect.Field field = Reflect.findField(prepared.getClass(), "a", f -> List.class.isAssignableFrom(f.getType()));
             field.setAccessible(true);
             field.set(prepared, withRiSound((List<?>) field.get(prepared), prepared.getClass().getClassLoader()));
         } catch (Exception ex) {

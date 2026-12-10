@@ -4,6 +4,8 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.risound.extension.system.shared.Reflect;
+
 import app.revanced.extension.shared.Logger;
 
 /**
@@ -32,7 +34,7 @@ public final class PlayQueueApi {
 
     /** The queue the manager plays now. */
     public static Object queue(Object manager) throws Exception {
-        return manager.getClass().getMethod("k").invoke(manager);
+        return Reflect.findMethod(manager.getClass(), "k", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getSimpleName().equals("PlayQueue")).invoke(manager);
     }
 
     /** The place of the playing item in the queue. */
@@ -43,13 +45,13 @@ public final class PlayQueueApi {
     /** Sets what is repeated (one of the {@code REPEAT_} names), keeping the playing track. */
     public static void setRepeat(Object manager, String repeatName) throws Exception {
         Class<?> repeatModes = Class.forName(REPEAT_MODE);
-        Method setRepeat = manager.getClass().getMethod("E", repeatModes, boolean.class);
+        Method setRepeat = Reflect.findMethod(manager.getClass(), "E", candidate -> candidate.getParameterCount() == 2 && candidate.getParameterTypes()[1] == boolean.class && candidate.getReturnType() == void.class, repeatModes, boolean.class);
         setRepeat.invoke(manager, repeatMode(repeatModes, repeatName), true);
     }
 
     /** Makes the queue the one the manager plays. */
     public static void setQueue(Object manager, Object queue) throws Exception {
-        manager.getClass().getMethod("C", Class.forName(PLAY_QUEUE)).invoke(manager, queue);
+        Reflect.findMethod(manager.getClass(), "C", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0].getSimpleName().equals("PlayQueue") && candidate.getReturnType() == void.class, Class.forName(PLAY_QUEUE)).invoke(manager, queue);
     }
 
     /** Goes back from the shuffled queue to the one from before the shuffle. */
@@ -94,7 +96,7 @@ public final class PlayQueueApi {
         Object original = shuffled.getClass().getMethod("getOriginalQueue").invoke(shuffled);
         // The original queue read once into a set: asking it about each track copied the whole queue every time.
         // Played items are told apart by identity, as SoundCloud's own indexOfUnique does; the rest by equals.
-        List<?> originalItems = (List<?>) original.getClass().getMethod("items").invoke(original);
+        List<?> originalItems = (List<?>) Reflect.findMethod(original.getClass(), "items", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(original);
         java.util.Set<Object> byIdentity = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         java.util.Set<Object> byValue = new java.util.HashSet<>();
         Class<?> playable = playableItemClass(original.getClass().getClassLoader());
@@ -103,7 +105,7 @@ public final class PlayQueueApi {
             else byValue.add(item);
         }
         List<Object> added = new ArrayList<>();
-        for (Object item : (List<?>) shuffled.getClass().getMethod("items").invoke(shuffled)) {
+        for (Object item : (List<?>) Reflect.findMethod(shuffled.getClass(), "items", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(shuffled)) {
             boolean known = playable != null && playable.isInstance(item) ? byIdentity.contains(item) : byValue.contains(item);
             if (!known) added.add(item);
         }

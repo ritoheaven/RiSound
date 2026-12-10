@@ -24,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
+import com.risound.extension.system.shared.Reflect;
 import com.risound.extension.system.shared.Rx;
 
 /**
@@ -433,7 +434,7 @@ public final class LocalMusic {
             Object params = playAllClass.getConstructor(singleClass, contextClass, String.class)
                     .newInstance(playables, playbackContext, "risound_local");
 
-            Method playAll = initiator.getClass().getMethod("b", playAllClass);
+            Method playAll = Reflect.findMethod(initiator.getClass(), "b", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == playAllClass, playAllClass);
             Object result = playAll.invoke(initiator, params);
             Rx.subscribeIgnoringErrors(result, error -> Logger.printException(() -> "Local playback failed", error));
             return true;

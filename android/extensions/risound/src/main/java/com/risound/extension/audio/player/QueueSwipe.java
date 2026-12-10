@@ -2,6 +2,8 @@ package com.risound.extension.audio.player;
 
 import static com.risound.extension.system.shared.Lang.text;
 
+import com.risound.extension.system.shared.Reflect;
+
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -306,9 +308,9 @@ public final class QueueSwipe {
             Object target = playQueueItemOf(uiItem);
             Object manager = PlayModeButton.queueManager();
             if (manager == null || target == null) return;
-            Object queue = manager.getClass().getMethod("k").invoke(manager);
+            Object queue = Reflect.findMethod(manager.getClass(), "k", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getSimpleName().equals("PlayQueue")).invoke(manager);
             @SuppressWarnings("unchecked")
-            List<Object> entries = (List<Object>) queue.getClass().getMethod("getEntries").invoke(queue);
+            List<Object> entries = (List<Object>) Reflect.findMethod(queue.getClass(), "getEntries", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(queue);
             boolean removed = false;
             synchronized (entries) {
                 for (int i = entries.size() - 1; i >= 0; i--) {
@@ -360,7 +362,7 @@ public final class QueueSwipe {
         Object queue = PlayQueueApi.queue(manager);
         if (queue == null) return;
         ClassLoader loader = manager.getClass().getClassLoader();
-        Object urn = playItem.getClass().getMethod("getUrn").invoke(playItem);
+        Object urn = Reflect.findMethod(playItem.getClass(), "getUrn", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getName().endsWith("Urn")).invoke(playItem);
         Class<?> trackUrn = Class.forName("com.soundcloud.android.foundation.domain.TrackUrn", false, loader);
         if (!trackUrn.isInstance(urn)) return;
         Object array = java.lang.reflect.Array.newInstance(trackUrn, 1);
@@ -370,7 +372,7 @@ public final class QueueSwipe {
         disableStableIds();
         // Through the manager's own "Play next": the patched place, an item that counts as put next, the queue event.
         // The copy goes in front; the row the track came from stays, so the queue holds the track twice from now on.
-        manager.getClass().getMethod("p", String.class, array.getClass()).invoke(manager, CONTEXT, array);
+        Reflect.findMethod(manager.getClass(), "p", candidate -> candidate.getParameterCount() == 2 && candidate.getParameterTypes()[0] == String.class && candidate.getParameterTypes()[1].isArray(), String.class, array.getClass()).invoke(manager, CONTEXT, array);
         publishReordered(manager);
         refreshQueueUi(context);
         if (!silent) {
@@ -404,7 +406,7 @@ public final class QueueSwipe {
             }
         }
         if (instance != null) {
-            manager.getClass().getMethod("z", event).invoke(manager, instance);
+            Reflect.findMethod(manager.getClass(), "z", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0].isAssignableFrom(event), event).invoke(manager, instance);
         }
     }
 
@@ -415,11 +417,11 @@ public final class QueueSwipe {
         Object queue = PlayQueueApi.queue(manager);
         ClassLoader loader = manager.getClass().getClassLoader();
         Class<?> itemClass = Class.forName("com.soundcloud.android.foundation.playqueue.PlayQueueItem", false, loader);
-        int from = (int) queue.getClass().getMethod("indexOfPlayQueueItem", itemClass).invoke(queue, playItem);
-        List<?> entries = (List<?>) queue.getClass().getMethod("getEntries").invoke(queue);
+        int from = (int) Reflect.findMethod(queue.getClass(), "indexOfPlayQueueItem", candidate -> candidate.getParameterCount() == 1 && candidate.getReturnType() == int.class, itemClass).invoke(queue, playItem);
+        List<?> entries = (List<?>) Reflect.findMethod(queue.getClass(), "getEntries", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(queue);
         int to = entries.size() - 1;
         if (from >= 0 && from != to) {
-            queue.getClass().getMethod("moveItem", int.class, int.class).invoke(queue, from, to);
+            Reflect.findMethod(queue.getClass(), "moveItem", candidate -> candidate.getParameterCount() == 2 && candidate.getParameterTypes()[0] == int.class && candidate.getParameterTypes()[1] == int.class && candidate.getReturnType() == void.class, int.class, int.class).invoke(queue, from, to);
             publishReordered(manager);
             refreshQueueUi(context);
             Toast.makeText(context, text("Перемещено в конец очереди", "Moved to end of queue"), Toast.LENGTH_SHORT).show();
@@ -433,9 +435,9 @@ public final class QueueSwipe {
         Object queue = PlayQueueApi.queue(manager);
         ClassLoader loader = manager.getClass().getClassLoader();
         Class<?> itemClass = Class.forName("com.soundcloud.android.foundation.playqueue.PlayQueueItem", false, loader);
-        int from = (int) queue.getClass().getMethod("indexOfPlayQueueItem", itemClass).invoke(queue, playItem);
+        int from = (int) Reflect.findMethod(queue.getClass(), "indexOfPlayQueueItem", candidate -> candidate.getParameterCount() == 1 && candidate.getReturnType() == int.class, itemClass).invoke(queue, playItem);
         if (from >= 0) {
-            queue.getClass().getMethod("removeItem", itemClass).invoke(queue, playItem);
+            Reflect.findMethod(queue.getClass(), "removeItem", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0].isAssignableFrom(itemClass), itemClass).invoke(queue, playItem);
             publishRemoved(manager);
             refreshQueueUi(context);
             showUndoSnackbar(context, manager, playItem, from);
@@ -455,7 +457,7 @@ public final class QueueSwipe {
         snackbar.setAction(text("ОТМЕНИТЬ", "UNDO"), v -> {
             try {
                 Object queue = PlayQueueApi.queue(manager);
-                List<Object> entries = (List<Object>) queue.getClass().getMethod("getEntries").invoke(queue);
+                List<Object> entries = (List<Object>) Reflect.findMethod(queue.getClass(), "getEntries", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(queue);
                 synchronized (entries) {
                     if (index <= entries.size()) {
                         entries.add(index, playItem);
@@ -565,8 +567,8 @@ public final class QueueSwipe {
         Object queue = PlayQueueApi.queue(manager);
         if (queue == null) return;
         List<Object> urns = new ArrayList<>();
-        for (Object playItem : (List<?>) queue.getClass().getMethod("items").invoke(queue)) {
-            urns.add(playItem.getClass().getMethod("getUrn").invoke(playItem));
+        for (Object playItem : (List<?>) Reflect.findMethod(queue.getClass(), "items", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(queue)) {
+            urns.add(Reflect.findMethod(playItem.getClass(), "getUrn", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getName().endsWith("Urn")).invoke(playItem));
         }
         SavedQueue.save(context, urns);
     }

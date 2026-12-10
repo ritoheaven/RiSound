@@ -36,6 +36,7 @@ import com.risound.extension.ui.recommendations.DislikeAction;
 import com.risound.extension.ui.settings.BoolSettings;
 import com.risound.extension.ui.settings.Settings;
 import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.Reflect;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -82,12 +83,12 @@ public final class VersionsButton {
             behind.setBackground(null);
             behind.setOutlineProvider(null);
             try {
-                Method m = behind.getClass().getMethod("setShrinkwrapBackground", int.class);
+                Method m = Reflect.findMethod(behind.getClass(), "setShrinkwrapBackground", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == int.class && candidate.getReturnType() == void.class, int.class);
                 m.invoke(behind, 0);
             } catch (Throwable ignored) {
             }
             try {
-                Method m = behind.getClass().getMethod("setShrinkwrapBackgroundColor", int.class);
+                Method m = Reflect.findMethod(behind.getClass(), "setShrinkwrapBackgroundColor", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == int.class && candidate.getReturnType() == void.class, int.class);
                 m.invoke(behind, 0);
             } catch (Throwable ignored) {
             }

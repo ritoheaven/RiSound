@@ -1,6 +1,7 @@
 package com.risound.extension.audio.player;
 
 import android.content.Context;
+import com.risound.extension.system.shared.Reflect;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ public final class ListeningStats {
      */
     public static synchronized void onPlaybackItem(Object item) {
         try {
-            Object urn = item.getClass().getMethod("h").invoke(item);
+            Object urn = Reflect.findMethod(item.getClass(), "h", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getSimpleName().equals("Urn")).invoke(item);
             String value = String.valueOf(urn);
             // Kept even with the statistics off: unplayed downloads are counted from it.
             UnplayedDownloads.onTrackStarted(value);

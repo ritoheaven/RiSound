@@ -3,6 +3,7 @@ package com.risound.extension.download.local;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import com.risound.extension.system.shared.Reflect;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -113,7 +114,7 @@ public final class DragReorder {
         Class<?> helperType = Class.forName("androidx.recyclerview.widget.ItemTouchHelper", false, loader);
         Class<?> recyclerType = Class.forName("androidx.recyclerview.widget.RecyclerView", false, loader);
         touchHelper = helperType.getConstructor(callbackType).newInstance(callback);
-        helperType.getMethod("h", recyclerType).invoke(touchHelper, recycler);
+        Reflect.findMethod(helperType, "h", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == recyclerType && candidate.getReturnType() == void.class, recyclerType).invoke(touchHelper, recycler);
 
         Class<?> listenerType = Class.forName("androidx.recyclerview.widget.RecyclerView$OnItemTouchListener", false, loader);
         Object listener = Proxy.newProxyInstance(loader, new Class<?>[]{listenerType}, (proxy, method, args) -> {
@@ -197,7 +198,7 @@ public final class DragReorder {
     }
 
     private Object viewHolder(View child) throws Exception {
-        return recycler.getClass().getMethod("N", View.class).invoke(recycler, child);
+        return Reflect.findMethod(recycler.getClass(), "N", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == View.class && candidate.getReturnType().getSimpleName().endsWith("ViewHolder"), View.class).invoke(recycler, child);
     }
 
     private int position(View child) {
@@ -217,7 +218,7 @@ public final class DragReorder {
         Object adapter = adapter();
         if (itemsField == null) {
             Class<?> type = Class.forName("com.soundcloud.android.uniflow.android.UniflowAdapter", false, loader);
-            Field field = type.getDeclaredField(ITEMS_FIELD);
+            Field field = Reflect.findField(type, ITEMS_FIELD, f -> List.class.isAssignableFrom(f.getType()));
             field.setAccessible(true);
             itemsField = field;
         }
@@ -253,7 +254,7 @@ public final class DragReorder {
             if (from < 0 || to < 0 || from >= items.size() || to >= items.size()) return;
             items.add(to, items.remove(from));
             Object adapter = adapter();
-            adapter.getClass().getMethod(NOTIFY_MOVED_METHOD, int.class, int.class).invoke(adapter, from, to);
+            Reflect.findMethod(adapter.getClass(), NOTIFY_MOVED_METHOD, candidate -> candidate.getParameterCount() == 2 && candidate.getParameterTypes()[0] == int.class && candidate.getParameterTypes()[1] == int.class && candidate.getReturnType() == void.class, int.class, int.class).invoke(adapter, from, to);
             // SoundCloud may deliver a fresh list at any moment (like counts, sync) and diffs it against
             // the adapter. Saving at every step keeps that list in the order on screen, otherwise the
             // diff moves rows back under the finger and RecyclerView becomes inconsistent.
@@ -275,7 +276,7 @@ public final class DragReorder {
         try {
             Object holder = viewHolder(child);
             Class<?> holderType = Class.forName("androidx.recyclerview.widget.RecyclerView$ViewHolder", false, loader);
-            touchHelper.getClass().getMethod(START_DRAG_METHOD, holderType).invoke(touchHelper, holder);
+            Reflect.findMethod(touchHelper.getClass(), START_DRAG_METHOD, candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == holderType, holderType).invoke(touchHelper, holder);
             child.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not start dragging", ex);

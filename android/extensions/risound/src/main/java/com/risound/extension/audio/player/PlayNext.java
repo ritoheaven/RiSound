@@ -5,6 +5,7 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.system.shared.Getters;
+import com.risound.extension.system.shared.Reflect;
 
 /**
  * Where "Play next" puts a track. The tracks put next play in the order they were tapped, right after the playing one, and then
@@ -78,7 +79,7 @@ public final class PlayNext {
             Logger.printInfo(() -> "Play next: place " + chosen + " instead of SoundCloud's " + soundCloud);
         }
         try {
-            return manager.getClass().getMethod("n", int.class, urns.getClass(), String.class).invoke(manager, place, urns, page);
+            return Reflect.findMethod(manager.getClass(), "n", candidate -> candidate.getParameterCount() == 3 && candidate.getParameterTypes()[0] == int.class && candidate.getParameterTypes()[1].isArray() && candidate.getParameterTypes()[2] == String.class && candidate.getReturnType() == void.class, int.class, urns.getClass(), String.class).invoke(manager, place, urns, page);
         } catch (java.lang.reflect.InvocationTargetException ex) {
             // SoundCloud's own failure, as it would have come without the reflection.
             Throwable cause = ex.getCause();
@@ -91,8 +92,8 @@ public final class PlayNext {
     /** The place for the next "Play next" in the manager's queue now. {@code i()} is the playing place, {@code k()} the queue. */
     static int placeOf(Object manager) throws Exception {
         int playing = (int) manager.getClass().getMethod("i").invoke(manager);
-        Object queue = manager.getClass().getMethod("k").invoke(manager);
-        List<?> items = (List<?>) queue.getClass().getMethod("items").invoke(queue);
+        Object queue = Reflect.findMethod(manager.getClass(), "k", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getSimpleName().equals("PlayQueue")).invoke(manager);
+        List<?> items = (List<?>) Reflect.findMethod(queue.getClass(), "items", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(queue);
         List<Kind> after = new ArrayList<>();
         for (int index = playing + 1; index < items.size(); index++) {
             Kind kind = kindOf(items.get(index));

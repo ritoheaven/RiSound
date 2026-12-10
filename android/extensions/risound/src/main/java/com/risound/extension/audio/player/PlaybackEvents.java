@@ -1,6 +1,7 @@
 package com.risound.extension.audio.player;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.system.shared.Reflect;
 import com.risound.extension.ui.recommendations.MyWave;
 import com.risound.extension.ui.recommendations.WaveMemory;
 
@@ -32,7 +33,7 @@ public final class PlaybackEvents {
     public static void onPlay(Object exoPlayer, Object item) {
         String urn;
         try {
-            urn = String.valueOf(item.getClass().getMethod("h").invoke(item));
+            urn = String.valueOf(Reflect.findMethod(item.getClass(), "h", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getSimpleName().equals("Urn")).invoke(item));
         } catch (Exception ex) {
             Logger.printException(() -> "Playback events: the item has no urn", ex);
             return;

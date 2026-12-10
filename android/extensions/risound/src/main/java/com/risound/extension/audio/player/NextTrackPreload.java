@@ -1,6 +1,7 @@
 package com.risound.extension.audio.player;
 
 import android.content.Context;
+import com.risound.extension.system.shared.Reflect;
 import android.net.ConnectivityManager;
 import android.os.SystemClock;
 
@@ -168,7 +169,7 @@ public final class NextTrackPreload {
      */
     private static String trackIdAt(Object queue, int size, int index) throws Exception {
         if (index < 0 || index >= size) return null;
-        String urn = String.valueOf(queue.getClass().getMethod("getUrn", int.class).invoke(queue, index));
+        String urn = String.valueOf(Reflect.findMethod(queue.getClass(), "getUrn", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == int.class && candidate.getReturnType().getName().endsWith("Urn"), int.class).invoke(queue, index));
         if (!urn.startsWith(TRACK_URN)) return null;
         String id = urn.substring(TRACK_URN.length());
         return id.matches("\\d+") ? id : null;

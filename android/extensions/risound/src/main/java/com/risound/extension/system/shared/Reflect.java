@@ -5,6 +5,7 @@ import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -75,5 +76,71 @@ public final class Reflect {
     /** Matches a field whose type's class name ends with this text. */
     public static Predicate<Field> typeNameEndsWith(String suffix) {
         return field -> field.getType().getName().endsWith(suffix);
+    }
+
+    /** The first declared method in the class hierarchy (then any public one) that matches, made accessible; null if none. */
+    public static Method methodInHierarchy(Class<?> owner, Predicate<Method> matches) {
+        for (Class<?> type = owner; type != null; type = type.getSuperclass()) {
+            for (Method method : type.getDeclaredMethods()) {
+                if (matches.test(method)) {
+                    method.setAccessible(true);
+                    return method;
+                }
+            }
+        }
+        for (Method method : owner.getMethods()) {
+            if (matches.test(method)) {
+                method.setAccessible(true);
+                return method;
+            }
+        }
+        return null;
+    }
+
+    /** The first declared field in the class hierarchy that matches, made accessible; null if none. */
+    public static Field fieldInHierarchy(Class<?> owner, Predicate<Field> matches) {
+        for (Class<?> type = owner; type != null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (matches.test(field)) {
+                    field.setAccessible(true);
+                    return field;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The named method with the given parameters if it exists today, otherwise the first method of the
+     * given shape anywhere in the hierarchy: the name is a preference, the shape is the fallback, so a
+     * rename in a future release degrades to the shape instead of failing outright. Null if neither matches.
+     */
+    public static Method findMethod(Class<?> owner, String preferredName, Predicate<Method> shape,
+                                    Class<?>... preferredParams) {
+        if (preferredName != null) {
+            try {
+                return owner.getMethod(preferredName, preferredParams);
+            } catch (Throwable ignored) {
+            }
+            Method named = methodInHierarchy(owner, method -> preferredName.equals(method.getName())
+                    && Arrays.equals(method.getParameterTypes(), preferredParams));
+            if (named != null) return named;
+        }
+        return shape == null ? null : methodInHierarchy(owner, shape);
+    }
+
+    /** The named field if it exists today, otherwise the first field of the given shape in the hierarchy. Null if neither matches. */
+    public static Field findField(Class<?> owner, String preferredName, Predicate<Field> shape) {
+        if (preferredName != null) {
+            try {
+                Field field = owner.getDeclaredField(preferredName);
+                field.setAccessible(true);
+                return field;
+            } catch (Throwable ignored) {
+            }
+            Field named = fieldInHierarchy(owner, field -> preferredName.equals(field.getName()));
+            if (named != null) return named;
+        }
+        return shape == null ? null : fieldInHierarchy(owner, shape);
     }
 }
