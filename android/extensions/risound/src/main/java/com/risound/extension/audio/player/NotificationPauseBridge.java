@@ -4,6 +4,8 @@ import android.os.SystemClock;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
 
 import app.revanced.extension.shared.Logger;
 
@@ -27,8 +29,9 @@ public final class NotificationPauseBridge {
         Logger.printInfo(() -> "NotificationPauseBridge: onMediaSessionPause at " + lastPauseRequestTime);
         if (callback == null) return;
         try {
-            Field managerField = callback.getClass().getDeclaredField("g");
-            managerField.setAccessible(true);
+            // By type, not by name: the SoundCloud-bundled classes rename their fields per release.
+            Field managerField = findFieldByType(callback.getClass(),
+                    Class.forName("com.soundcloud.android.playback.players.playback.PlaybackManager"), "g");
             Object manager = managerField.get(callback);
             if (manager != null) {
                 publishPausedState(manager);
@@ -43,24 +46,22 @@ public final class NotificationPauseBridge {
      */
     private static void publishPausedState(Object manager) {
         try {
-            Field serviceField = manager.getClass().getDeclaredField("a");
-            serviceField.setAccessible(true);
+            Field serviceField = findFieldByType(manager.getClass(),
+                    Class.forName("com.soundcloud.android.playback.players.MediaService"), "a");
             Object mediaService = serviceField.get(manager);
             if (mediaService == null) return;
 
             Class<?> builderClass = Class.forName("android.support.v4.media.session.PlaybackStateCompat$Builder");
             Object builder = builderClass.getDeclaredConstructor().newInstance();
-            Method setStateMethod = builderClass.getMethod("setState", int.class, long.class, float.class);
-            setStateMethod.invoke(builder, STATE_PAUSED, -1L, 1.0f);
-
-            Method setActionsMethod = builderClass.getMethod("setActions", long.class);
-            setActionsMethod.invoke(builder, DEFAULT_ACTIONS);
-
-            Method buildMethod = builderClass.getMethod("build");
-            Object pausedState = buildMethod.invoke(builder);
+            // By signature, not by name: the bundled media classes rename their methods per release.
+            findMethodBySignature(builderClass, "setState", int.class, long.class, float.class)
+                    .invoke(builder, STATE_PAUSED, -1L, 1.0f);
+            findMethodBySignature(builderClass, "setActions", long.class)
+                    .invoke(builder, DEFAULT_ACTIONS);
+            Object pausedState = findMethodBySignature(builderClass, "build").invoke(builder);
 
             for (Method m : mediaService.getClass().getMethods()) {
-                if (m.getName().equals("p") && m.getParameterTypes().length == 1
+                if (m.getParameterTypes().length == 1
                         && m.getParameterTypes()[0].getName().endsWith("PlaybackStateCompat")) {
                     m.invoke(mediaService, pausedState);
                     break;
@@ -83,12 +84,9 @@ public final class NotificationPauseBridge {
             Logger.printInfo(() -> "NotificationPauseBridge: intercepting track completion (paused " + diff + "ms ago)");
             try {
                 if (manager != null) {
-                    Field playbackField = manager.getClass().getDeclaredField("d");
-                    playbackField.setAccessible(true);
-                    Object playback = playbackField.get(manager);
+                    Object playback = findPlayback(manager);
                     if (playback != null) {
-                        Method pauseMethod = playback.getClass().getMethod("pause");
-                        pauseMethod.invoke(playback);
+                        findMethodBySignature(playback.getClass(), "pause").invoke(playback);
                     }
                     publishPausedState(manager);
                 }
@@ -98,5 +96,61 @@ public final class NotificationPauseBridge {
             return true;
         }
         return false;
+    }
+
+    /** The first non-static field assignable to {@code type} (the "preferred" name wins when present). */
+    private static Field findFieldByType(Class<?> owner, Class<?> type, String preferredName)
+            throws NoSuchFieldException {
+        Field fallback = null;
+        for (Class<?> c = owner; c != null; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || !type.isAssignableFrom(f.getType())) continue;
+                if (preferredName != null && preferredName.equals(f.getName())) {
+                    f.setAccessible(true);
+                    return f;
+                }
+                if (fallback == null) fallback = f;
+            }
+        }
+        if (fallback != null) {
+            fallback.setAccessible(true);
+            return fallback;
+        }
+        throw new NoSuchFieldException(owner.getName() + " field of " + type.getName());
+    }
+
+    /** The public method with exactly these parameter types (the "preferred" name wins when present). */
+    private static Method findMethodBySignature(Class<?> owner, String preferredName, Class<?>... params)
+            throws NoSuchMethodException {
+        Method fallback = null;
+        for (Method m : owner.getMethods()) {
+            if (!Arrays.equals(m.getParameterTypes(), params)) continue;
+            if (preferredName != null && preferredName.equals(m.getName())) return m;
+            if (fallback == null) fallback = m;
+        }
+        if (fallback != null) return fallback;
+        throw new NoSuchMethodException(owner.getName() + Arrays.toString(params));
+    }
+
+    /**
+     * The Playback the manager pauses on completion: its field by the current name first, then by shape —
+     * a field whose value exposes a public no-arg {@code pause}.
+     */
+    private static Object findPlayback(Object manager) throws Exception {
+        for (Class<?> c = manager.getClass(); c != null; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                Object value = f.get(manager);
+                if (value == null) continue;
+                if ("d".equals(f.getName())) return value;
+                try {
+                    findMethodBySignature(value.getClass(), "pause");
+                    return value;
+                } catch (NoSuchMethodException ignored) {
+                }
+            }
+        }
+        return null;
     }
 }

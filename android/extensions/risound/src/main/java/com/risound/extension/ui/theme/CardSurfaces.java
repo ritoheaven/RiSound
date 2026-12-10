@@ -257,7 +257,6 @@ public final class CardSurfaces {
         if (view == null) return;
         float density = view.getResources().getDisplayMetrics().density;
         float dp64 = 64f * density;
-        float dp13 = 13f * density;
         float dp2 = 2f * density;
 
         if (view instanceof android.widget.ImageView) {
@@ -274,9 +273,9 @@ public final class CardSurfaces {
 
                         float effectiveRadius;
                         if (minSide <= 64f * d) {
-                            // Small covers in list rows and queue: clamp to max 13dp
-                            effectiveRadius = Math.min(cardRadiusPx, 13f * d);
-                            effectiveRadius = Math.min(effectiveRadius, minSide * 0.25f);
+                            // Small covers in list rows and queue: fixed 15px radius, independent of the global
+                            // corner-radius setting — at 28dp they turned into near-circles.
+                            effectiveRadius = Math.min(15f, minSide * 0.25f);
                         } else {
                             // Large covers in carousel tiles (e.g. "More of what you like"): full card radius minus 2dp
                             effectiveRadius = Math.max(0f, cardRadiusPx - 2f * d);
