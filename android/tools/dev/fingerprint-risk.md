@@ -2,265 +2,271 @@
 
 Total fingerprint name literals: 170
 FRAGILE (name <= 2 chars): 82
+FRAGILE HOT (player/download/local/playback paths): 43
 
-## FRAGILE — check first after every SC base update
+## FRAGILE HOT — check first after every SC base update
 
-| File | definingClass | name | returnType |
-|---|---|---|---|
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlanTransitionsPatch.kt | `Lcom/soundcloud/android/configuration/DefaultConfigurationUpdatesLifecycleObserver;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/configuration/features/DefaultFeatureOperations;` | `e` | `Ljava/util/List;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/ads/promoted/PromotedAdsOperations;` | `a` | `Ljava/lang/Object;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/ads/promoted/queuestart/ShouldInsertQueueStartAd;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/ads/display/ui/interstitial/DefaultInterstitialAdController;` | `a` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `b` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `c` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `d` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `e` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | `(same-file?)` | `b` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | `(same-file?)` | `e` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | `(same-file?)` | `g` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | `(same-file?)` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | `(same-file?)` | `c` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistEngagementsPlayableRenderer;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | `Lcom/soundcloud/android/ui/components/compose/buttons/DownloadActionButtonKt;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportEntryPatch.kt | `Lcom/soundcloud/android/settings/playlistimport/PlaylistImportSettingsScreenKt;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistCellCountPatch.kt | `Lcom/soundcloud/android/ui/utils/MetaLabelUtilsKt;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/sync/posts/LocalPlaylistPostsLoader;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `c` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/playlist/addMusic/TrackSuggestionsDataSource;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/sync/playlists/SinglePlaylistSyncer;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistTrackItemRenderer\$PlaylistTrackItemViewHolder;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `e` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `d` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `f` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/SettingsPatch.kt | `Lcom/soundcloud/android/listeners/navigation/DefaultSettingsFragmentNavigator;` | `E` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/CardSurfacesPatch.kt | `Lcom/soundcloud/android/ui/components/compose/listviews/SwipeCellKt;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ReadMoreLinkPatch.kt | `Lcom/soundcloud/android/ui/components/compose/text/DescriptionWithLinkKt;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | `Lcom/soundcloud/android/sdui/components/composables/shortcuts/ShortcutActionHeaderKt;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WallpaperSurfacesPatch.kt | `Lcom/soundcloud/android/ui/components/compose/listviews/track/CellSmallTrackKt;` | `b` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | `Lcom/soundcloud/android/listeners/navigation/NavigationTargetsProvider;` | `a` | `Ljava/util/List;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | `Lcom/soundcloud/android/ui/main/MainNavigationPresenter;` | `a` | `Ljava/lang/Object;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | `Lcom/soundcloud/android/utilities/android/network/NetworkConnectionHelper;` | `d` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | `(same-file?)` | `j` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `Lcom/soundcloud/android/playback/DefaultPlaySessionStateProvider;` | `g` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `Lcom/soundcloud/android/playback/ui/TrackPagePresenter;` | `i` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `(same-file?)` | `c` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `(same-file?)` | `i` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `(same-file?)` | `p` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | `(same-file?)` | `a` | `[B` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | `(same-file?)` | `b` | `[B` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMuteIconPatch.kt | `Lcom/soundcloud/android/features/feed/ui/components/FeedOverlayKt;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/LyricsPatch.kt | `Lcom/soundcloud/android/playback/players/MediaService;` | `o` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationArtworkPatch.kt | `Lcom/soundcloud/android/image/url/uri/UriToUrlMapperKt;` | `c` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationPausePatch.kt | `Lcom/soundcloud/android/playback/players/playback/PlaybackManager\$MediaSessionCallback;` | `e` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/OriginIslandPatch.kt | `Lcom/soundcloud/android/playback/PlaybackNotificationProvider;` | `a` | `Landroid/app/Notification;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `E` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `C` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `F` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `k` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `i` | `I` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayNextPatch.kt | `(same-file?)` | `p` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `p` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | `Lcom/soundcloud/android/playback/players/MediaService;` | `i` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | `(same-file?)` | `l` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | `Lcom/soundcloud/android/ui/components/compose/buttons/PlayPauseProgressButtonKt;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | `Lcom/soundcloud/android/features/feed/ui/components/FeedPlayProgressButtonKt;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | `Lcom/soundcloud/android/playback/ui/SlidingPlayerController\$1;` | `c` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | `(same-file?)` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | `(same-file?)` | `b` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | `Lcom/soundcloud/android/playback/CountryBasedPlayerCacheSizeProvider;` | `a` | `J` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | `Lcom/soundcloud/android/exoplayer/ExoStreamingCache;` | `a` | `J` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `e` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `Lcom/soundcloud/android/playback/players/MediaNotificationManager\$mediaControllerCallback\$1;` | `r` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `u` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | `Lcom/soundcloud/android/sections/ui/models/SectionsViewStateKt;` | `e` | `Ljava/util/ArrayList;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | `(same-file?)` | `b` | `Lio/reactivex/rxjava3/core/Single;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/StreamRepostsPatch.kt | `Lcom/soundcloud/android/stream/SoundStreamSyncer;` | `a` | `Lio/reactivex/rxjava3/core/Completable;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | `Lcom/soundcloud/android/ui/components/compose/labels/MetaLabelKt;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | `Lcom/soundcloud/android/ui/components/labels/MetaLabel;` | `n` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | `Lcom/soundcloud/android/trackpage/renderers/GeoBlockedBannerRendererKt;` | `a` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/payments/paywall/SimplePaywallActivity;` | `x` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/listeners/navigation/DestinationIntents;` | `c` | `Landroid/content/Intent;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/features/library/main/presentation/LibraryToolbarUiState;` | `c` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | `Lcom/soundcloud/android/sdui/components/renderers/UpsellPlaceholderRenderer;` | `d` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | `Lcom/soundcloud/android/sdui/components/renderers/BannerAdPlaceholderRenderer;` | `d` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | `Lcom/soundcloud/android/widget/likedtracks/ui/components/TrackImageKt;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | `Lcom/soundcloud/android/widget/likedtracks/ui/components/UserAvatarKt;` | `a` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | `Lcom/soundcloud/android/widget/likedtracks/domain/LikedTracksWidgetRepo;` | `a` | `Ljava/lang/String;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/SquarePlayerWidgetPatch.kt | `Lcom/soundcloud/android/playback/widget/PlayerWidgetPresenter;` | `b` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | `Lcom/soundcloud/android/playback/widget/PlayerWidgetRemoteViews;` | `a` | `V` |
+| File | Area | definingClass | name | returnType |
+|---|---|---|---|---|
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `Lcom/soundcloud/android/ads/promoted/queuestart/ShouldInsertQueueStartAd;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | download | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistEngagementsPlayableRenderer;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | download | `Lcom/soundcloud/android/ui/components/compose/buttons/DownloadActionButtonKt;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportEntryPatch.kt | local | `Lcom/soundcloud/android/settings/playlistimport/PlaylistImportSettingsScreenKt;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistCellCountPatch.kt | local | `Lcom/soundcloud/android/ui/utils/MetaLabelUtilsKt;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | `Lcom/soundcloud/android/sync/posts/LocalPlaylistPostsLoader;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `c` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | `Lcom/soundcloud/android/playlist/addMusic/TrackSuggestionsDataSource;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | `Lcom/soundcloud/android/sync/playlists/SinglePlaylistSyncer;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | local | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistTrackItemRenderer\$PlaylistTrackItemViewHolder;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | `Lcom/soundcloud/android/playback/DefaultPlaySessionStateProvider;` | `g` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | `Lcom/soundcloud/android/playback/ui/TrackPagePresenter;` | `i` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | `(same-file?)` | `c` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | `(same-file?)` | `i` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | `(same-file?)` | `p` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | player | `(same-file?)` | `a` | `[B` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | player | `(same-file?)` | `b` | `[B` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMuteIconPatch.kt | player | `Lcom/soundcloud/android/features/feed/ui/components/FeedOverlayKt;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/LyricsPatch.kt | player | `Lcom/soundcloud/android/playback/players/MediaService;` | `o` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationArtworkPatch.kt | player | `Lcom/soundcloud/android/image/url/uri/UriToUrlMapperKt;` | `c` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationPausePatch.kt | player | `Lcom/soundcloud/android/playback/players/playback/PlaybackManager\$MediaSessionCallback;` | `e` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/OriginIslandPatch.kt | player | `Lcom/soundcloud/android/playback/PlaybackNotificationProvider;` | `a` | `Landroid/app/Notification;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | `(same-file?)` | `E` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | `(same-file?)` | `C` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | `(same-file?)` | `F` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | `(same-file?)` | `k` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | `(same-file?)` | `i` | `I` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayNextPatch.kt | player | `(same-file?)` | `p` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | player | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `p` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | player | `Lcom/soundcloud/android/playback/players/MediaService;` | `i` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | player | `(same-file?)` | `l` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | player | `Lcom/soundcloud/android/ui/components/compose/buttons/PlayPauseProgressButtonKt;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | player | `Lcom/soundcloud/android/features/feed/ui/components/FeedPlayProgressButtonKt;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | player | `Lcom/soundcloud/android/playback/ui/SlidingPlayerController\$1;` | `c` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | player | `(same-file?)` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | player | `(same-file?)` | `b` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | player | `Lcom/soundcloud/android/playback/CountryBasedPlayerCacheSizeProvider;` | `a` | `J` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | player | `Lcom/soundcloud/android/exoplayer/ExoStreamingCache;` | `a` | `J` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `e` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | `Lcom/soundcloud/android/playback/players/MediaNotificationManager\$mediaControllerCallback\$1;` | `r` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `u` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/SquarePlayerWidgetPatch.kt | widget | `Lcom/soundcloud/android/playback/widget/PlayerWidgetPresenter;` | `b` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | widget | `Lcom/soundcloud/android/playback/widget/PlayerWidgetRemoteViews;` | `a` | `V` |
+
+## FRAGILE — check next
+
+| File | Area | definingClass | name | returnType |
+|---|---|---|---|---|
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlanTransitionsPatch.kt | ads | `Lcom/soundcloud/android/configuration/DefaultConfigurationUpdatesLifecycleObserver;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `Lcom/soundcloud/android/configuration/features/DefaultFeatureOperations;` | `e` | `Ljava/util/List;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `Lcom/soundcloud/android/ads/promoted/PromotedAdsOperations;` | `a` | `Ljava/lang/Object;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `Lcom/soundcloud/android/ads/display/ui/interstitial/DefaultInterstitialAdController;` | `a` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `(same-file?)` | `b` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `(same-file?)` | `c` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `(same-file?)` | `d` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | `(same-file?)` | `e` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | analytics | `(same-file?)` | `b` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | analytics | `(same-file?)` | `e` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | analytics | `(same-file?)` | `g` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | debug | `(same-file?)` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | debug | `(same-file?)` | `c` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | misc | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `e` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | misc | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `d` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | misc | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `f` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/SettingsPatch.kt | misc | `Lcom/soundcloud/android/listeners/navigation/DefaultSettingsFragmentNavigator;` | `E` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/CardSurfacesPatch.kt | misc | `Lcom/soundcloud/android/ui/components/compose/listviews/SwipeCellKt;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ReadMoreLinkPatch.kt | misc | `Lcom/soundcloud/android/ui/components/compose/text/DescriptionWithLinkKt;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | misc | `Lcom/soundcloud/android/sdui/components/composables/shortcuts/ShortcutActionHeaderKt;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WallpaperSurfacesPatch.kt | misc | `Lcom/soundcloud/android/ui/components/compose/listviews/track/CellSmallTrackKt;` | `b` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | navbar | `Lcom/soundcloud/android/listeners/navigation/NavigationTargetsProvider;` | `a` | `Ljava/util/List;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | navbar | `Lcom/soundcloud/android/ui/main/MainNavigationPresenter;` | `a` | `Ljava/lang/Object;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | network | `Lcom/soundcloud/android/utilities/android/network/NetworkConnectionHelper;` | `d` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | offline | `(same-file?)` | `j` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | recommendations | `Lcom/soundcloud/android/sections/ui/models/SectionsViewStateKt;` | `e` | `Ljava/util/ArrayList;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | recommendations | `(same-file?)` | `b` | `Lio/reactivex/rxjava3/core/Single;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/StreamRepostsPatch.kt | recommendations | `Lcom/soundcloud/android/stream/SoundStreamSyncer;` | `a` | `Lio/reactivex/rxjava3/core/Completable;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | region | `Lcom/soundcloud/android/ui/components/compose/labels/MetaLabelKt;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | region | `Lcom/soundcloud/android/ui/components/labels/MetaLabel;` | `n` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | region | `Lcom/soundcloud/android/trackpage/renderers/GeoBlockedBannerRendererKt;` | `a` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell | `Lcom/soundcloud/android/payments/paywall/SimplePaywallActivity;` | `x` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell | `Lcom/soundcloud/android/listeners/navigation/DestinationIntents;` | `c` | `Landroid/content/Intent;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell | `Lcom/soundcloud/android/features/library/main/presentation/LibraryToolbarUiState;` | `c` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | upsell | `Lcom/soundcloud/android/sdui/components/renderers/UpsellPlaceholderRenderer;` | `d` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | upsell | `Lcom/soundcloud/android/sdui/components/renderers/BannerAdPlaceholderRenderer;` | `d` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | widget | `Lcom/soundcloud/android/widget/likedtracks/ui/components/TrackImageKt;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | widget | `Lcom/soundcloud/android/widget/likedtracks/ui/components/UserAvatarKt;` | `a` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | widget | `Lcom/soundcloud/android/widget/likedtracks/domain/LikedTracksWidgetRepo;` | `a` | `Ljava/lang/String;` |
 
 ## All name literals
 
-| File | definingClass | name | returnType |
-|---|---|---|---|
-| patches/src/main/kotlin/app/risound/patches/shared/misc/extension/Fingerprints.kt | `(same-file?)` | `getPatchesReleaseVersion` | `Ljava/lang/String;` |
-| patches/src/main/kotlin/app/risound/patches/shared/misc/extension/SharedExtensionPatch.kt | `(same-file?)` | `onCreate` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlanTransitionsPatch.kt | `Lcom/soundcloud/android/configuration/DefaultConfigurationUpdatesLifecycleObserver;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/ads/promoted/PromotedPlayerAdsController;` | `getShouldRequestAds` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/configuration/features/DefaultFeatureOperations;` | `e` **FRAGILE** | `Ljava/util/List;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/ads/promoted/PromotedAdsOperations;` | `a` **FRAGILE** | `Ljava/lang/Object;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/ads/promoted/queuestart/ShouldInsertQueueStartAd;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `Lcom/soundcloud/android/ads/display/ui/interstitial/DefaultInterstitialAdController;` | `a` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `b` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `c` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `d` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | `(same-file?)` | `e` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | `(same-file?)` | `b` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | `(same-file?)` | `e` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | `(same-file?)` | `g` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | `(same-file?)` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | `(same-file?)` | `c` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadButtonsPatch.kt | `Lcom/soundcloud/android/navigation/Navigator;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadTrackPatch.kt | `Lcom/soundcloud/android/features/library/downloads/DownloadsDataSource${'$'}loadTracksAndPlaylists${'$'}2;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadTrackPatch.kt | `Lcom/soundcloud/android/features/library/downloadsv2/DownloadsV2DataSource${'$'}loadContent${'$'}offlineCollectablesFlow${'$'}1;` | `invokeSuspend` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadTrackPatch.kt | `Lcom/soundcloud/android/offline/DefaultOfflinePropertiesProvider;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadsSearchPatch.kt | `$VIEW_MODEL;` | `invokeSuspend` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/Fingerprints.kt | `Lcom/soundcloud/android/api/oauth/OAuth;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/Fingerprints.kt | `Lcom/soundcloud/android/features/bottomsheet/track/TrackBottomSheetFragment\$onCreateDialog$1$2;` | `accept` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/Fingerprints.kt | `Lcom/soundcloud/android/uievo/statemappers/MetaLabelsKt;` | `accept` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistEngagementsPlayableRenderer;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | `Lcom/soundcloud/android/ui/components/compose/buttons/DownloadActionButtonKt;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/library/HideImportBannerPatch.kt | `Lcom/soundcloud/android/playlistimport/migrator/data/storage/PlaylistImportBannerHelper;` | `generateImportBannerState` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportEntryPatch.kt | `Lcom/soundcloud/android/settings/playlistimport/PlaylistImportSettingsScreenKt;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportEntryPatch.kt | `(same-file?)` | `invoke` | `Ljava/lang/Object;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/features/library/mytracks/TrackLikesPresenter;` | `pagedLiveLoadTrackLikes` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/collections/data/likes/LikedStatuses;` | `loadLikedTrackPlayItems` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/collections/data/likes/LikeToggler;` | `isLiked` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/collections/data/likes/LikeToggler;` | `toggleTrackLike` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/foundation/events/EngagementsTracking;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/collections/data/likes/LikesStateProvider;` | `likeTrackUrn` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/likedby/api/RelatedLikersService;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `Lcom/soundcloud/android/data/track/LocalFileAwareTrackRepository;` | `getUsersLikedTracks` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | `(same-file?)` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/LocalCoversPatch.kt | `Lcom/soundcloud/android/data/track/LocalFileAwareTrackRepository${'$'}track${'$'}2;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/LocalCoversPatch.kt | `Lcom/soundcloud/android/foundation/domain/playlists/Playlist;` | `getArtworkImageUrl` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistCellCountPatch.kt | `Lcom/soundcloud/android/ui/utils/MetaLabelUtilsKt;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistHeaderPatch.kt | `(same-file?)` | `bindItem` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistHeaderPatch.kt | `(same-file?)` | `invoke` | `Ljava/lang/Object;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistOrderPatch.kt | `Lcom/soundcloud/android/collections/data/MyPlaylistOperations;` | `filterAndSort` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistOrderPatch.kt | `Lcom/soundcloud/android/features/library/playlists/PlaylistCollectionFragment;` | `onViewCreated` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | `Lcom/soundcloud/android/playlists/DataSourceProvider\$liveTracksForPlaylist\$3\$1;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `trackUrnsForPlayback` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `editPlaylistTracks` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | `Lcom/soundcloud/android/data/track/LocalFileAwareTrackRepository;` | `tracks` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | `Lcom/soundcloud/android/libs/engagements/DefaultTrackEngagements;` | `removeFromPlaylist` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | `Lcom/soundcloud/android/playback/session/PlaybackInitiator;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | `Lcom/soundcloud/android/periodic/DatabaseCleanupWorker;` | `doWork` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/playlists/DataSourceProvider\$syncIfNotOwnedOrNotFound\$1;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/collections/data/MyPlaylistOperations;` | `myPlaylists` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/collections/data/posts/PostsStorage;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/sync/posts/LocalPlaylistPostsLoader;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `c` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/playlist/addMusic/TrackSuggestionsDataSource;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | `Lcom/soundcloud/android/sync/playlists/SinglePlaylistSyncer;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistTrackItemRenderer\$PlaylistTrackItemViewHolder;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | `Lcom/soundcloud/android/playlist/view/renderers/e;` | `invoke` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | `Lcom/soundcloud/android/playlist/view/renderers/c;` | `invoke` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/AppFingerprints.kt | `Lcom/soundcloud/android/app/RealSoundCloudApplication;` | `onCreate` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/account/AccountSwitchPatch.kt | `Lcom/soundcloud/android/onboarding/auth/AuthenticatorService\$SoundCloudAuthenticator;` | `getAccountRemovalAllowed` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/extension/SharedExtensionPatch.kt | `(same-file?)` | `attachBaseContext` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/extension/SharedExtensionPatch.kt | `(same-file?)` | `onTrimMemory` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/playservices/PlayServicesDialogPatch.kt | `(same-file?)` | `invoke` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `e` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `d` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `f` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/Fingerprints.kt | `Lcom/soundcloud/android/settings/main/SettingsScreenKt;` | `invokeSuspend` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/SettingsPatch.kt | `Lcom/soundcloud/android/listeners/navigation/DefaultSettingsFragmentNavigator;` | `E` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/CardSurfacesPatch.kt | `Lcom/soundcloud/android/ui/components/compose/listviews/SwipeCellKt;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ReadMoreLinkPatch.kt | `Lcom/soundcloud/android/ui/components/compose/text/DescriptionWithLinkKt;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | `Lcom/soundcloud/android/sdui/components/composables/shortcuts/ShortcutActionHeaderKt;` | `<clinit>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | `Lcom/soundcloud/android/sections/ui/components/ShortcutsKt;` | `<clinit>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | `Lcom/soundcloud/android/sdui/components/composables/shortcuts/ShortcutActionHeaderKt;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WallpaperSurfacesPatch.kt | `Lcom/soundcloud/android/ui/components/compose/listviews/track/CellSmallTrackKt;` | `b` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WallpaperSurfacesPatch.kt | `Lcom/soundcloud/android/uniflow/android/EmptyAdapter;` | `performViewCreated` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WaveformColourPatch.kt | `Lcom/soundcloud/android/player/progress/waveform/WaveformView;` | `onSizeChanged` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | `Lcom/soundcloud/android/listeners/navigation/NavigationTargetsProvider;` | `a` **FRAGILE** | `Ljava/util/List;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | `Lcom/soundcloud/android/ui/main/MainNavigationPresenter;` | `a` **FRAGILE** | `Ljava/lang/Object;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | `Lcom/soundcloud/android/ui/main/MainNavigationView;` | `setupMenuItems` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | `Lokhttp3/OkHttpClient;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | `Lcom/soundcloud/android/utilities/android/network/NetworkConnectionHelper;` | `d` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | `Lco/datadome/sdk/l;` | `run` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer\$exoPlayerEventListener\$1;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | `Lcom/soundcloud/android/playback/PlaybackMediaProvider;` | `onPlayerStateChanged` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | `(same-file?)` | `j` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/FollowingsOfflinePatch.kt | `Lcom/soundcloud/android/profile/data/UserProfileOperations;` | `hotPagedFollowings` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/FollowingsOfflinePatch.kt | `Lcom/soundcloud/android/collections/data/followings/FollowingStateProvider;` | `followingStatuses` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/NativeOfflinePatch.kt | `Lcom/soundcloud/android/offline/DefaultOfflineContentOperations;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/PlaylistsOfflinePatch.kt | `Lcom/soundcloud/android/collections/data/MyPlaylistOperations;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/PlaylistsOfflinePatch.kt | `(same-file?)` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/TracksOfflinePatch.kt | `Lcom/soundcloud/android/tracks/DefaultTrackItemRepository;` | `hotTracks` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/UsersOfflinePatch.kt | `Lcom/soundcloud/android/user/data/DefaultUserItemRepository;` | `hotUsers` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `Lcom/soundcloud/android/playback/DefaultPlaySessionStateProvider;` | `g` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `Lcom/soundcloud/android/playback/ui/TrackPagePresenter;` | `i` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `(same-file?)` | `c` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `(same-file?)` | `i` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | `(same-file?)` | `p` **FRAGILE** | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | `(same-file?)` | `a` **FRAGILE** | `[B` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | `(same-file?)` | `b` **FRAGILE** | `[B` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/EqualizerPatch.kt | `Landroidx/media3/exoplayer/audio/DefaultAudioSink\$DefaultAudioProcessorChain;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMarqueePatch.kt | `Landroidx/compose/foundation/BasicMarqueeKt;` | `basicMarquee-1Mj1MLw` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMuteIconPatch.kt | `Lcom/soundcloud/android/features/feed/ui/components/FeedDiscoverKt${'$'}FeedDiscover${'$'}lambda${'$'}2${'$'}${'$'}inlined${'$'}ConstraintLayout${'$'}5;` | `invoke` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMuteIconPatch.kt | `Lcom/soundcloud/android/features/feed/ui/components/FeedOverlayKt;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/LyricsPatch.kt | `Lcom/soundcloud/android/playback/players/MediaService;` | `o` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/LyricsSearchPatch.kt | `Lcom/soundcloud/android/collections/data/likes/RoomLikesReadStorage;` | `getLikedTracks` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationArtworkPatch.kt | `Lcom/soundcloud/android/image/url/uri/UriToUrlMapperKt;` | `c` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationArtworkPatch.kt | `Lcom/soundcloud/android/playback/mediasession/MetadataOperations\$trackMediaMetadata\$4;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationPausePatch.kt | `Lcom/soundcloud/android/playback/players/playback/PlaybackManager\$MediaSessionCallback;` | `e` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/OriginIslandPatch.kt | `Lcom/soundcloud/android/playback/PlaybackNotificationProvider;` | `a` **FRAGILE** | `Landroid/app/Notification;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `E` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `C` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `F` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `k` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | `(same-file?)` | `i` **FRAGILE** | `I` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayNextPatch.kt | `(same-file?)` | `p` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerCommentsPatch.kt | `(same-file?)` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `p` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | `Lcom/soundcloud/android/playback/players/MediaService;` | `i` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | `(same-file?)` | `l` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | `Lcom/soundcloud/android/ui/components/compose/buttons/PlayPauseProgressButtonKt;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | `Lcom/soundcloud/android/features/feed/ui/components/FeedPlayProgressButtonKt;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/QueueSwipePatch.kt | `Lcom/soundcloud/android/nextup/TrackPlayQueueItemRenderer\$TrackPlayQueueItemViewHolder;` | `bindItem` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | `Lcom/soundcloud/android/playback/ui/SlidingPlayerController\$1;` | `c` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | `(same-file?)` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | `(same-file?)` | `b` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | `(same-file?)` | `setWrappedImageView` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | `Lcom/soundcloud/android/playback/CountryBasedPlayerCacheSizeProvider;` | `a` **FRAGILE** | `J` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | `Lcom/soundcloud/android/exoplayer/ExoStreamingCache;` | `a` **FRAGILE** | `J` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `Lcom/soundcloud/android/playback/players/playback/local/LocalPlayback;` | `getVolume` | `F` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `e` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `Lcom/soundcloud/android/playback/players/MediaNotificationManager\$mediaControllerCallback\$1;` | `r` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `u` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | `(same-file?)` | `setVolume` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/playlist/PlaylistFingerprints.kt | `Lcom/soundcloud/android/playlists/DataSourceProvider\$playlistWithExtras\$1\$2;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/power/PowerSavingPatch.kt | `Lcom/soundcloud/android/messages/inbox/titlebar/TitleBarInboxController\$attach\$1;` | `onStateChanged` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | `Lcom/soundcloud/android/sections/ui/models/SectionsViewStateKt;` | `e` **FRAGILE** | `Ljava/util/ArrayList;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | `Lcom/soundcloud/android/features/playqueue/PlayQueueFactory\$reapplyAnyItemsExplicitlyAdded\$1;` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | `(same-file?)` | `b` **FRAGILE** | `Lio/reactivex/rxjava3/core/Single;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | `(same-file?)` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | `(same-file?)` | `apply` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/StreamRepostsPatch.kt | `Lcom/soundcloud/android/stream/SoundStreamSyncer;` | `a` **FRAGILE** | `Lio/reactivex/rxjava3/core/Completable;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | `Lcom/soundcloud/android/ui/components/compose/labels/MetaLabelKt;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | `Lcom/soundcloud/android/ui/components/labels/MetaLabel;` | `n` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | `Lcom/soundcloud/android/trackpage/renderers/GeoBlockedBannerRendererKt;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/NavigationTabsPatch.kt | `Lcom/soundcloud/android/ui/main/MainNavigationView;` | `setupNavigationModel` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/NavigationTabsPatch.kt | `Lcom/soundcloud/android/ui/main/MainNavigationView;` | `createOnNavigationItemSelectedListener\$lambda\$0` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/payments/paywall/SimplePaywallActivity;` | `x` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/payments/paywall/SimplePaywallFragment;` | `onCreateView` | `Landroid/view/View;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/payments/paywall/SimplePaywallFragment;` | `onViewCreated` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/listeners/navigation/DestinationIntents;` | `c` **FRAGILE** | `Landroid/content/Intent;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/listeners/navigation/DestinationIntents;` | `emit` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/navigation/IntentFactoryImpl;` | `<init>` | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | `Lcom/soundcloud/android/features/library/main/presentation/LibraryToolbarUiState;` | `c` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | `Lcom/soundcloud/android/sdui/components/renderers/UpsellPlaceholderRenderer;` | `d` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | `Lcom/soundcloud/android/sdui/components/renderers/BannerAdPlaceholderRenderer;` | `d` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | `Lcom/soundcloud/android/upsell/InlineUpsellOperations;` | `canDisplayBanner` | `Z` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | `Lcom/soundcloud/android/widget/likedtracks/ui/components/TrackImageKt;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | `Lcom/soundcloud/android/widget/likedtracks/ui/components/UserAvatarKt;` | `a` **FRAGILE** | `` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | `Lcom/soundcloud/android/widget/likedtracks/domain/LikedTracksWidgetRepo;` | `a` **FRAGILE** | `Ljava/lang/String;` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/SquarePlayerWidgetPatch.kt | `Lcom/soundcloud/android/playback/widget/PlayerWidgetPresenter;` | `b` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | `Lcom/soundcloud/android/playback/widget/PlayerWidgetRemoteViews;` | `a` **FRAGILE** | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | `Lcom/soundcloud/android/playback/widget/HomescreenWidgetBroadcastReceiver;` | `onReceive` | `V` |
-| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | `Lcom/soundcloud/android/playback/widget/service/PlayerAppWidgetProvider;` | `onReceive` | `V` |
+| File | Area | Hot | definingClass | name | returnType |
+|---|---|---|---|---|---|
+| patches/src/main/kotlin/app/risound/patches/shared/misc/extension/Fingerprints.kt | ? |  | `(same-file?)` | `getPatchesReleaseVersion` | `Ljava/lang/String;` |
+| patches/src/main/kotlin/app/risound/patches/shared/misc/extension/SharedExtensionPatch.kt | ? |  | `(same-file?)` | `onCreate` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlanTransitionsPatch.kt | ads |  | `Lcom/soundcloud/android/configuration/DefaultConfigurationUpdatesLifecycleObserver;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `Lcom/soundcloud/android/ads/promoted/PromotedPlayerAdsController;` | `getShouldRequestAds` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `Lcom/soundcloud/android/configuration/features/DefaultFeatureOperations;` | `e` **FRAGILE** | `Ljava/util/List;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `Lcom/soundcloud/android/ads/promoted/PromotedAdsOperations;` | `a` **FRAGILE** | `Ljava/lang/Object;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads | HOT | `Lcom/soundcloud/android/ads/promoted/queuestart/ShouldInsertQueueStartAd;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `Lcom/soundcloud/android/ads/display/ui/interstitial/DefaultInterstitialAdController;` | `a` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `(same-file?)` | `b` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `(same-file?)` | `c` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `(same-file?)` | `d` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/ads/PlaybackAdsPatch.kt | ads |  | `(same-file?)` | `e` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | analytics |  | `(same-file?)` | `b` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | analytics |  | `(same-file?)` | `e` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/analytics/Fingerprints.kt | analytics |  | `(same-file?)` | `g` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | debug |  | `(same-file?)` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/debug/PlayerBarLogPatch.kt | debug |  | `(same-file?)` | `c` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadButtonsPatch.kt | download | HOT | `Lcom/soundcloud/android/navigation/Navigator;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadTrackPatch.kt | download | HOT | `Lcom/soundcloud/android/features/library/downloads/DownloadsDataSource${'$'}loadTracksAndPlaylists${'$'}2;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadTrackPatch.kt | download | HOT | `Lcom/soundcloud/android/features/library/downloadsv2/DownloadsV2DataSource${'$'}loadContent${'$'}offlineCollectablesFlow${'$'}1;` | `invokeSuspend` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadTrackPatch.kt | download | HOT | `Lcom/soundcloud/android/offline/DefaultOfflinePropertiesProvider;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/DownloadsSearchPatch.kt | download | HOT | `$VIEW_MODEL;` | `invokeSuspend` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/Fingerprints.kt | download | HOT | `Lcom/soundcloud/android/api/oauth/OAuth;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/Fingerprints.kt | download | HOT | `Lcom/soundcloud/android/features/bottomsheet/track/TrackBottomSheetFragment\$onCreateDialog$1$2;` | `accept` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/Fingerprints.kt | download | HOT | `Lcom/soundcloud/android/uievo/statemappers/MetaLabelsKt;` | `accept` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | download | HOT | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistEngagementsPlayableRenderer;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/download/HeaderDownloadButtonPatch.kt | download | HOT | `Lcom/soundcloud/android/ui/components/compose/buttons/DownloadActionButtonKt;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/library/HideImportBannerPatch.kt | library |  | `Lcom/soundcloud/android/playlistimport/migrator/data/storage/PlaylistImportBannerHelper;` | `generateImportBannerState` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportEntryPatch.kt | local | HOT | `Lcom/soundcloud/android/settings/playlistimport/PlaylistImportSettingsScreenKt;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportEntryPatch.kt | local | HOT | `(same-file?)` | `invoke` | `Ljava/lang/Object;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/features/library/mytracks/TrackLikesPresenter;` | `pagedLiveLoadTrackLikes` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/collections/data/likes/LikedStatuses;` | `loadLikedTrackPlayItems` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/collections/data/likes/LikeToggler;` | `isLiked` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/collections/data/likes/LikeToggler;` | `toggleTrackLike` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/foundation/events/EngagementsTracking;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/collections/data/likes/LikesStateProvider;` | `likeTrackUrn` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/likedby/api/RelatedLikersService;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `Lcom/soundcloud/android/data/track/LocalFileAwareTrackRepository;` | `getUsersLikedTracks` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/ImportedLikesPatch.kt | local | HOT | `(same-file?)` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/LocalCoversPatch.kt | local | HOT | `Lcom/soundcloud/android/data/track/LocalFileAwareTrackRepository${'$'}track${'$'}2;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/LocalCoversPatch.kt | local | HOT | `Lcom/soundcloud/android/foundation/domain/playlists/Playlist;` | `getArtworkImageUrl` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistCellCountPatch.kt | local | HOT | `Lcom/soundcloud/android/ui/utils/MetaLabelUtilsKt;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistHeaderPatch.kt | local | HOT | `(same-file?)` | `bindItem` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistHeaderPatch.kt | local | HOT | `(same-file?)` | `invoke` | `Ljava/lang/Object;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistOrderPatch.kt | local | HOT | `Lcom/soundcloud/android/collections/data/MyPlaylistOperations;` | `filterAndSort` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistOrderPatch.kt | local | HOT | `Lcom/soundcloud/android/features/library/playlists/PlaylistCollectionFragment;` | `onViewCreated` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | local | HOT | `Lcom/soundcloud/android/playlists/DataSourceProvider\$liveTracksForPlaylist\$3\$1;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | local | HOT | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `trackUrnsForPlayback` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | local | HOT | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `editPlaylistTracks` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | local | HOT | `Lcom/soundcloud/android/data/track/LocalFileAwareTrackRepository;` | `tracks` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | local | HOT | `Lcom/soundcloud/android/libs/engagements/DefaultTrackEngagements;` | `removeFromPlaylist` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | local | HOT | `Lcom/soundcloud/android/playback/session/PlaybackInitiator;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/PlaylistTracksPatch.kt | local | HOT | `Lcom/soundcloud/android/periodic/DatabaseCleanupWorker;` | `doWork` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/playlists/DataSourceProvider\$syncIfNotOwnedOrNotFound\$1;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/collections/data/MyPlaylistOperations;` | `myPlaylists` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/collections/data/posts/PostsStorage;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/sync/posts/LocalPlaylistPostsLoader;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/playlists/DefaultPlaylistOperations;` | `c` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/playlist/addMusic/TrackSuggestionsDataSource;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/SavedPlaylistsPatch.kt | local | HOT | `Lcom/soundcloud/android/sync/playlists/SinglePlaylistSyncer;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | local | HOT | `Lcom/soundcloud/android/playlist/view/renderers/PlaylistTrackItemRenderer\$PlaylistTrackItemViewHolder;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | local | HOT | `Lcom/soundcloud/android/playlist/view/renderers/e;` | `invoke` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/local/TrackCellMarksPatch.kt | local | HOT | `Lcom/soundcloud/android/playlist/view/renderers/c;` | `invoke` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/AppFingerprints.kt | misc |  | `Lcom/soundcloud/android/app/RealSoundCloudApplication;` | `onCreate` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/account/AccountSwitchPatch.kt | misc |  | `Lcom/soundcloud/android/onboarding/auth/AuthenticatorService\$SoundCloudAuthenticator;` | `getAccountRemovalAllowed` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/extension/SharedExtensionPatch.kt | misc |  | `(same-file?)` | `attachBaseContext` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/extension/SharedExtensionPatch.kt | misc |  | `(same-file?)` | `onTrimMemory` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/playservices/PlayServicesDialogPatch.kt | misc |  | `(same-file?)` | `invoke` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | misc |  | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `e` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | misc |  | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `d` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/screenshot/ScreenshotSharePatch.kt | misc |  | `Lcom/soundcloud/android/architecture/screenshots/ScreenshotsController;` | `f` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/Fingerprints.kt | misc |  | `Lcom/soundcloud/android/settings/main/SettingsScreenKt;` | `invokeSuspend` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/SettingsPatch.kt | misc |  | `Lcom/soundcloud/android/listeners/navigation/DefaultSettingsFragmentNavigator;` | `E` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/CardSurfacesPatch.kt | misc |  | `Lcom/soundcloud/android/ui/components/compose/listviews/SwipeCellKt;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ReadMoreLinkPatch.kt | misc |  | `Lcom/soundcloud/android/ui/components/compose/text/DescriptionWithLinkKt;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | misc |  | `Lcom/soundcloud/android/sdui/components/composables/shortcuts/ShortcutActionHeaderKt;` | `<clinit>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | misc |  | `Lcom/soundcloud/android/sections/ui/components/ShortcutsKt;` | `<clinit>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/ThemePatch.kt | misc |  | `Lcom/soundcloud/android/sdui/components/composables/shortcuts/ShortcutActionHeaderKt;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WallpaperSurfacesPatch.kt | misc |  | `Lcom/soundcloud/android/ui/components/compose/listviews/track/CellSmallTrackKt;` | `b` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WallpaperSurfacesPatch.kt | misc |  | `Lcom/soundcloud/android/uniflow/android/EmptyAdapter;` | `performViewCreated` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/misc/theme/WaveformColourPatch.kt | misc |  | `Lcom/soundcloud/android/player/progress/waveform/WaveformView;` | `onSizeChanged` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | navbar |  | `Lcom/soundcloud/android/listeners/navigation/NavigationTargetsProvider;` | `a` **FRAGILE** | `Ljava/util/List;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | navbar |  | `Lcom/soundcloud/android/ui/main/MainNavigationPresenter;` | `a` **FRAGILE** | `Ljava/lang/Object;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/navbar/BottomTabsPatch.kt | navbar |  | `Lcom/soundcloud/android/ui/main/MainNavigationView;` | `setupMenuItems` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | network |  | `Lokhttp3/OkHttpClient;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | network |  | `Lcom/soundcloud/android/utilities/android/network/NetworkConnectionHelper;` | `d` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/network/NetworkPatch.kt | network |  | `Lco/datadome/sdk/l;` | `run` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | offline |  | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer\$exoPlayerEventListener\$1;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | offline | HOT | `Lcom/soundcloud/android/playback/PlaybackMediaProvider;` | `onPlayerStateChanged` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/DownloadedPlaybackPatch.kt | offline |  | `(same-file?)` | `j` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/FollowingsOfflinePatch.kt | offline |  | `Lcom/soundcloud/android/profile/data/UserProfileOperations;` | `hotPagedFollowings` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/FollowingsOfflinePatch.kt | offline |  | `Lcom/soundcloud/android/collections/data/followings/FollowingStateProvider;` | `followingStatuses` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/NativeOfflinePatch.kt | offline |  | `Lcom/soundcloud/android/offline/DefaultOfflineContentOperations;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/PlaylistsOfflinePatch.kt | offline |  | `Lcom/soundcloud/android/collections/data/MyPlaylistOperations;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/PlaylistsOfflinePatch.kt | offline |  | `(same-file?)` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/TracksOfflinePatch.kt | offline |  | `Lcom/soundcloud/android/tracks/DefaultTrackItemRepository;` | `hotTracks` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/offline/UsersOfflinePatch.kt | offline |  | `Lcom/soundcloud/android/user/data/DefaultUserItemRepository;` | `hotUsers` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | HOT | `Lcom/soundcloud/android/playback/DefaultPlaySessionStateProvider;` | `g` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | HOT | `Lcom/soundcloud/android/playback/ui/TrackPagePresenter;` | `i` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | HOT | `(same-file?)` | `c` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | HOT | `(same-file?)` | `i` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/CurrentPlayStatePatch.kt | player | HOT | `(same-file?)` | `p` **FRAGILE** | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | player | HOT | `(same-file?)` | `a` **FRAGILE** | `[B` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/DrmLicenseGuardPatch.kt | player | HOT | `(same-file?)` | `b` **FRAGILE** | `[B` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/EqualizerPatch.kt | player | HOT | `Landroidx/media3/exoplayer/audio/DefaultAudioSink\$DefaultAudioProcessorChain;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMarqueePatch.kt | player | HOT | `Landroidx/compose/foundation/BasicMarqueeKt;` | `basicMarquee-1Mj1MLw` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMuteIconPatch.kt | player | HOT | `Lcom/soundcloud/android/features/feed/ui/components/FeedDiscoverKt${'$'}FeedDiscover${'$'}lambda${'$'}2${'$'}${'$'}inlined${'$'}ConstraintLayout${'$'}5;` | `invoke` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/FeedMuteIconPatch.kt | player | HOT | `Lcom/soundcloud/android/features/feed/ui/components/FeedOverlayKt;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/LyricsPatch.kt | player | HOT | `Lcom/soundcloud/android/playback/players/MediaService;` | `o` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/LyricsSearchPatch.kt | player | HOT | `Lcom/soundcloud/android/collections/data/likes/RoomLikesReadStorage;` | `getLikedTracks` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationArtworkPatch.kt | player | HOT | `Lcom/soundcloud/android/image/url/uri/UriToUrlMapperKt;` | `c` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationArtworkPatch.kt | player | HOT | `Lcom/soundcloud/android/playback/mediasession/MetadataOperations\$trackMediaMetadata\$4;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/NotificationPausePatch.kt | player | HOT | `Lcom/soundcloud/android/playback/players/playback/PlaybackManager\$MediaSessionCallback;` | `e` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/OriginIslandPatch.kt | player | HOT | `Lcom/soundcloud/android/playback/PlaybackNotificationProvider;` | `a` **FRAGILE** | `Landroid/app/Notification;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | HOT | `(same-file?)` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | HOT | `(same-file?)` | `E` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | HOT | `(same-file?)` | `C` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | HOT | `(same-file?)` | `F` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | HOT | `(same-file?)` | `k` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayModePatch.kt | player | HOT | `(same-file?)` | `i` **FRAGILE** | `I` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayNextPatch.kt | player | HOT | `(same-file?)` | `p` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerCommentsPatch.kt | player | HOT | `(same-file?)` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | player | HOT | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `p` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | player | HOT | `Lcom/soundcloud/android/playback/players/MediaService;` | `i` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/PlayerFingerprints.kt | player | HOT | `(same-file?)` | `l` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | player | HOT | `Lcom/soundcloud/android/ui/components/compose/buttons/PlayPauseProgressButtonKt;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/ProgressRingPatch.kt | player | HOT | `Lcom/soundcloud/android/features/feed/ui/components/FeedPlayProgressButtonKt;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/QueueSwipePatch.kt | player | HOT | `Lcom/soundcloud/android/nextup/TrackPlayQueueItemRenderer\$TrackPlayQueueItemViewHolder;` | `bindItem` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | player | HOT | `Lcom/soundcloud/android/playback/ui/SlidingPlayerController\$1;` | `c` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | player | HOT | `(same-file?)` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | player | HOT | `(same-file?)` | `b` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/SmoothSheetPatch.kt | player | HOT | `(same-file?)` | `setWrappedImageView` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | player | HOT | `Lcom/soundcloud/android/playback/CountryBasedPlayerCacheSizeProvider;` | `a` **FRAGILE** | `J` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/StreamCachePatch.kt | player | HOT | `Lcom/soundcloud/android/exoplayer/ExoStreamingCache;` | `a` **FRAGILE** | `J` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | HOT | `Lcom/soundcloud/android/playback/players/playback/local/LocalPlayback;` | `getVolume` | `F` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | HOT | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `e` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | HOT | `Lcom/soundcloud/android/playback/players/MediaNotificationManager\$mediaControllerCallback\$1;` | `r` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | HOT | `Lcom/soundcloud/android/exoplayer/BaseExoPlayer;` | `u` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/player/TrackTransitionsPatch.kt | player | HOT | `(same-file?)` | `setVolume` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/playlist/PlaylistFingerprints.kt | playlist |  | `Lcom/soundcloud/android/playlists/DataSourceProvider\$playlistWithExtras\$1\$2;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/power/PowerSavingPatch.kt | power |  | `Lcom/soundcloud/android/messages/inbox/titlebar/TitleBarInboxController\$attach\$1;` | `onStateChanged` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | recommendations |  | `Lcom/soundcloud/android/sections/ui/models/SectionsViewStateKt;` | `e` **FRAGILE** | `Ljava/util/ArrayList;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | recommendations | HOT | `Lcom/soundcloud/android/features/playqueue/PlayQueueFactory\$reapplyAnyItemsExplicitlyAdded\$1;` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | recommendations |  | `(same-file?)` | `b` **FRAGILE** | `Lio/reactivex/rxjava3/core/Single;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | recommendations |  | `(same-file?)` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/DuplicateFilterPatch.kt | recommendations |  | `(same-file?)` | `apply` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/recommendations/StreamRepostsPatch.kt | recommendations |  | `Lcom/soundcloud/android/stream/SoundStreamSyncer;` | `a` **FRAGILE** | `Lio/reactivex/rxjava3/core/Completable;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | region |  | `Lcom/soundcloud/android/ui/components/compose/labels/MetaLabelKt;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | region |  | `Lcom/soundcloud/android/ui/components/labels/MetaLabel;` | `n` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/region/RegionHintPatch.kt | region |  | `Lcom/soundcloud/android/trackpage/renderers/GeoBlockedBannerRendererKt;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/NavigationTabsPatch.kt | upsell |  | `Lcom/soundcloud/android/ui/main/MainNavigationView;` | `setupNavigationModel` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/NavigationTabsPatch.kt | upsell |  | `Lcom/soundcloud/android/ui/main/MainNavigationView;` | `createOnNavigationItemSelectedListener\$lambda\$0` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell |  | `Lcom/soundcloud/android/payments/paywall/SimplePaywallActivity;` | `x` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell |  | `Lcom/soundcloud/android/payments/paywall/SimplePaywallFragment;` | `onCreateView` | `Landroid/view/View;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell |  | `Lcom/soundcloud/android/payments/paywall/SimplePaywallFragment;` | `onViewCreated` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell |  | `Lcom/soundcloud/android/listeners/navigation/DestinationIntents;` | `c` **FRAGILE** | `Landroid/content/Intent;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell |  | `Lcom/soundcloud/android/listeners/navigation/DestinationIntents;` | `emit` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell |  | `Lcom/soundcloud/android/navigation/IntentFactoryImpl;` | `<init>` | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/PaywallScreensPatch.kt | upsell |  | `Lcom/soundcloud/android/features/library/main/presentation/LibraryToolbarUiState;` | `c` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | upsell |  | `Lcom/soundcloud/android/sdui/components/renderers/UpsellPlaceholderRenderer;` | `d` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | upsell |  | `Lcom/soundcloud/android/sdui/components/renderers/BannerAdPlaceholderRenderer;` | `d` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/upsell/UpsellBannersPatch.kt | upsell |  | `Lcom/soundcloud/android/upsell/InlineUpsellOperations;` | `canDisplayBanner` | `Z` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | widget |  | `Lcom/soundcloud/android/widget/likedtracks/ui/components/TrackImageKt;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | widget |  | `Lcom/soundcloud/android/widget/likedtracks/ui/components/UserAvatarKt;` | `a` **FRAGILE** | `` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/LikesWidgetPatch.kt | widget |  | `Lcom/soundcloud/android/widget/likedtracks/domain/LikedTracksWidgetRepo;` | `a` **FRAGILE** | `Ljava/lang/String;` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/SquarePlayerWidgetPatch.kt | widget | HOT | `Lcom/soundcloud/android/playback/widget/PlayerWidgetPresenter;` | `b` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | widget | HOT | `Lcom/soundcloud/android/playback/widget/PlayerWidgetRemoteViews;` | `a` **FRAGILE** | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | widget | HOT | `Lcom/soundcloud/android/playback/widget/HomescreenWidgetBroadcastReceiver;` | `onReceive` | `V` |
+| patches/src/main/kotlin/app/risound/patches/soundcloud/widget/WidgetDiagnosticsPatch.kt | widget | HOT | `Lcom/soundcloud/android/playback/widget/service/PlayerAppWidgetProvider;` | `onReceive` | `V` |

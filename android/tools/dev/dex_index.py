@@ -5,6 +5,8 @@ Build:  python3 tools/dev/dex_index.py build
 Query:  python3 tools/dev/dex_index.py query <substring>   # classes/methods
         python3 tools/dev/dex_index.py strings <substring> # dex string literals
         python3 tools/dev/dex_index.py res <substring>     # resource names/values
+        python3 tools/dev/dex_index.py shape <type-sig>    # classes with method type, any name
+        python3 tools/dev/dex_index.py similar <descriptor> # rename candidates by method-shape overlap
 
 Outputs (all under git-ignored local/dexindex/):
   dex/            unpacked classes*.dex
@@ -142,6 +144,62 @@ def build():
     print("resources.jsonl done, aapt2 exit", r.returncode)
 
 
+def query_shape(sig_type, limit=50):
+    """Classes containing a method with exactly this type signature, any name.
+    Rename-assist: a renamed method keeps its type; find its new home."""
+    n = 0
+    with open(os.path.join(IDX, "classes.jsonl")) as f:
+        for line in f:
+            e = json.loads(line)
+            hits = sorted({m["name"] for m in e["methods"] if m["type"] == sig_type})
+            if hits:
+                print(e["class"], "->", ", ".join(hits))
+                n += 1
+                if n >= limit:
+                    print("... truncated at", limit)
+                    break
+    print("matches:", n)
+
+
+def query_similar(descriptor, limit=15):
+    """Rename candidates for a class: Jaccard overlap of method type multisets
+    (+0.05 when superclass matches), name-agnostic. Two streaming passes."""
+    from collections import Counter
+    path = os.path.join(IDX, "classes.jsonl")
+    target = None
+    with open(path) as f:
+        for line in f:
+            e = json.loads(line)
+            if e["class"] == descriptor:
+                target = e
+                break
+    if target is None:
+        print("class not in index:", descriptor)
+        return
+    tt = Counter(m["type"] for m in target["methods"])
+    scored = []
+    with open(path) as f:
+        for line in f:
+            e = json.loads(line)
+            if e["class"] == descriptor:
+                continue
+            ct = Counter(m["type"] for m in e["methods"])
+            inter = sum((tt & ct).values())
+            if not inter:
+                continue
+            union = sum((tt | ct).values())
+            score = inter / union if union else 0.0
+            if target["super"] and e["super"] == target["super"]:
+                score += 0.05
+            scored.append((round(score, 4), inter, e["class"], e["super"]))
+    scored.sort(reverse=True)
+    print("target:", descriptor, "super:", target["super"] or "-",
+          "methods:", len(target["methods"]))
+    for score, inter, cls, sup in scored[:limit]:
+        print(f"{score:.3f} shared={inter} {cls} -> {sup or '-'}")
+    print("candidates:", min(limit, len(scored)), "of", len(scored))
+
+
 def query_classes(substr, limit=200):
     n = 0
     with open(os.path.join(IDX, "classes.jsonl")) as f:
@@ -188,6 +246,10 @@ if __name__ == "__main__":
         query_jsonl("strings.jsonl", "string", sys.argv[2])
     elif cmd == "res" and len(sys.argv) > 2:
         query_jsonl("resources.jsonl", "name", sys.argv[2])
+    elif cmd == "shape" and len(sys.argv) > 2:
+        query_shape(sys.argv[2])
+    elif cmd == "similar" and len(sys.argv) > 2:
+        query_similar(sys.argv[2])
     else:
         print(__doc__)
         sys.exit(2)

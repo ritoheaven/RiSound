@@ -18,9 +18,14 @@ again, add a subcommand instead of repeating it.
 | Origin Island extras in dumpsys | `python3 tools/dev/dev.py origin-status` |
 | Leave the Next-up sheet | `python3 tools/dev/dev.py exit-queue` |
 | Logcat fatal-line counter | `python3 tools/dev/dev.py logcat-errors` |
+| Preflight (device, tools, inputs) | `python3 tools/dev/dev.py doctor` |
+| DragReorder e2e on Library playlists | `python3 tools/dev/dev.py check-drag` |
+| Downloads screen open check | `python3 tools/dev/dev.py check-downloads` |
 | Dex index of SC APK (build once per base) | `python3 tools/dev/dex_index.py build` |
 | Dex lookups | `python3 tools/dev/dex_index.py query\|strings\|res <substr>` |
+| Rename assist: classes by method shape / similar classes | `python3 tools/dev/dex_index.py shape\|similar <sig>` |
 | Fingerprint risk report | `python3 tools/dev/fingerprints.py` |
+| Fingerprint dry-run vs dex index (0 FAIL gate) | `python3 tools/dev/fingerprints.py check` |
 
 ## Paths
 
@@ -63,13 +68,18 @@ again, add a subcommand instead of repeating it.
   "F"/"i", ListeningStats "e"/"a" pair).
 - **Loading logo**: Search tab / any RiSound loading screen shows concentric
   arcs around a dot, not the katakana "ア".
-- **DragReorder**: local playlist, long-press drag an item, reopen playlist —
-  order persisted, logcat clean.
+- **DragReorder**: `dev.py check-drag` — long-press drags a Library playlist row
+  down (8s `input draganddrop`), order changes and is restored; logcat clean.
+- **Downloads**: `dev.py check-downloads` → screen opens ("Search in downloads").
 
 ## After an SC base update
 
-1. `dev.py build && dev.py patch` — SEVERE must be 0; fingerprint failures
-   surface here (check `tools/dev/fingerprint-risk.md`, FRAGILE rows first).
-2. `dex_index.py build` against the new merged APK, then spot-query 2–3
-   known classes (e.g. `PlaybackNotificationProvider`) to refresh signatures.
-3. Full `dev.py cycle` + device checks above.
+1. `dex_index.py build` against the new merged APK, then
+   `fingerprints.py check` — offline dry-run before any device work; new FAIL
+   rows are real signature drift (189 OK / 0 FAIL / 5 SKIP on 12.04 baseline).
+2. `dev.py build && dev.py patch` — SEVERE must be 0; fingerprint failures
+   surface here (check `tools/dev/fingerprint-risk.md`, FRAGILE HOT rows first).
+   Renamed classes: `dex_index.py shape <old method sig>` / `similar <descriptor>`.
+3. Spot-query 2–3 known classes (e.g. `PlaybackNotificationProvider`) to
+   refresh signatures.
+4. Full `dev.py cycle` + device checks above.

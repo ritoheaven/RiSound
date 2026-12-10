@@ -13,6 +13,9 @@ Usage (from android/):
   python3 tools/dev/dev.py origin-status  # dumpsys notification: superx count + template
   python3 tools/dev/dev.py exit-queue     # BACK until Next-up sheet gone
   python3 tools/dev/dev.py logcat-errors  # count fatal-class logcat lines
+  python3 tools/dev/dev.py doctor         # preflight: device, tools, inputs (no secrets printed)
+  python3 tools/dev/dev.py check-drag     # DragReorder e2e on Library playlists (restores order)
+  python3 tools/dev/dev.py check-downloads # open Library Downloads screen, injection log
 
 Secrets: local/secrets/keystore.properties is parsed, never printed.
 Logs/screenshots land in local/dev-logs/ and local/dev-shots/ (git-ignored).
@@ -297,6 +300,109 @@ def cmd_check_queue(_args):
         sys.exit(1)
 
 
+def _playlist_rows(xml):
+    """Playlist title rows on the collection screen: (y_center, x_center, text)."""
+    meta = ("Tracks", "Playlist", "·")
+    out = []
+    for n in re.findall(r"<node[^>]*>", xml):
+        t = re.search(r'text="([^"]+)"', n)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if t and b and not t.group(1).endswith(meta) and not t.group(1).startswith("Search") \
+                and t.group(1) not in ("Home", "Playlists", "Create new", "Import"):
+            x1, y1, x2, y2 = (int(b.group(i)) for i in (1, 2, 3, 4))
+            out.append(((y1 + y2) // 2, (x1 + x2) // 2, t.group(1)))
+    picked = []
+    for y, x, t in sorted(out):
+        if picked and y - picked[-1][0] < 150:
+            continue
+        picked.append((y, x, t))
+    return picked
+
+
+def _drag_row(x1, y1, x2, y2):
+    # 8s draganddrop: the finger stays within touch slop past the long-press
+    # timeout, so SC's ItemTouchHelper drag engages; a tap ends the wiggle mode.
+    adb("shell", "input", "draganddrop", str(x1), str(y1), str(x2), str(y2), "8000")
+    time.sleep(2)
+    adb("shell", "input", "tap", str(x1), str(y1))
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "85"); time.sleep(1)
+
+
+def cmd_check_drag(_args):
+    """DragReorder e2e: reorder playlists, verify, drag back to restore."""
+    ensure_launched()
+    adb("shell", "input", "tap", "540", "713")  # end any leftover wiggle mode
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "85"); time.sleep(1)
+    xml = dump_xml()
+    if not ("Create new" in xml and "playlists" in xml):
+        if not _tap_node(xml, 'content-desc="Library"'):
+            _tap_node(xml, 'text="Library"')
+        time.sleep(3)
+        adb("shell", "input", "keyevent", "85"); time.sleep(1)
+        xml = dump_xml()
+        if not _tap_node(xml, 'text="Playlists"'):
+            print("FAIL: Playlists entry not found on Library"); sys.exit(1)
+        time.sleep(3)
+        adb("shell", "input", "keyevent", "85"); time.sleep(1)
+        xml = dump_xml()
+    before = _playlist_rows(xml)
+    print("BEFORE:", [(t, y) for y, x, t in before[:3]])
+    if len(before) < 3:
+        print("FAIL: fewer than 3 playlist rows (nav blocked?)"); sys.exit(1)
+    (y1, x1, t1), (y2, x2, t2), (y3, x3, t3) = before[0], before[1], before[2]
+    _drag_row(x1, y1, x3, y3)
+    after = _playlist_rows(dump_xml())
+    print("AFTER :", [(t, y) for y, x, t in after[:3]])
+    moved = [t for y, x, t in after[:2]] != [t1, t2]
+    print("ORDER CHANGED:", moved)
+    restored = None
+    pos = {t: (y, x) for y, x, t in after}
+    if moved and t1 in pos and after:
+        for _attempt in range(2):
+            ya, xa = pos[t1]
+            # Aim above the first slot center so the swap threshold is crossed decisively.
+            _drag_row(xa, ya, after[0][1], max(after[0][0] - 120, 300))
+            rows_now = _playlist_rows(dump_xml())
+            restored = [t for y, x, t in rows_now[:2]]
+            pos = {t: (y, x) for y, x, t in rows_now}
+            if restored == [t1, t2] or t1 not in pos:
+                break
+        print("RESTORED:", restored)
+    if not moved:
+        print("FAIL: drag did not reorder (see README traps)"); sys.exit(1)
+    print("PASS check-drag (order restored:", restored == [t1, t2], ") ERRORS", error_count())
+
+
+def cmd_check_downloads(_args):
+    # Fresh process: the injection step runs when the screen's data loads, once per process.
+    adb("shell", "am", "force-stop", "com.risound.app"); time.sleep(2)
+    ensure_launched()
+    adb("logcat", "-c")  # so the injection line from THIS open is in the tail below
+    cmd_exit_queue([])  # a modal Next-up sheet would block the Library tab
+    adb("shell", "input", "keyevent", "85"); time.sleep(1)
+    xml = dump_xml()
+    if not _tap_node(xml, 'content-desc="Library"'):
+        print("FAIL: no Library tab to tap"); sys.exit(1)
+    time.sleep(3)
+    adb("shell", "input", "keyevent", "85"); time.sleep(1)
+    xml = dump_xml()
+    if not _tap_node(xml, 'text="Downloads"'):
+        print("FAIL: no Downloads row on Library page"); sys.exit(1)
+    time.sleep(4)
+    adb("shell", "input", "keyevent", "85"); time.sleep(1)
+    xml = dump_xml()
+    if "Search in downloads" not in xml:
+        print("FAIL: Downloads screen not open (no 'Search in downloads')"); sys.exit(1)
+    r = adb("logcat", "-d", "-t", "4000")
+    hits = [l.split("Downloads screen:")[-1].strip() for l in r.stdout.splitlines()
+            if "Downloads screen: added" in l]
+    print("SCREEN open; empty-state:", "No downloads yet" in xml,
+          "| injection:", hits[-1] if hits else "no log line yet")
+    print("PASS check-downloads ERRORS", error_count())
+
+
 def cmd_check_pause(_args):
     ensure_launched()
     adb("shell", "input", "keyevent", "85"); time.sleep(2)
@@ -326,10 +432,79 @@ def cmd_logcat_errors(_args):
     print("ERRORS", error_count())
 
 
+def cmd_doctor(_args):
+    """Preflight: device, build-tools, java, local inputs. Secrets never printed."""
+    import shutil
+    fails = 0
+
+    def report(ok, label, detail="", hard=True):
+        nonlocal fails
+        tag = "PASS" if ok else ("FAIL" if hard else "WARN")
+        if not ok and hard:
+            fails += 1
+        print(f"{tag} {label}" + (f" — {detail}" if detail else ""))
+
+    # adb + device (serial auto-picked, RZCY90T1GZN preferred)
+    report(shutil.which("adb") is not None, "adb in PATH")
+    try:
+        s = serial()
+        report(True, "device serial", s)
+        r = subprocess.run(["adb", "-s", s, "shell", "getprop", "sys.boot_completed"],
+                           capture_output=True, text=True, timeout=10)
+        report(r.stdout.strip() == "1", "boot_completed",
+               r.stdout.strip() or r.stderr.strip()[:80], hard=False)
+        pkgs = adb("shell", "pm", "list", "packages", "com.risound.app").stdout
+        report("com.risound.app" in pkgs, "RiSound installed", hard=False)
+    except Exception as e:
+        report(False, "device serial", str(e)[:120])
+
+    # build-tools from the explicit dir (the mise shim dexdump is broken)
+    for tool in ("dexdump", "zipalign", "apksigner", "aapt2"):
+        p = os.path.join(BT, tool)
+        report(os.path.isfile(p) and os.access(p, os.X_OK), f"build-tools/{tool}", p)
+
+    # java 21 + gradle wrapper + mise
+    try:
+        report(True, "java 21 (mise)", java21())
+    except Exception:
+        report(False, "java 21 (mise)", "no java/21* under mise installs")
+    report(os.path.isfile(os.path.join(ROOT, "gradlew")), "gradle wrapper")
+    report(shutil.which("mise") is not None, "mise in PATH", hard=False)
+
+    # local inputs (contents of keystore.properties are never read here)
+    report(os.path.isfile(os.path.join(LOCAL, "secrets/keystore.properties")),
+           "keystore.properties exists")
+    apk = os.path.join(LOCAL, "apk/phone-12.04/sc-2026.12.04-arm64-merged.apk")
+    report(os.path.isfile(apk), "merged SC 12.04 APK", apk)
+    aapt2 = os.path.join(BT, "aapt2")
+    if os.path.isfile(aapt2) and os.path.isfile(apk):
+        try:
+            r = subprocess.run([aapt2, "dump", "badging", apk],
+                               capture_output=True, text=True, timeout=60)
+            m = re.search(r"versionName='([^']*)'", r.stdout)
+            v = m.group(1) if m else "?"
+            report(v.startswith("2026.12.04"), "merged APK versionName", v, hard=False)
+        except Exception as e:
+            report(False, "merged APK versionName", str(e)[:80], hard=False)
+    idx = os.path.join(LOCAL, "dexindex/classes.jsonl")
+    n = 0
+    if os.path.isfile(idx):
+        with open(idx, errors="replace") as f:
+            for _ in f:
+                n += 1
+    report(n > 0, "dex index classes.jsonl", f"{n} lines" if n else "missing/empty", hard=False)
+
+    print("DOCTOR", "FAIL" if fails else "OK", f"({fails} hard failures)")
+    if fails:
+        sys.exit(1)
+
+
 COMMANDS = {"build": cmd_build, "fast": cmd_fast, "patch": cmd_patch, "sign": cmd_sign,
             "install": cmd_install, "cycle": cmd_cycle, "check-queue": cmd_check_queue,
             "check-pause": cmd_check_pause, "origin-status": cmd_origin_status,
-            "exit-queue": cmd_exit_queue, "logcat-errors": cmd_logcat_errors}
+            "exit-queue": cmd_exit_queue, "logcat-errors": cmd_logcat_errors,
+            "doctor": cmd_doctor, "check-drag": cmd_check_drag,
+            "check-downloads": cmd_check_downloads}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
