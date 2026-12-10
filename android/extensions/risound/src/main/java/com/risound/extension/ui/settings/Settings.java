@@ -438,6 +438,7 @@ public final class Settings {
     public static final String SLOWED_PERCENT = "slowed_percent";
     /** When the next streamed track is loaded whole ahead (player/NextTrackPreload): 0 never, 1 on Wi-Fi, 2 always. */
     public static final String PRELOAD_NEXT = "preload_next";
+    public static final String ORIGIN_ISLAND_MODE = "origin_island_mode";
     /** Hides the comments that pop up in the player while a track plays (player/PlayerComments). Off by default. */
     public static final String HIDE_PLAYER_COMMENTS = "hide_player_comments";
 

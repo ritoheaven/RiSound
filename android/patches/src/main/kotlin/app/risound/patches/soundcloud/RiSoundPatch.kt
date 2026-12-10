@@ -41,6 +41,7 @@ import app.risound.patches.soundcloud.player.lyricsPatch
 import app.risound.patches.soundcloud.player.mixWithOtherAppsPatch
 import app.risound.patches.soundcloud.player.notificationArtworkPatch
 import app.risound.patches.soundcloud.player.notificationPausePatch
+import app.risound.patches.soundcloud.player.originIslandPatch
 import app.risound.patches.soundcloud.player.playModePatch
 import app.risound.patches.soundcloud.player.playerCommentsPatch
 import app.risound.patches.soundcloud.player.progressRingPatch
@@ -108,6 +109,7 @@ val risoundBaseGroup = risoundGroup(
     playbackTimelinePatch,
     notificationArtworkPatch,
     notificationPausePatch,
+    originIslandPatch,
     bottomTabsPatch,
     playModePatch,
     currentPlayStatePatch,

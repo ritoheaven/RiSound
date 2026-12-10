@@ -2,6 +2,7 @@ package com.risound.extension.audio.player;
 
 import android.os.SystemClock;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -16,7 +17,6 @@ public final class NotificationPauseBridge {
     private static volatile long lastPauseRequestTime = 0;
     private static final long COMPLETION_INTERCEPT_WINDOW_MS = 2500;
     private static final int STATE_PAUSED = 2;
-    private static final long DEFAULT_ACTIONS = 0x22fL; // PLAY, PAUSE, PLAY_PAUSE, SKIP_NEXT, SKIP_PREV, SEEK_TO
 
     private NotificationPauseBridge() {
     }
@@ -42,7 +42,9 @@ public final class NotificationPauseBridge {
     }
 
     /**
-     * Immediately pushes PlaybackStateCompat.STATE_PAUSED to MediaService.p().
+     * Immediately pushes PlaybackStateCompat.STATE_PAUSED to the service's state setter.
+     * The bundled Builder has no setState: copy the current PlaybackState, flip its state field
+     * (2/3 → STATE_PAUSED), rebuild, publish — position/actions ride along from the copy.
      */
     private static void publishPausedState(Object manager) {
         try {
@@ -51,18 +53,46 @@ public final class NotificationPauseBridge {
             Object mediaService = serviceField.get(manager);
             if (mediaService == null) return;
 
-            Class<?> builderClass = Class.forName("android.support.v4.media.session.PlaybackStateCompat$Builder");
-            Object builder = builderClass.getDeclaredConstructor().newInstance();
-            // By signature, not by name: the bundled media classes rename their methods per release.
-            findMethodBySignature(builderClass, "setState", int.class, long.class, float.class)
-                    .invoke(builder, STATE_PAUSED, -1L, 1.0f);
-            findMethodBySignature(builderClass, "setActions", long.class)
-                    .invoke(builder, DEFAULT_ACTIONS);
-            Object pausedState = findMethodBySignature(builderClass, "build").invoke(builder);
+            Object currentState = findCurrentState(mediaService, manager);
+            if (currentState == null) return;
+            Class<?> stateClass = currentState.getClass();
+            Class<?> builderClass = Class.forName(stateClass.getName() + "$Builder");
+            Constructor<?> copyCtor = null;
+            for (Constructor<?> c : builderClass.getDeclaredConstructors()) {
+                if (c.getParameterCount() == 1 && c.getParameterTypes()[0].isAssignableFrom(stateClass)) {
+                    c.setAccessible(true);
+                    copyCtor = c;
+                    break;
+                }
+            }
+            if (copyCtor == null) return;
+            Object builder = copyCtor.newInstance(currentState);
+
+            boolean flipped = false;
+            for (Field f : builderClass.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType() != int.class) continue;
+                f.setAccessible(true);
+                int value = f.getInt(builder);
+                if (value == 2 || value == 3) { // STATE_PAUSED / STATE_PLAYING by shape, not by name
+                    f.setInt(builder, STATE_PAUSED);
+                    flipped = true;
+                }
+            }
+            if (!flipped) return;
+
+            Object pausedState = null;
+            for (Method m : builderClass.getDeclaredMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType() == stateClass
+                        && !Modifier.isStatic(m.getModifiers())) {
+                    m.setAccessible(true);
+                    pausedState = m.invoke(builder);
+                    break;
+                }
+            }
+            if (pausedState == null) return;
 
             for (Method m : mediaService.getClass().getMethods()) {
-                if (m.getParameterTypes().length == 1
-                        && m.getParameterTypes()[0].getName().endsWith("PlaybackStateCompat")) {
+                if (m.getParameterTypes().length == 1 && m.getParameterTypes()[0] == stateClass) {
                     m.invoke(mediaService, pausedState);
                     break;
                 }
@@ -70,6 +100,26 @@ public final class NotificationPauseBridge {
         } catch (Throwable t) {
             Logger.printException(() -> "NotificationPauseBridge: publishPausedState failed", t);
         }
+    }
+
+    /** The current PlaybackState from the service (or manager): any 0-arg method returning one. */
+    private static Object findCurrentState(Object... sources) {
+        for (Object source : sources) {
+            if (source == null) continue;
+            for (Class<?> c = source.getClass(); c != null; c = c.getSuperclass()) {
+                for (Method m : c.getDeclaredMethods()) {
+                    if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) continue;
+                    if (!m.getReturnType().getName().endsWith("PlaybackStateCompat")) continue;
+                    try {
+                        m.setAccessible(true);
+                        Object state = m.invoke(source);
+                        if (state != null) return state;
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /**

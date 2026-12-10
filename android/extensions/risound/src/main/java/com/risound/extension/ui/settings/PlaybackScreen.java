@@ -8,6 +8,7 @@ import android.widget.TextView;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.audio.player.MixWithOtherApps;
 import com.risound.extension.audio.player.NextTrackPreload;
+import com.risound.extension.audio.player.OriginIslandBridge;
 import com.risound.extension.audio.player.PlayerComments;
 
 /**
@@ -44,8 +45,8 @@ final class PlaybackScreen extends SectionScreen {
 
     @Override
     String keywords() {
-        return text("плеер музыка играть тексты песен офлайн переход затухание кроссфейд комментарии предзагрузка",
-                "player music play lyrics offline transition fade crossfade comments preload");
+        return text("плеер музыка играть тексты песен офлайн переход затухание кроссфейд комментарии предзагрузка vivo origin island superx",
+                "player music play lyrics offline transition fade crossfade comments preload vivo origin island superx");
     }
 
     @Override
@@ -171,6 +172,15 @@ final class PlaybackScreen extends SectionScreen {
                             .keepOnly(context, java.util.Collections.emptyList()));
                 }).icon("offline").brief(text("Следующий трек из облака скачивается, пока играет текущий.",
                 "The next track from the cloud is fetched while the current one plays.")));
+        list.addView(ui.createChoiceRow(text("Origin Island (Vivo)", "Origin Island (Vivo)"),
+                text("Островок OriginOS над шторкой: обложка, название и прогресс трека — в самом уведомлении плеера, без второй карточки. «Авто» включает его только на Vivo/iQOO.",
+                        "The OriginOS island above the shade: the track cover, title and progress inside the player notification itself, no second card. \"Auto\" enables it only on Vivo/iQOO."),
+                Settings.ORIGIN_ISLAND_MODE, OriginIslandBridge.AUTO,
+                new long[]{OriginIslandBridge.AUTO, OriginIslandBridge.ON, OriginIslandBridge.OFF},
+                new String[]{text("Авто", "Auto"), text("Вкл", "On"), text("Выкл", "Off")},
+                OriginIslandBridge::onSettingChanged)
+                .icon("playback").brief(text("Прогресс трека — островком OriginOS в уведомлении.",
+                        "Track progress as an OriginOS island in the notification.")));
     }
 
     /** What the full screen player shows besides the track. */
