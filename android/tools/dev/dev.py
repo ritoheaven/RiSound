@@ -35,7 +35,7 @@ PREFERRED_SERIAL = "RZCY90T1GZN"
 PATCHES = ["RiSound: основа", "RiSound: без лишнего", "RiSound: скачивание",
            "RiSound: своя музыка", "RiSound: мгновенные плейлисты",
            "RiSound: сеть и батарея", "RiSound: без дубликатов", "RiSound: плеер"]
-OUT_APK = os.path.join(LOCAL, "out/RiSound-3.5.9-square2.apk")
+OUT_APK = os.path.join(LOCAL, "out/RiSound-3.5.10-square2.apk")
 ERR_RE = re.compile(r"FATAL EXCEPTION|NoSuchMethod|NoSuchField|AbstractMethod|VerifyError")
 
 
@@ -98,9 +98,11 @@ def cmd_fast(_args):
 
 
 def cmd_patch(_args):
-    rvp = os.path.join(ROOT, "patches/build/libs/patches-3.5.9.rvp")
-    if not os.path.exists(rvp):
+    rvps = [p for p in glob.glob(os.path.join(ROOT, "patches/build/libs/patches-*.rvp"))
+            if not p.endswith("-sources.rvp")]
+    if not rvps:
         print("rvp missing — run build first"); sys.exit(1)
+    rvp = sorted(rvps)[0]
     cmd = [java21(), "-jar", os.path.join(LOCAL, "tools/revanced-cli-6.0.0-all.jar"), "patch",
            "-p", rvp, "-b", "--exclusive"]
     for p in PATCHES:

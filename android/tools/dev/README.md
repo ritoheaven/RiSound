@@ -31,7 +31,7 @@ again, add a subcommand instead of repeating it.
 
 - Keystore: `local/secrets/keystore.properties` (parsed by scripts, **never printed**)
 - Base APK (merged): `local/apk/phone-12.04/sc-2026.12.04-arm64-merged.apk`
-- Patched (unsigned): `local/out/risound-12.04.apk` → signed `local/out/RiSound-3.5.9-square2.apk`
+- Patched (unsigned): `local/out/risound-12.04.apk` → signed `local/out/RiSound-3.5.10-square2.apk`
 - Patches bundle: `patches/build/libs/patches-3.5.9.rvp` (deleted + rebuilt by `build`)
 - Dex index: `local/dexindex/` (git-ignored, large `.dis` files stay out of git)
 - Logs/screenshots: `local/dev-logs/`, `local/dev-shots/` (git-ignored)
