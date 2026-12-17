@@ -30,6 +30,19 @@ public final class WidgetSettings {
     public static final int COVER_MODE_SIDE = 1;
     public static final int COVER_MODE_HIDDEN = 2;
 
+    /** The values the sliders open on and "Reset to defaults" writes; the settings screen shows the same numbers. */
+    public static final int DEFAULT_OPACITY = 85;
+    public static final int DEFAULT_RADIUS_DP = 28;
+    public static final int DEFAULT_COVER_RADIUS_DP = 16;
+    public static final int DEFAULT_PADDING_DP = 12;
+
+    public static final int MIN_RADIUS_DP = 0;
+    public static final int MAX_RADIUS_DP = 40;
+    public static final int MIN_COVER_RADIUS_DP = 0;
+    public static final int MAX_COVER_RADIUS_DP = 36;
+    public static final int MIN_PADDING_DP = 0;
+    public static final int MAX_PADDING_DP = 24;
+
     public static final String KEY_STYLE = "risound_widget_style";
     public static final String KEY_COLOR_PRESET = "risound_widget_color_preset";
     public static final String KEY_OPACITY = "risound_widget_opacity";
@@ -71,7 +84,7 @@ public final class WidgetSettings {
     }
 
     public static int opacity() {
-        return (int) Settings.getLong(KEY_OPACITY, 85);
+        return (int) Settings.getLong(KEY_OPACITY, DEFAULT_OPACITY);
     }
 
     public static void setOpacity(int opacity) {
@@ -79,19 +92,19 @@ public final class WidgetSettings {
     }
 
     public static int radiusDp() {
-        return (int) Settings.getLong(KEY_RADIUS, 28);
+        return (int) Settings.getLong(KEY_RADIUS, DEFAULT_RADIUS_DP);
     }
 
     public static void setRadiusDp(int radius) {
-        Settings.putLong(KEY_RADIUS, Math.max(0, Math.min(40, radius)));
+        Settings.putLong(KEY_RADIUS, Math.max(MIN_RADIUS_DP, Math.min(MAX_RADIUS_DP, radius)));
     }
 
     public static int paddingDp() {
-        return (int) Settings.getLong(KEY_PADDING, 0);
+        return (int) Settings.getLong(KEY_PADDING, DEFAULT_PADDING_DP);
     }
 
     public static void setPaddingDp(int padding) {
-        Settings.putLong(KEY_PADDING, Math.max(0, Math.min(24, padding)));
+        Settings.putLong(KEY_PADDING, Math.max(MIN_PADDING_DP, Math.min(MAX_PADDING_DP, padding)));
     }
 
     public static int coverMode() {
@@ -105,11 +118,11 @@ public final class WidgetSettings {
     }
 
     public static int coverRadiusDp() {
-        return (int) Settings.getLong(KEY_COVER_RADIUS, 16);
+        return (int) Settings.getLong(KEY_COVER_RADIUS, DEFAULT_COVER_RADIUS_DP);
     }
 
     public static void setCoverRadiusDp(int radius) {
-        Settings.putLong(KEY_COVER_RADIUS, Math.max(0, Math.min(36, radius)));
+        Settings.putLong(KEY_COVER_RADIUS, Math.max(MIN_COVER_RADIUS_DP, Math.min(MAX_COVER_RADIUS_DP, radius)));
     }
 
     public static boolean showCover() {
@@ -172,11 +185,11 @@ public final class WidgetSettings {
     public static void resetToDefaults() {
         setStyle(STYLE_FROSTED_GLASS);
         setColorPreset(COLOR_PRESET_MONET);
-        setOpacity(85);
-        setRadiusDp(28);
-        setPaddingDp(0);
+        setOpacity(DEFAULT_OPACITY);
+        setRadiusDp(DEFAULT_RADIUS_DP);
+        setPaddingDp(DEFAULT_PADDING_DP);
         setCoverMode(COVER_MODE_FULL);
-        setCoverRadiusDp(14);
+        setCoverRadiusDp(DEFAULT_COVER_RADIUS_DP);
         setShowCover(true);
         setShowTexts(true);
         setShowWaveform(true);

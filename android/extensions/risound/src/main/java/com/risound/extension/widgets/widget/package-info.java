@@ -35,11 +35,13 @@
  * at every process start: why the process started (Android 15 start history) and what the widgets look like.</li>
  * </ul>
  *
- * <p>Other classes: {@code CoverColor} (hue of a cover), {@code HeartColor} (fits it to the card),
+ * <p>Other classes: {@code WidgetPlan} (what each widget size shows; the widget and the settings preview both read
+ * it), {@code CoverColor} (hue of a cover), {@code HeartColor} (fits it to the card),
  * {@code WidgetLook} (day/night, forced refresh), {@code CoverFiles} and {@code CoverDownloader} (cover files and
  * refusals), {@code WidgetLog} (the widget's own log file, kept whatever the log settings are; its text goes into
  * the saved logs through {@code debug.sections.WidgetLogSection}, and {@code WidgetStateSection} writes the state
- * of the widgets at the moment of saving).
+ * of the widgets at the moment of saving). {@code SquarePlayerWidget.previewView} fills the widget's real layout
+ * with mock data for the settings screen, so the preview cannot drift from the widget.
  *
  * <p>Settings: {@code widget_heart_cover} ({@code WidgetHeart.COVER_COLOR_KEY}, default on), read with
  * {@code Settings.getBoolean}; the switch is on the appearance screen ({@code settings.AppearanceScreen}).

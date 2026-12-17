@@ -21,8 +21,10 @@ import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.LruCache;
+import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.RemoteViews;
 
 import java.lang.ref.WeakReference;
@@ -49,6 +51,8 @@ import com.risound.extension.audio.player.PlayModeReceiver;
 import com.risound.extension.audio.player.PlayQueueApi;
 import com.risound.extension.audio.player.PlaybackEvents;
 import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.wave.DislikeAction;
 import com.risound.extension.system.shared.reflect.Getters;
 import com.risound.extension.system.shared.work.SerialWork;
@@ -96,6 +100,21 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
     private static final long REFRESH_THROTTLE_MS = 450L;
     /** A cover is never made bigger than this on a side: a 2 x 4 widget needs no more, and memory stays bounded. */
     private static final int MAX_COVER_PX = 1600;
+
+    // The widget's own metrics, in dp: the thumbnail beside the track, and the thin progress bar.
+    private static final int SIDE_COVER_DP = 48;
+    private static final int SIDE_COVER_EXTENDED_DP = 56;
+    private static final int PROGRESS_HEIGHT_DP = 3;
+
+    // One ink rule: the accent marks the primary action and the active toggles, everything else is text ink.
+    private static final int INK_LIGHT = 0xFFFFFFFF;
+    private static final int INK_LIGHT_SECONDARY = 0xB3FFFFFF;
+    private static final int INK_LIGHT_IDLE = 0xE6FFFFFF;
+    private static final int INK_DARK = 0xFF101116;
+    private static final int INK_DARK_SECONDARY = 0x99101116;
+    private static final int INK_DARK_IDLE = 0xE6101116;
+    private static final int PROGRESS_TRACK_LIGHT = 0x33FFFFFF;
+    private static final int PROGRESS_TRACK_DARK = 0x1F101116;
     private static final LruCache<String, Bitmap> COVER_CACHE = new LruCache<String, Bitmap>(8) {
         @Override
         protected int sizeOf(String key, Bitmap value) {
@@ -348,7 +367,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
             try {
                 Snapshot snapshot = lastSnapshot;
                 if (snapshot != null) {
-                    RemoteViews views = squareViews(context, snapshot, newOptions);
+                    RemoteViews views = squareViews(context, snapshot, newOptions, appWidgetId);
                     if (views != null) {
                         LAST_VIEWS.put(appWidgetId, views);
                         manager.updateAppWidget(appWidgetId, views);
@@ -371,6 +390,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
             for (int id : appWidgetIds) {
                 ID_OPTIONS.remove(id);
                 LAST_VIEWS.remove(id);
+                forgetFlips(id);
             }
         }
     }
@@ -418,7 +438,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                     views = LAST_VIEWS.get(id);
                     if (views == null) views = emptyViews(context);
                 } else {
-                    views = squareViews(context, snapshot, options);
+                    views = squareViews(context, snapshot, options, id);
                 }
                 if (views == null) continue;
                 LAST_VIEWS.put(id, views);
@@ -429,29 +449,16 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         }
     }
 
-    private static RemoteViews squareViews(Context context, Snapshot snapshot, Bundle options) throws Exception {
+    private static RemoteViews squareViews(Context context, Snapshot snapshot, Bundle options, int widgetId) throws Exception {
         Object resources = snapshot.resources;
         Class<?> resourcesType = interfaceEndingWith(resources.getClass(), "WidgetResourceProvider");
         int playerLayout = (int) resourcesType.getMethod("getLayoutId").invoke(resources);
         if (snapshot.layoutId != playerLayout) return emptyViews(context);
 
         int[] size = widgetSize(options);
-        int widthDp = size[0];
-        int heightDp = size[1];
-        float density = context.getResources().getDisplayMetrics().density;
-        int widthPx = Math.max(120, Math.round(widthDp * density));
-        int heightPx = Math.max(80, Math.round(heightDp * density));
-
-        // One row is short, or much wider than tall; two rows of four cells are wide but not short. The ratio says
-        // what a single dp threshold cannot, since launchers and tablets size a cell very differently.
-        boolean isHeightCompact = heightDp < 115 || widthDp >= heightDp * 2.5f;
-        boolean isCompact = isHeightCompact && widthDp < 230;
-        boolean isExtended = !isHeightCompact && (heightDp >= 210 || widthDp >= heightDp * 1.8f);
+        WidgetPlan plan = WidgetPlan.of(size[0], size[1]);
 
         Bitmap cover = snapshot.cover;
-        int coverMode = WidgetSettings.coverMode();
-        boolean fullCover = !isHeightCompact && !isExtended && coverMode == WidgetSettings.COVER_MODE_FULL;
-
         Object builder = snapshot.builderClass.getConstructor().newInstance();
         setEndingWith(builder, "WidgetItem", snapshot.item);
         setOfType(builder, Boolean.class, snapshot.playing);
@@ -461,7 +468,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
 
         int layout = resource(context, "layout", LAYOUT);
         Map<Integer, Integer> swapped = swaps(context);
-        boolean[] liked = {false};
+        boolean[] builderLiked = {false};
         Object squareResources = Proxy.newProxyInstance(resourcesType.getClassLoader(), new Class<?>[]{resourcesType},
                 (proxy, method, args) -> {
                     if (method.getName().equals("getLayoutId")) return layout;
@@ -469,7 +476,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                     if (answer instanceof Integer) {
                         Integer own = swapped.get(answer);
                         if (own != null) {
-                            if (own == resource(context, "drawable", "risound_widget_heart_active")) liked[0] = true;
+                            if (own == resource(context, "drawable", "risound_widget_heart_active")) builderLiked[0] = true;
                             return own;
                         }
                     }
@@ -480,231 +487,439 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         RemoteViews square = (RemoteViews) buildMethod.invoke(builder, context, factory, squareResources);
         if (square == null) return emptyViews(context);
 
-        int surfaceColor = resolveSurfaceColor(context, WidgetSettings.colorPreset(), cover);
-        int accentColor = resolveAccentColor(context, WidgetSettings.colorPreset(), cover);
-        boolean isPlaying = Boolean.TRUE.equals(snapshot.playing);
+        Now now = new Now();
+        now.cover = cover;
+        now.playing = Boolean.TRUE.equals(snapshot.playing);
+        now.liked = likedState(builderLiked[0]);
+        readQueueState(now);
+        now.positionMs = playbackPositionMs();
+        now.durationMs = trackDurationMs(snapshot.item);
+        now.nextTracks = getNextQueueTracks(3);
 
-        int bodyId = resource(context, "id", "widget_body");
-        int backgroundId = resource(context, "id", "risound_widget_background");
-        int mainCoverId = resource(context, "id", "icon");
-        int sideCoverId = resource(context, "id", "risound_widget_side_cover");
-        int scrimId = resource(context, "id", "risound_widget_scrim");
-
-        // The card is drawn as a bitmap in the chosen style, opacity and radius; the layout's own dark shape would
-        // show through its rounder corners, so it is cleared here (the empty layout keeps it).
-        if (bodyId != 0) square.setInt(bodyId, "setBackgroundColor", Color.TRANSPARENT);
-        if (backgroundId != 0) {
-            Bitmap background = backgroundBitmap(context, widthPx, heightPx, surfaceColor, cover);
-            if (background != null) square.setImageViewBitmap(backgroundId, background);
-        }
-
-        if (fullCover) {
-            // 2x2: full-bleed cover at the widget's own pixels, the gradient for the texts drawn into it (so its
-            // corners match the card).
-            if (mainCoverId != 0) {
-                square.setViewVisibility(mainCoverId, View.VISIBLE);
-                Bitmap widgetCover = createCoverBitmap(cover, widthPx, heightPx,
-                        WidgetSettings.radiusDp() * density, WidgetSettings.showTexts());
-                if (widgetCover != null) square.setImageViewBitmap(mainCoverId, widgetCover);
-            }
-            if (scrimId != 0) square.setViewVisibility(scrimId, View.GONE);
-            if (sideCoverId != 0) square.setViewVisibility(sideCoverId, View.GONE);
-        } else {
-            // 1x2, 1x4, 2x4, and 2x2 with the side cover: a rounded thumbnail beside the track.
-            if (mainCoverId != 0) square.setViewVisibility(mainCoverId, View.GONE);
-            if (scrimId != 0) square.setViewVisibility(scrimId, View.GONE);
-            if (sideCoverId != 0) {
-                if (coverMode == WidgetSettings.COVER_MODE_HIDDEN) {
-                    square.setViewVisibility(sideCoverId, View.GONE);
-                } else {
-                    square.setViewVisibility(sideCoverId, View.VISIBLE);
-                    int sizeDp = isExtended ? 56 : 48;
-                    int sidePx = Math.round(sizeDp * density);
-                    Bitmap sideBmp = createCoverBitmap(cover, sidePx, sidePx,
-                            WidgetSettings.coverRadiusDp() * density, false);
-                    if (sideBmp != null) square.setImageViewBitmap(sideCoverId, sideBmp);
-                }
-            }
-        }
-
-        // Texts visibility and colour: dark text on a light card, light text on a dark one or over a cover.
-        boolean lightText = fullCover || !isLightColor(surfaceColor);
-        int titleColor = lightText ? 0xFFFFFFFF : 0xFF101116;
-        int userColor = lightText ? 0xB3FFFFFF : 0x99101116;
-        int titleId = resource(context, "id", "title_txt");
-        if (titleId != 0) {
-            square.setViewVisibility(titleId, WidgetSettings.showTexts() ? View.VISIBLE : View.GONE);
-            square.setTextViewTextSize(titleId, android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-            square.setTextColor(titleId, titleColor);
-        }
-        int userId = resource(context, "id", "user_txt");
-        if (userId != 0) {
-            square.setViewVisibility(userId, WidgetSettings.showTexts() ? View.VISIBLE : View.GONE);
-            square.setTextColor(userId, userColor);
-        }
-
-        // Like button in the top-right corner. The heart's colour is WidgetHeart's (the cover's, fitted to the
-        // card): the widget only picks the filled or the outlined shape, from SoundCloud's state or its own toggle.
-        int heart = resource(context, "id", "btn_like");
-        if (heart != 0) {
-            boolean showLike = !isHeightCompact && WidgetSettings.showLike();
-            square.setViewVisibility(heart, showLike ? View.VISIBLE : View.GONE);
-            String urn = PlaybackEvents.playingUrn();
-            if (urn == null) urn = com.risound.extension.audio.player.CurrentPlayState.currentUrnString();
-            Boolean toggled = urn == null ? null : LIKE_OVERRIDES.get(urn);
-            if (toggled != null && toggled == liked[0]) {
-                // SoundCloud's own build now says the same: the override has done its work.
-                LIKE_OVERRIDES.remove(urn);
-                toggled = null;
-            }
-            boolean isLiked = toggled != null ? toggled : liked[0];
-            square.setImageViewResource(heart, resource(context, "drawable",
-                    isLiked ? "risound_widget_heart_active" : "risound_widget_heart"));
-            Intent likeIntent = new Intent(ACTION_WIDGET_LIKE).setClass(context, SquarePlayerWidget.class);
-            square.setOnClickPendingIntent(heart, PendingIntent.getBroadcast(context, 0x5210, likeIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        }
-
-        // Logo "R" badge in top-left
-        int logoId = resource(context, "id", "risound_widget_logo_r");
-        if (logoId != 0) {
-            square.setViewVisibility(logoId, (WidgetSettings.showLogoR() && !isCompact) ? View.VISIBLE : View.GONE);
-            square.setInt(logoId, "setColorFilter", accentColor);
-        }
-
-        // Content padding on the content column: the card and the full-bleed cover stay edge to edge.
-        int contentId = resource(context, "id", "risound_widget_main_col");
-        if (contentId != 0 && WidgetSettings.paddingDp() > 0) {
-            int pad = Math.round(WidgetSettings.paddingDp() * density);
-            square.setViewPadding(contentId, pad, pad, pad, pad);
-        }
-
-        // Progress and time: the bar is put in at every build, the chronometer ticks on its own in the launcher.
-        int progressRowId = resource(context, "id", "risound_widget_progress_row");
-        if (progressRowId != 0) {
-            // The 2 x 4 with the queue has no height to spare; the queue is the more useful block there.
-            boolean showProgress = !isHeightCompact && WidgetSettings.showWaveform()
-                    && !(isExtended && WidgetSettings.showNextUp());
-            square.setViewVisibility(progressRowId, showProgress ? View.VISIBLE : View.GONE);
-            if (showProgress) {
-                long position = playbackPositionMs();
-                long duration = trackDurationMs(snapshot.item);
-                int progressId = resource(context, "id", "risound_widget_progress");
-                int timeId = resource(context, "id", "risound_widget_time");
-                int durationId = resource(context, "id", "risound_widget_duration");
-                if (progressId != 0) {
-                    if (position >= 0 && duration > 0) {
-                        square.setViewVisibility(progressId, View.VISIBLE);
-                        square.setProgressBar(progressId, 1000,
-                                (int) Math.min(1000, Math.max(0, position * 1000 / duration)), false);
-                    } else {
-                        square.setViewVisibility(progressId, View.GONE);
-                    }
-                }
-                if (timeId != 0) {
-                    if (position >= 0) {
-                        square.setViewVisibility(timeId, View.VISIBLE);
-                        square.setChronometer(timeId, SystemClock.elapsedRealtime() - position, "%s", isPlaying);
-                        square.setTextColor(timeId, userColor);
-                    } else {
-                        square.setViewVisibility(timeId, View.GONE);
-                    }
-                }
-                if (durationId != 0) {
-                    square.setViewVisibility(durationId, duration > 0 ? View.VISIBLE : View.GONE);
-                    if (duration > 0) square.setTextViewText(durationId, elapsed(duration));
-                    square.setTextColor(durationId, userColor);
-                }
-            }
-        }
-
-        // Compact inline controls (1x2, 1x4) vs full bottom row (2x2, 2x4)
-        int compactControlsId = resource(context, "id", "risound_widget_compact_controls");
-        int buttonRowId = resource(context, "id", "risound_widget_button_row");
-        if (isHeightCompact) {
-            if (compactControlsId != 0) square.setViewVisibility(compactControlsId, View.VISIBLE);
-            if (buttonRowId != 0) square.setViewVisibility(buttonRowId, View.GONE);
-            configureCompactControls(context, square, isPlaying, isCompact, accentColor);
-        } else {
-            if (compactControlsId != 0) square.setViewVisibility(compactControlsId, View.GONE);
-            if (buttonRowId != 0) square.setViewVisibility(buttonRowId, View.VISIBLE);
-            configureButtonSlots(context, square, isPlaying, accentColor);
-        }
-
-        // Next up queue tracks for 2x4 Extended layout (bottom block)
-        int nextColId = resource(context, "id", "risound_widget_next_up_col");
-        if (nextColId != 0) {
-            if (isExtended && WidgetSettings.showNextUp()) {
-                square.setViewVisibility(nextColId, View.VISIBLE);
-                int headerId = resource(context, "id", "risound_widget_next_up_header");
-                if (headerId != 0) square.setTextViewText(headerId, Lang.text("ДАЛЕЕ", "NEXT UP"));
-                List<QueueTrackItem> nextTracks = getNextQueueTracks(3);
-                for (int slot = 1; slot <= 3; slot++) {
-                    int slotTxtId = resource(context, "id", "risound_widget_next_" + slot);
-                    if (slotTxtId != 0) {
-                        if (slot <= nextTracks.size()) {
-                            QueueTrackItem item = nextTracks.get(slot - 1);
-                            String text = item.artist != null && !item.artist.isEmpty()
-                                    ? item.title + " • " + item.artist : item.title;
-                            square.setTextViewText(slotTxtId, text);
-                            square.setViewVisibility(slotTxtId, View.VISIBLE);
-                        } else {
-                            square.setViewVisibility(slotTxtId, View.GONE);
-                        }
-                    }
-                }
-            } else {
-                square.setViewVisibility(nextColId, View.GONE);
-            }
-        }
-
+        decorate(context, square, plan, now, widgetId, true);
         return square;
     }
 
-    private static void configureCompactControls(Context context, RemoteViews square, boolean isPlaying, boolean isNarrow, int accentColor) {
+    /** The state one build of the widget shows: from the player for the widget, mock values for the preview. */
+    private static final class Now {
+        Bitmap cover;
+        boolean playing;
+        boolean liked;
+        boolean shuffled;
+        boolean repeating;
+        long positionMs = -1;
+        long durationMs = -1;
+        List<QueueTrackItem> nextTracks = new ArrayList<>();
+    }
+
+    /**
+     * The like state to show: SoundCloud's own, or the one the widget itself toggled since that build.
+     */
+    private static boolean likedState(boolean builderSaysLiked) {
+        String urn = PlaybackEvents.playingUrn();
+        if (urn == null) urn = com.risound.extension.audio.player.CurrentPlayState.currentUrnString();
+        Boolean toggled = urn == null ? null : LIKE_OVERRIDES.get(urn);
+        if (toggled != null && toggled == builderSaysLiked) {
+            // SoundCloud's own build now says the same: the override has done its work.
+            LIKE_OVERRIDES.remove(urn);
+            toggled = null;
+        }
+        return toggled != null ? toggled : builderSaysLiked;
+    }
+
+    /** The shuffle and repeat state, for the accent of their buttons. */
+    private static void readQueueState(Now now) {
+        try {
+            Object manager = PlayModeButton.queueManager();
+            if (manager == null) return;
+            Object queue = PlayQueueApi.queue(manager);
+            if (queue == null) return;
+            now.shuffled = PlayQueueApi.isShuffled(queue);
+            now.repeating = !PlayQueueApi.REPEAT_NONE.equals(PlayQueueApi.repeatName(queue));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Fills a RemoteViews of the widget's layout from one state. The widget and the settings preview
+     * ({@link #previewView}) both call it, so the preview can only show what the widget itself draws.
+     *
+     * @param widgetId    The widget this build is for; -1 for the preview.
+     * @param interactive Whether taps are wired to the player and covers cross-fade; the preview does neither.
+     */
+    private static void decorate(Context context, RemoteViews views, WidgetPlan plan, Now now,
+                                 int widgetId, boolean interactive) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int widthPx = Math.max(1, Math.round(plan.widthDp * density));
+        int heightPx = Math.max(1, Math.round(plan.heightDp * density));
+        int surface = resolveSurfaceColor(context, WidgetSettings.colorPreset(), now.cover);
+        int accent = resolveAccentColor(context, WidgetSettings.colorPreset(), now.cover);
+        // Dark text on a light card, light text on a dark one or over a cover.
+        boolean lightText = plan.fullCover || !isLightColor(surface);
+        int titleColor = lightText ? INK_LIGHT : INK_DARK;
+        int secondaryColor = lightText ? INK_LIGHT_SECONDARY : INK_DARK_SECONDARY;
+        int idleInk = lightText ? INK_LIGHT_IDLE : INK_DARK_IDLE;
+
+        // The card is drawn as a bitmap in the chosen style, opacity and radius; the layout's own dark shape would
+        // show through its rounder corners, so it is cleared here (the empty layout keeps it).
+        int bodyId = resource(context, "id", "widget_body");
+        int backgroundId = resource(context, "id", "risound_widget_background");
+        if (bodyId != 0) views.setInt(bodyId, "setBackgroundColor", Color.TRANSPARENT);
+        if (backgroundId != 0) {
+            Bitmap background = backgroundBitmap(context, widthPx, heightPx, surface, now.cover);
+            if (background != null) views.setImageViewBitmap(backgroundId, background);
+        }
+
+        int pad = Math.round(WidgetSettings.paddingDp() * density);
+        int contentId = resource(context, "id", "risound_widget_main_col");
+        if (contentId != 0) views.setViewPadding(contentId, pad, pad, pad, pad);
+
+        decorateCover(context, views, plan, now, widthPx, heightPx, widgetId, interactive, density);
+        decorateTexts(context, views, plan, titleColor, secondaryColor);
+        decorateHeart(context, views, plan, now.liked, accent, interactive, lightText);
+        decorateLogo(context, views, plan, accent);
+        decorateProgress(context, views, plan, now, widthPx, pad, accent, secondaryColor, lightText, interactive);
+        decorateControls(context, views, plan, now, accent, idleInk, interactive);
+        decorateNextUp(context, views, plan, now.nextTracks);
+    }
+
+    /** The cover: full-bleed for the 2 x 2, a rounded thumbnail beside the track, or none. */
+    private static void decorateCover(Context context, RemoteViews views, WidgetPlan plan, Now now,
+                                      int widthPx, int heightPx, int widgetId, boolean interactive, float density) {
+        int coverFlip = resource(context, "id", "risound_widget_cover_flip");
+        int coverA = resource(context, "id", "risound_widget_cover_a");
+        int coverB = resource(context, "id", "risound_widget_cover_b");
+        int sideFlip = resource(context, "id", "risound_widget_side_cover");
+        int sideA = resource(context, "id", "risound_widget_side_a");
+        int sideB = resource(context, "id", "risound_widget_side_b");
+        // SoundCloud's builder sets its own cover view every build; the flippers above draw the covers instead.
+        int iconId = resource(context, "id", "icon");
+        if (iconId != 0) views.setViewVisibility(iconId, View.GONE);
+
+        if (plan.fullCover) {
+            if (coverFlip != 0) {
+                views.setViewVisibility(coverFlip, View.VISIBLE);
+                if (interactive) wireOpen(context, views, coverFlip);
+                Bitmap cover = createCoverBitmap(now.cover, widthPx, heightPx,
+                        cardRadiusPx(context, widthPx, heightPx), plan.showTexts);
+                setCover(views, coverFlip, coverA, coverB, cover, coverKey(now.cover, widthPx, heightPx),
+                        "full", widgetId, interactive);
+            }
+            if (sideFlip != 0) views.setViewVisibility(sideFlip, View.GONE);
+            return;
+        }
+
+        if (coverFlip != 0) views.setViewVisibility(coverFlip, View.GONE);
+        if (sideFlip == 0) return;
+        if (!plan.sideCover) {
+            views.setViewVisibility(sideFlip, View.GONE);
+            return;
+        }
+        views.setViewVisibility(sideFlip, View.VISIBLE);
+        if (interactive) wireOpen(context, views, sideFlip);
+        int sizeDp = plan.extended ? SIDE_COVER_EXTENDED_DP : SIDE_COVER_DP;
+        int sidePx = Math.round(sizeDp * density);
+        // Never rounder than the card it sits in.
+        float radius = Math.min(WidgetSettings.coverRadiusDp(), WidgetSettings.radiusDp()) * density;
+        Bitmap side = createCoverBitmap(now.cover, sidePx, sidePx, radius, false);
+        setCover(views, sideFlip, sideA, sideB, side, coverKey(now.cover, sidePx, sidePx),
+                "side", widgetId, interactive);
+    }
+
+    private static void decorateTexts(Context context, RemoteViews views, WidgetPlan plan,
+                                      int titleColor, int secondaryColor) {
+        int titleId = resource(context, "id", "title_txt");
+        if (titleId != 0) {
+            views.setViewVisibility(titleId, plan.showTexts ? View.VISIBLE : View.GONE);
+            views.setTextViewTextSize(titleId, TypedValue.COMPLEX_UNIT_SP, DesignTokens.TYPE_ROW_TITLE);
+            views.setTextColor(titleId, titleColor);
+        }
+        int userId = resource(context, "id", "user_txt");
+        if (userId != 0) {
+            views.setViewVisibility(userId, plan.showTexts ? View.VISIBLE : View.GONE);
+            views.setTextViewTextSize(userId, TypedValue.COMPLEX_UNIT_SP, DesignTokens.TYPE_CAPTION);
+            views.setTextColor(userId, secondaryColor);
+        }
+    }
+
+    private static void decorateHeart(Context context, RemoteViews views, WidgetPlan plan, boolean liked,
+                                      int accent, boolean interactive, boolean lightText) {
+        int heart = resource(context, "id", "btn_like");
+        if (heart == 0) return;
+        views.setViewVisibility(heart, plan.showLike ? View.VISIBLE : View.GONE);
+        views.setImageViewResource(heart, resource(context, "drawable",
+                liked ? "risound_widget_heart_active" : "risound_widget_heart"));
+        // The badge behind the heart is glass of the opposite shade: dark under a light heart on a dark card,
+        // light under a dark one on a light card.
+        int badge = resource(context, "drawable",
+                lightText ? "risound_widget_badge_circle" : "risound_widget_pill_circle");
+        if (badge != 0) views.setInt(heart, "setBackgroundResource", badge);
+        if (!interactive) {
+            // The widget's own heart takes the cover colour in WidgetHeart; the preview has no player, so it takes
+            // the accent.
+            views.setInt(heart, "setColorFilter", accent);
+        } else {
+            views.setOnClickPendingIntent(heart, pending(context, 0x5210, ACTION_WIDGET_LIKE));
+        }
+    }
+
+    private static void decorateLogo(Context context, RemoteViews views, WidgetPlan plan, int accent) {
+        int logoId = resource(context, "id", "risound_widget_logo_r");
+        if (logoId == 0) return;
+        views.setViewVisibility(logoId, plan.showLogo ? View.VISIBLE : View.GONE);
+        views.setInt(logoId, "setColorFilter", accent);
+    }
+
+    /** The progress bar is a bitmap (a widget cannot tint a ProgressBar per accent) and the time a real Chronometer. */
+    private static void decorateProgress(Context context, RemoteViews views, WidgetPlan plan, Now now,
+                                         int widthPx, int pad, int accent, int secondaryColor, boolean lightText,
+                                         boolean interactive) {
+        int rowId = resource(context, "id", "risound_widget_progress_row");
+        if (rowId == 0) return;
+        views.setViewVisibility(rowId, plan.showProgress ? View.VISIBLE : View.GONE);
+        if (!plan.showProgress) return;
+        int progressId = resource(context, "id", "risound_widget_progress");
+        int timeId = resource(context, "id", "risound_widget_time");
+        int durationId = resource(context, "id", "risound_widget_duration");
+        if (progressId != 0) {
+            if (now.positionMs >= 0 && now.durationMs > 0) {
+                float density = context.getResources().getDisplayMetrics().density;
+                int barWidth = Math.max(1, widthPx - 2 * pad);
+                int barHeight = Math.max(2, Math.round(PROGRESS_HEIGHT_DP * density));
+                int fraction = (int) Math.min(1000, Math.max(0, now.positionMs * 1000 / now.durationMs));
+                int track = lightText ? PROGRESS_TRACK_LIGHT : PROGRESS_TRACK_DARK;
+                views.setViewVisibility(progressId, View.VISIBLE);
+                views.setImageViewBitmap(progressId, progressBitmap(barWidth, barHeight, fraction, accent, track));
+            } else {
+                views.setViewVisibility(progressId, View.GONE);
+            }
+        }
+        if (timeId != 0) {
+            if (now.positionMs >= 0) {
+                views.setViewVisibility(timeId, View.VISIBLE);
+                // In the widget the chronometer ticks by itself; the preview shows the same time, standing still.
+                views.setChronometer(timeId, SystemClock.elapsedRealtime() - now.positionMs, "%s", now.playing && interactive);
+                views.setTextColor(timeId, secondaryColor);
+            } else {
+                views.setViewVisibility(timeId, View.GONE);
+            }
+        }
+        if (durationId != 0) {
+            views.setViewVisibility(durationId, now.durationMs > 0 ? View.VISIBLE : View.GONE);
+            if (now.durationMs > 0) views.setTextViewText(durationId, elapsed(now.durationMs));
+            views.setTextColor(durationId, secondaryColor);
+        }
+    }
+
+    private static void decorateControls(Context context, RemoteViews views, WidgetPlan plan, Now now,
+                                         int accent, int idleInk, boolean interactive) {
+        int compactId = resource(context, "id", "risound_widget_compact_controls");
+        int rowId = resource(context, "id", "risound_widget_button_row");
+        if (plan.heightCompact) {
+            if (compactId != 0) views.setViewVisibility(compactId, View.VISIBLE);
+            if (rowId != 0) views.setViewVisibility(rowId, View.GONE);
+            configureCompactControls(context, views, now, plan, accent, idleInk, interactive);
+        } else {
+            if (compactId != 0) views.setViewVisibility(compactId, View.GONE);
+            if (rowId != 0) views.setViewVisibility(rowId, View.VISIBLE);
+            configureButtonSlots(context, views, now, accent, idleInk, interactive, plan);
+        }
+    }
+
+    private static void decorateNextUp(Context context, RemoteViews views, WidgetPlan plan,
+                                       List<QueueTrackItem> nextTracks) {
+        int colId = resource(context, "id", "risound_widget_next_up_col");
+        if (colId == 0) return;
+        views.setViewVisibility(colId, plan.showNextUp ? View.VISIBLE : View.GONE);
+        if (!plan.showNextUp) return;
+        int headerId = resource(context, "id", "risound_widget_next_up_header");
+        if (headerId != 0) views.setTextViewText(headerId, Lang.text("ДАЛЕЕ", "NEXT UP"));
+        for (int slot = 1; slot <= 3; slot++) {
+            int slotId = resource(context, "id", "risound_widget_next_" + slot);
+            if (slotId == 0) continue;
+            if (slot <= nextTracks.size()) {
+                QueueTrackItem item = nextTracks.get(slot - 1);
+                views.setTextViewText(slotId, item.artist != null && !item.artist.isEmpty()
+                        ? item.title + " • " + item.artist : item.title);
+                views.setViewVisibility(slotId, View.VISIBLE);
+            } else {
+                views.setViewVisibility(slotId, View.GONE);
+            }
+        }
+    }
+
+    /**
+     * The widget's real layout at this size, filled with mock values: the settings screen shows exactly what the
+     * home screen would, from the same layout and the same branches ({@link WidgetPlan}).
+     *
+     * @param parent The view the RemoteViews are applied into (they need one for its layout params).
+     * @return The filled view, or null if the layout is missing.
+     */
+    public static View previewView(Context context, int widthDp, int heightDp, ViewGroup parent) {
+        try {
+            int layout = resource(context, "layout", LAYOUT);
+            if (layout == 0) return null;
+            RemoteViews views = new RemoteViews(context.getPackageName(), layout);
+            Now now = new Now();
+            now.cover = mockCover(context);
+            now.playing = true;
+            now.positionMs = 62_000;
+            now.durationMs = 204_000;
+            now.nextTracks.add(new QueueTrackItem("Resonance", "HOME"));
+            now.nextTracks.add(new QueueTrackItem("Nightcall", "Kavinsky"));
+            now.nextTracks.add(new QueueTrackItem("After Dark", "Mr.Kitty"));
+            decorate(context, views, WidgetPlan.of(widthDp, heightDp), now, -1, false);
+            return views.apply(context, parent);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Square widget: could not draw the preview", ex);
+            return null;
+        }
+    }
+
+    /** A stand-in artwork: a duotone sweep in the widget's colours, so the preview goes through the real cover path. */
+    private static Bitmap mockCover(Context context) {
+        int surface = resolveSurfaceColor(context, WidgetSettings.colorPreset(), null);
+        int accent = resolveAccentColor(context, WidgetSettings.colorPreset(), null);
+        String key = surface + "/" + accent;
+        if (mockCoverBitmap != null && key.equals(mockCoverKey)) return mockCoverBitmap;
+        int size = 256;
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new LinearGradient(0, 0, size, size,
+                new int[]{Colors.blend(surface, accent, .55f), accent, Colors.blend(accent, 0xFF000000, .45f)},
+                new float[]{0f, .55f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, size, size, paint);
+        paint.setShader(new android.graphics.RadialGradient(size * .72f, size * .28f, size * .55f,
+                0x55FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, size, size, paint);
+        mockCoverBitmap = bitmap;
+        mockCoverKey = key;
+        return bitmap;
+    }
+
+    /** The preview's stand-in cover, made again only when the palette changes. */
+    private static Bitmap mockCoverBitmap;
+    private static String mockCoverKey;
+
+    /** The card's corner radius in pixels: the chosen radius, the pill's half height for the pill style, never past half. */
+    private static float cardRadiusPx(Context context, int widthPx, int heightPx) {
+        float density = context.getResources().getDisplayMetrics().density;
+        float radius = WidgetSettings.style() == WidgetSettings.STYLE_EXPRESSIVE_PILL
+                ? Math.min(widthPx, heightPx) / 2f
+                : WidgetSettings.radiusDp() * density;
+        return Math.min(radius, Math.min(widthPx, heightPx) / 2f);
+    }
+
+    private static String coverKey(Bitmap cover, int widthPx, int heightPx) {
+        return (cover == null ? "none" : cover.getGenerationId() + "/" + cover.getWidth() + "x" + cover.getHeight())
+                + "@" + widthPx + "x" + heightPx;
+    }
+
+    /**
+     * The child of each cover flipper last sent, and the cover in it: the next update sets the other child and flips,
+     * so the launcher animates the change of cover with the layout's fade in and out. The launcher replays the
+     * actions of the last RemoteViews on a restart, so the two stay in step; if this process restarts the first
+     * update only skips the fade.
+     */
+    private static final Map<String, Integer> FLIP_CHILD = new ConcurrentHashMap<>();
+    private static final Map<String, String> FLIP_COVER = new ConcurrentHashMap<>();
+
+    /**
+     * Puts a cover in a two-child ViewFlipper: the same cover is only set again, a new one goes into the hidden child
+     * and the flipper turns to it, with the layout's fade in and out.
+     */
+    private static void setCover(RemoteViews views, int flipperId, int childA, int childB, Bitmap cover,
+                                 String coverKey, String target, int widgetId, boolean interactive) {
+        if (flipperId == 0 || childA == 0 || childB == 0 || cover == null) return;
+        if (!interactive || widgetId < 0) {
+            views.setImageViewBitmap(childA, cover);
+            views.setInt(flipperId, "setDisplayedChild", 0);
+            return;
+        }
+        String state = widgetId + "/" + target;
+        Integer shownBoxed = FLIP_CHILD.get(state);
+        int shown = shownBoxed == null ? 0 : shownBoxed;
+        if (coverKey.equals(FLIP_COVER.get(state))) {
+            // Every RemoteViews must draw alone after the launcher re-inflates it: the shown child gets its cover.
+            views.setImageViewBitmap(shown == 0 ? childA : childB, cover);
+            return;
+        }
+        int next = 1 - shown;
+        views.setImageViewBitmap(next == 0 ? childA : childB, cover);
+        views.setInt(flipperId, "setDisplayedChild", next);
+        FLIP_CHILD.put(state, next);
+        FLIP_COVER.put(state, coverKey);
+    }
+
+    /** Forgets the flipper state of a widget that was removed. */
+    private static void forgetFlips(int widgetId) {
+        String prefix = widgetId + "/";
+        FLIP_CHILD.keySet().removeIf(key -> key.startsWith(prefix));
+        FLIP_COVER.keySet().removeIf(key -> key.startsWith(prefix));
+    }
+
+    private static final LruCache<String, Bitmap> PROGRESS_CACHE = new LruCache<String, Bitmap>(8);
+
+    /** A thin rounded progress track with the accent fill, drawn because a widget cannot tint its ProgressBar. */
+    private static Bitmap progressBitmap(int width, int height, int fraction, int accent, int track) {
+        String key = width + "x" + height + "/" + fraction + "/" + accent + "/" + track;
+        Bitmap cached = PROGRESS_CACHE.get(key);
+        if (cached != null) return cached;
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float radius = height / 2f;
+        paint.setColor(track);
+        canvas.drawRoundRect(new RectF(0, 0, width, height), radius, radius, paint);
+        if (fraction > 0) {
+            paint.setColor(accent);
+            float filled = Math.max(height, width * Math.min(1000, fraction) / 1000f);
+            canvas.drawRoundRect(new RectF(0, 0, Math.min(width, filled), height), radius, radius, paint);
+        }
+        PROGRESS_CACHE.put(key, bitmap);
+        return bitmap;
+    }
+
+    private static PendingIntent pending(Context context, int code, String action) {
+        Intent intent = new Intent(action).setClass(context, SquarePlayerWidget.class);
+        return PendingIntent.getBroadcast(context, code, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Opens the app from a part of the widget, as the cover did before it was drawn by the flipper. */
+    private static void wireOpen(Context context, RemoteViews views, int viewId) {
+        Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        if (launch == null) return;
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        views.setOnClickPendingIntent(viewId, PendingIntent.getActivity(context, 0x5A2, launch,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    private static void configureCompactControls(Context context, RemoteViews views, Now now, WidgetPlan plan,
+                                                 int accent, int idleInk, boolean interactive) {
         int cPrev = resource(context, "id", "risound_widget_c_prev");
         int cPlay = resource(context, "id", "risound_widget_c_play");
         int cNext = resource(context, "id", "risound_widget_c_next");
 
         if (cPrev != 0) {
-            square.setViewVisibility(cPrev, isNarrow ? View.GONE : View.VISIBLE);
-            Intent prevIntent = new Intent(ACTION_WIDGET_PREV).setClass(context, SquarePlayerWidget.class);
-            square.setOnClickPendingIntent(cPrev, PendingIntent.getBroadcast(context, 0x5211, prevIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            views.setViewVisibility(cPrev, plan.compact ? View.GONE : View.VISIBLE);
+            views.setInt(cPrev, "setColorFilter", idleInk);
+            if (interactive) views.setOnClickPendingIntent(cPrev, pending(context, 0x5211, ACTION_WIDGET_PREV));
         }
         if (cPlay != 0) {
-            square.setImageViewResource(cPlay, resource(context, "drawable", isPlaying ? "risound_widget_pause" : "risound_widget_play"));
-            square.setInt(cPlay, "setColorFilter", accentColor);
-            Intent playIntent = new Intent(ACTION_WIDGET_PLAY_PAUSE).setClass(context, SquarePlayerWidget.class);
-            square.setOnClickPendingIntent(cPlay, PendingIntent.getBroadcast(context, 0x5212, playIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            views.setImageViewResource(cPlay, resource(context, "drawable", now.playing ? "risound_widget_pause" : "risound_widget_play"));
+            views.setInt(cPlay, "setColorFilter", accent);
+            if (interactive) views.setOnClickPendingIntent(cPlay, pending(context, 0x5212, ACTION_WIDGET_PLAY_PAUSE));
         }
         if (cNext != 0) {
-            Intent nextIntent = new Intent(ACTION_WIDGET_NEXT).setClass(context, SquarePlayerWidget.class);
-            square.setOnClickPendingIntent(cNext, PendingIntent.getBroadcast(context, 0x5213, nextIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            views.setInt(cNext, "setColorFilter", idleInk);
+            if (interactive) views.setOnClickPendingIntent(cNext, pending(context, 0x5213, ACTION_WIDGET_NEXT));
         }
     }
 
-    private static void configureButtonSlots(Context context, RemoteViews square, boolean isPlaying, int accentColor) {
-        boolean useCompact = WidgetSettings.isCompactButtons();
-
-        // Check active queue shuffle / repeat state for accent illumination
-        boolean isShuffled = false;
-        boolean isRepeat = false;
-        try {
-            Object manager = PlayModeButton.queueManager();
-            if (manager != null) {
-                Object q = PlayQueueApi.queue(manager);
-                if (q != null) {
-                    isShuffled = PlayQueueApi.isShuffled(q);
-                    String rep = PlayQueueApi.repeatName(q);
-                    isRepeat = rep != null && !rep.equals(PlayQueueApi.REPEAT_NONE);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-
+    private static void configureButtonSlots(Context context, RemoteViews views, Now now,
+                                             int accent, int idleInk, boolean interactive, WidgetPlan plan) {
         int slot1 = resource(context, "id", "risound_widget_slot_1");
         int btn1 = resource(context, "id", "risound_widget_btn_1");
         int slot2 = resource(context, "id", "risound_widget_slot_2");
@@ -716,101 +931,50 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         int slot5 = resource(context, "id", "risound_widget_slot_5");
         int btn5 = resource(context, "id", "risound_widget_btn_5");
 
-        if (useCompact) {
-            // 3-Button Layout: Prev, Play, Next
-            if (slot1 != 0) square.setViewVisibility(slot1, View.GONE);
-            if (btn1 != 0) square.setViewVisibility(btn1, View.GONE);
-            if (slot5 != 0) square.setViewVisibility(slot5, View.GONE);
-            if (btn5 != 0) square.setViewVisibility(btn5, View.GONE);
-
-            // Slot 2: Prev
-            if (slot2 != 0 && btn2 != 0) {
-                square.setViewVisibility(slot2, View.VISIBLE);
-                square.setViewVisibility(btn2, View.VISIBLE);
-                square.setImageViewResource(btn2, resource(context, "drawable", "risound_widget_prev"));
-                square.setInt(btn2, "setColorFilter", Color.TRANSPARENT);
-                Intent prevIntent = new Intent(ACTION_WIDGET_PREV).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn2, PendingIntent.getBroadcast(context, 0x5202, prevIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        if (plan.fiveButtons) {
+            // 5-Button Full Layout: Shuffle, Prev, Play, Next, Repeat
+            if (slot1 != 0 && btn1 != 0) {
+                views.setViewVisibility(slot1, View.VISIBLE);
+                views.setViewVisibility(btn1, View.VISIBLE);
+                views.setImageViewResource(btn1, resource(context, "drawable", "risound_widget_shuffle"));
+                views.setInt(btn1, "setColorFilter", now.shuffled ? accent : idleInk);
+                if (interactive) views.setOnClickPendingIntent(btn1, pending(context, 0x5201, ACTION_WIDGET_SHUFFLE));
             }
-
-            // Slot 3: Play/Pause (42x42 capsule)
-            if (slot3 != 0 && btn3 != 0) {
-                square.setViewVisibility(slot3, View.VISIBLE);
-                square.setViewVisibility(btn3, View.VISIBLE);
-                square.setImageViewResource(btn3, resource(context, "drawable", isPlaying ? "risound_widget_pause" : "risound_widget_play"));
-                square.setInt(btn3, "setColorFilter", accentColor);
-                Intent playIntent = new Intent(ACTION_WIDGET_PLAY_PAUSE).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn3, PendingIntent.getBroadcast(context, 0x5203, playIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
-
-            // Slot 4: Next
-            if (slot4 != 0 && btn4 != 0) {
-                square.setViewVisibility(slot4, View.VISIBLE);
-                square.setViewVisibility(btn4, View.VISIBLE);
-                square.setImageViewResource(btn4, resource(context, "drawable", "risound_widget_next"));
-                square.setInt(btn4, "setColorFilter", Color.TRANSPARENT);
-                Intent nextIntent = new Intent(ACTION_WIDGET_NEXT).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn4, PendingIntent.getBroadcast(context, 0x5204, nextIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            if (slot5 != 0 && btn5 != 0) {
+                views.setViewVisibility(slot5, View.VISIBLE);
+                views.setViewVisibility(btn5, View.VISIBLE);
+                views.setImageViewResource(btn5, resource(context, "drawable", "risound_widget_repeat"));
+                views.setInt(btn5, "setColorFilter", now.repeating ? accent : idleInk);
+                if (interactive) views.setOnClickPendingIntent(btn5, pending(context, 0x5205, ACTION_WIDGET_REPEAT));
             }
         } else {
-            // 5-Button Full Layout: Shuffle, Prev, Play, Next, Repeat
-            // Slot 1: Shuffle
-            if (slot1 != 0 && btn1 != 0) {
-                square.setViewVisibility(slot1, View.VISIBLE);
-                square.setViewVisibility(btn1, View.VISIBLE);
-                square.setImageViewResource(btn1, resource(context, "drawable", "risound_widget_shuffle"));
-                square.setInt(btn1, "setColorFilter", isShuffled ? accentColor : Color.TRANSPARENT);
-                Intent shuffleIntent = new Intent(ACTION_WIDGET_SHUFFLE).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn1, PendingIntent.getBroadcast(context, 0x5201, shuffleIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
+            // 3-Button Layout: Prev, Play, Next
+            if (slot1 != 0) views.setViewVisibility(slot1, View.GONE);
+            if (btn1 != 0) views.setViewVisibility(btn1, View.GONE);
+            if (slot5 != 0) views.setViewVisibility(slot5, View.GONE);
+            if (btn5 != 0) views.setViewVisibility(btn5, View.GONE);
+        }
 
-            // Slot 2: Prev
-            if (slot2 != 0 && btn2 != 0) {
-                square.setViewVisibility(slot2, View.VISIBLE);
-                square.setViewVisibility(btn2, View.VISIBLE);
-                square.setImageViewResource(btn2, resource(context, "drawable", "risound_widget_prev"));
-                square.setInt(btn2, "setColorFilter", Color.TRANSPARENT);
-                Intent prevIntent = new Intent(ACTION_WIDGET_PREV).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn2, PendingIntent.getBroadcast(context, 0x5202, prevIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
-
-            // Slot 3: Play/Pause
-            if (slot3 != 0 && btn3 != 0) {
-                square.setViewVisibility(slot3, View.VISIBLE);
-                square.setViewVisibility(btn3, View.VISIBLE);
-                square.setImageViewResource(btn3, resource(context, "drawable", isPlaying ? "risound_widget_pause" : "risound_widget_play"));
-                square.setInt(btn3, "setColorFilter", accentColor);
-                Intent playIntent = new Intent(ACTION_WIDGET_PLAY_PAUSE).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn3, PendingIntent.getBroadcast(context, 0x5203, playIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
-
-            // Slot 4: Next
-            if (slot4 != 0 && btn4 != 0) {
-                square.setViewVisibility(slot4, View.VISIBLE);
-                square.setViewVisibility(btn4, View.VISIBLE);
-                square.setImageViewResource(btn4, resource(context, "drawable", "risound_widget_next"));
-                square.setInt(btn4, "setColorFilter", Color.TRANSPARENT);
-                Intent nextIntent = new Intent(ACTION_WIDGET_NEXT).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn4, PendingIntent.getBroadcast(context, 0x5204, nextIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
-
-            // Slot 5: Repeat
-            if (slot5 != 0 && btn5 != 0) {
-                square.setViewVisibility(slot5, View.VISIBLE);
-                square.setViewVisibility(btn5, View.VISIBLE);
-                square.setImageViewResource(btn5, resource(context, "drawable", "risound_widget_repeat"));
-                square.setInt(btn5, "setColorFilter", isRepeat ? accentColor : Color.TRANSPARENT);
-                Intent repeatIntent = new Intent(ACTION_WIDGET_REPEAT).setClass(context, SquarePlayerWidget.class);
-                square.setOnClickPendingIntent(btn5, PendingIntent.getBroadcast(context, 0x5205, repeatIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
+        if (slot2 != 0 && btn2 != 0) {
+            views.setViewVisibility(slot2, View.VISIBLE);
+            views.setViewVisibility(btn2, View.VISIBLE);
+            views.setImageViewResource(btn2, resource(context, "drawable", "risound_widget_prev"));
+            views.setInt(btn2, "setColorFilter", idleInk);
+            if (interactive) views.setOnClickPendingIntent(btn2, pending(context, 0x5202, ACTION_WIDGET_PREV));
+        }
+        if (slot3 != 0 && btn3 != 0) {
+            views.setViewVisibility(slot3, View.VISIBLE);
+            views.setViewVisibility(btn3, View.VISIBLE);
+            views.setImageViewResource(btn3, resource(context, "drawable", now.playing ? "risound_widget_pause" : "risound_widget_play"));
+            views.setInt(btn3, "setColorFilter", accent);
+            if (interactive) views.setOnClickPendingIntent(btn3, pending(context, 0x5203, ACTION_WIDGET_PLAY_PAUSE));
+        }
+        if (slot4 != 0 && btn4 != 0) {
+            views.setViewVisibility(slot4, View.VISIBLE);
+            views.setViewVisibility(btn4, View.VISIBLE);
+            views.setImageViewResource(btn4, resource(context, "drawable", "risound_widget_next"));
+            views.setInt(btn4, "setColorFilter", idleInk);
+            if (interactive) views.setOnClickPendingIntent(btn4, pending(context, 0x5204, ACTION_WIDGET_NEXT));
         }
     }
 
@@ -1162,7 +1326,11 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         Bitmap bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         float density = context.getResources().getDisplayMetrics().density;
-        float r = radiusDp * density;
+        // One radius for the card and everything drawn in it: the pill is cut to half its short side, and no radius
+        // is ever past half of it.
+        float r = style == WidgetSettings.STYLE_EXPRESSIVE_PILL
+                ? Math.min(widthPx, heightPx) / 2f
+                : radiusDp * density;
         r = Math.min(r, Math.min(widthPx, heightPx) / 2f);
 
         int alpha = Math.round(255 * (opacityPercent / 100f));
@@ -1214,15 +1382,12 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                 canvas.drawRoundRect(rect, r, r, paint);
                 break;
             case WidgetSettings.STYLE_EXPRESSIVE_PILL:
-                float pillR = Math.min(widthPx, heightPx) / 2f;
-                path.reset();
-                path.addRoundRect(rect, pillR, pillR, Path.Direction.CW);
                 paint.setColor((surfaceColor & 0x00FFFFFF) | (alpha << 24));
-                canvas.drawPath(path, paint);
+                canvas.drawRect(rect, paint);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(1.5f * density);
                 paint.setColor(0x35FFFFFF);
-                canvas.drawRoundRect(rect, pillR, pillR, paint);
+                canvas.drawRoundRect(rect, r, r, paint);
                 break;
             case WidgetSettings.STYLE_FROSTED_GLASS:
             default:
