@@ -48,12 +48,19 @@ public final class ProgressPill {
     private static final Set<String> batch = new HashSet<>();
 
     private static WeakReference<Activity> activity = new WeakReference<>(null);
-    private static int shownDone = -1, shownTotal = -1;
+    private static int shownDone = -1, shownTotal = -1, shownFailed = -1;
 
     private static String text(int done, int total) {
         return Lang.russian()
                 ? done + " из " + total
                 : done + " of " + total;
+    }
+
+    /** The count of a batch with failures in it: "59 of 64, 5 failed". */
+    private static String text(int done, int total, int failed) {
+        if (failed <= 0) return text(done, total);
+        return Lang.text(done + " из " + total + ", не удалось: " + failed,
+                done + " of " + total + ", " + failed + " failed");
     }
 
     // region Counting
@@ -91,12 +98,18 @@ public final class ProgressPill {
     /** Called before the downloads of a playlist are started. */
     static void onDownloadsQueued(Iterable<String> trackIds) {
         Utils.runOnMainThread(() -> {
-            if (batch.isEmpty()) pending.clear();
+            if (batch.isEmpty()) beginBatch();
             for (String id : trackIds) {
                 if (batch.add(id)) pending.add(id);
             }
             refresh();
         });
+    }
+
+    /** A new batch starts: nothing is pending, and the failures of the last batch are over. */
+    private static void beginBatch() {
+        pending.clear();
+        DownloadFailures.clearAll();
     }
 
     /**
@@ -106,7 +119,7 @@ public final class ProgressPill {
      */
     static void onNativeQueued(Iterable<String> trackIds) {
         Utils.runOnMainThread(() -> {
-            if (batch.isEmpty()) pending.clear();
+            if (batch.isEmpty()) beginBatch();
             for (String id : trackIds) batch.add(id);
             refresh();
         });
@@ -139,14 +152,19 @@ public final class ProgressPill {
         return Media.offline().progressOf(id);
     }
 
-    /** How many tracks of the batch are done, and how many only wait for Wi-Fi. */
+    /** How many tracks of the batch are done, how many failed, and how many only wait for Wi-Fi. */
     private static final class BatchCount {
-        int done, waitingForWifi;
+        int done, failed, waitingForWifi;
     }
 
     private static BatchCount countBatch() {
         BatchCount count = new BatchCount();
         for (String id : batch) {
+            // A track that failed is not done: it is counted as failed until the batch ends.
+            if (DownloadFailures.contains(id)) {
+                count.failed++;
+                continue;
+            }
             switch (progressOf(id)) {
                 case NONE:
                     count.done++;
@@ -168,8 +186,13 @@ public final class ProgressPill {
     public static void onActivityResumed(Activity resumed) {
         if (!Screens.isMainActivity(resumed)) return;
         activity = new WeakReference<>(resumed);
-        shownDone = shownTotal = -1;
+        shownDone = shownTotal = shownFailed = -1;
         refresh();
+    }
+
+    /** Whether downloads of a batch are counted now: its end tells the failures. Main thread. */
+    static boolean hasBatch() {
+        return !batch.isEmpty();
     }
 
     /** Draws the current numbers, or hides the counter when nothing is counted. */
@@ -177,13 +200,14 @@ public final class ProgressPill {
         Activity current = activity.get();
         if (current == null || current.isFinishing()) return;
 
-        int done, total;
+        int done, total, failed = 0;
         if (checkTotal != 0) {
             done = checked;
             total = checkTotal;
         } else if (!batch.isEmpty()) {
             BatchCount count = countBatch();
             done = count.done;
+            failed = count.failed;
             // What only waits for Wi-Fi is not counted; it comes back into the count when the download goes on.
             total = batch.size() - count.waitingForWifi;
             if (total <= 0) {
@@ -194,17 +218,18 @@ public final class ProgressPill {
             hide(current);
             return;
         }
-        if (done == shownDone && total == shownTotal) return;
+        if (done == shownDone && total == shownTotal && failed == shownFailed) return;
         shownDone = done;
         shownTotal = total;
+        shownFailed = failed;
 
         try {
             TextView view = pill(current);
             if (view == null) return;
-            view.setText(total < 0 ? "…" : text(done, total));
+            view.setText(total < 0 ? "…" : text(done, total, failed));
             show(view);
-            if (checkTotal == 0 && done >= total) {
-                // All downloads ended: the final numbers stay for a moment, then the counter goes.
+            if (checkTotal == 0 && done + failed >= total) {
+                // All downloads ended: the final numbers (with the failures) stay for a moment, then the counter goes.
                 view.removeCallbacks(FINISH);
                 view.postDelayed(FINISH, HIDE_DELAY_MS);
             }
@@ -217,10 +242,14 @@ public final class ProgressPill {
         if (checkTotal != 0) return;
         List<String> waiting = new ArrayList<>();
         for (String id : batch) {
+            // A failed track is not waited for: its download is over, even if the offline library still says otherwise.
+            if (DownloadFailures.contains(id)) continue;
             OfflineProgress progress = progressOf(id);
             if (progress == OfflineProgress.RUNNING) return;
             if (progress == OfflineProgress.WAITING_FOR_WIFI) waiting.add(id);
         }
+        // The final count was on screen: the failures are told once, then the counter goes.
+        DownloadTrackPatch.reportFailures();
         // What only waits for Wi-Fi stays, to be counted again when it goes on; everything else is done.
         batch.retainAll(waiting);
         pending.clear();
@@ -278,7 +307,7 @@ public final class ProgressPill {
     }
 
     private static void hide(Activity current) {
-        shownDone = shownTotal = -1;
+        shownDone = shownTotal = shownFailed = -1;
         ViewGroup content = current.findViewById(android.R.id.content);
         if (content == null) return;
         View view = content.findViewWithTag(TAG);

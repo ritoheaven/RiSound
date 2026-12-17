@@ -82,6 +82,8 @@ public final class DownloadTrackPatch {
      * requests: a second start of the same track in that time would download it twice.
      */
     private static final Set<String> starting = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Tracks started from a menu or a button: their failure is told at once, with their title, not in a batch summary. */
+    private static final Set<String> announced = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** HLS tracks deleted while they were assembled: their file is not kept when the assembly ends. */
     private static final Set<String> cancelledAssemblies = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final Pattern TRACK_ID = Pattern.compile("(\\d+)$");
@@ -585,6 +587,8 @@ public final class DownloadTrackPatch {
      * and for a folder the download manager cannot write to the downloader of a single file as well.
      */
     private static void start(Context context, String trackId, TrackSource source, boolean notify, String playlistId) {
+        // Started again: an earlier failure of this track is not counted any more.
+        DownloadFailures.clear(trackId);
         DownloadIndex.Ref previous = fileRefOf(trackId);
         // Read once: a download that is running when the choice of the folder changes ends where it started.
         DownloadLocation location = DownloadLocation.forNewDownload(context);
@@ -601,6 +605,7 @@ public final class DownloadTrackPatch {
         }
         cancelledAssemblies.remove(trackId);
         if (notify) {
+            announced.add(trackId);
             showToast(context, singleFile
                     ? text("Скачиваю трек в «" + location.label() + "»…", "Downloading the track to " + location.label() + "…")
                     : text("Собираю трек из потока, это займёт немного времени…",
@@ -646,25 +651,46 @@ public final class DownloadTrackPatch {
                     if (notify) {
                         showToast(context, text("Трек сохранён: ", "Saved to ") + saved.location().label());
                     }
-                } else if (notify && !noSpace) {
-                    showToast(context, text("Не удалось собрать трек", "Could not assemble the track"));
-                } else if (!notify && !noSpace) {
-                    // A playlist starts its tracks quietly: one toast for all of them is shown when the queue is empty.
-                    quietFailures.incrementAndGet();
+                } else if (!noSpace) {
+                    String label = trackLabel(trackId, source.title, source.artist);
+                    if (notify) {
+                        // A single track the user started: its failure is told at once, with its title.
+                        showToast(context, text("Не удалось скачать: ", "Could not download: ") + label);
+                    } else {
+                        // A playlist starts its tracks quietly: its failures are told together when the batch ends.
+                        DownloadFailures.record(trackId, label);
+                    }
                 }
+                announced.remove(trackId);
                 DownloadProgress.onAssemblyFinished(trackId);
-                if (!DownloadProgress.isAnyAssembling()) tellQuietFailures(context);
+                if (!DownloadProgress.isAnyAssembling()) reportFailuresIfNoBatch();
             }
         });
     }
 
-    /** Tracks that were started without a message of their own and could not be saved, since the last summary. */
-    private static final java.util.concurrent.atomic.AtomicInteger quietFailures = new java.util.concurrent.atomic.AtomicInteger();
+    /** Tells the downloads that failed since the last summary in one toast, and forgets them. Main thread. */
+    static void reportFailures() {
+        DownloadFailures.Report report = DownloadFailures.takeReport();
+        if (report == null) return;
+        Logger.printInfo(() -> "Downloads failed: " + report.count + ": " + report.details);
+        Context context = Utils.getContext();
+        if (context != null) showToast(context, report.summary);
+    }
 
-    private static void tellQuietFailures(Context context) {
-        int failed = quietFailures.getAndSet(0);
-        if (failed == 0) return;
-        showToast(context, text("Не удалось сохранить треков: " + failed, "Could not save " + failed + " tracks"));
+    /**
+     * Tells the failures of downloads that belong to no batch of the progress counter (My Wave, a menu): a batch
+     * tells its own when it ends, together with its final count.
+     */
+    private static void reportFailuresIfNoBatch() {
+        Utils.runOnMainThread(() -> {
+            if (!ProgressPill.hasBatch()) reportFailures();
+        });
+    }
+
+    /** "Artist - Title" of a track, or its id when neither is known. */
+    private static String trackLabel(String trackId, String title, String artist) {
+        if (title == null || title.isEmpty()) return trackId;
+        return artist == null || artist.isEmpty() ? title : artist + " - " + title;
     }
 
     /**
@@ -1060,6 +1086,7 @@ public final class DownloadTrackPatch {
         rememberTags(trackId, source);
         // The row of the file is not known until the download manager is done with it, see settle.
         rememberDownload(trackId, new DownloadIndex.Ref(location.id(), fileName, null), job, previous);
+        if (notify) announced.add(trackId);
         DownloadProgress.onStarted(trackId, playlistId);
 
         if (notify) showToast(context, text("Скачивание началось: ", "Downloading to ") + location.label());
@@ -1460,6 +1487,7 @@ public final class DownloadTrackPatch {
             downloadedChanged();
         }
         if (complete) {
+            announced.remove(trackId);
             // The media store is asked off this thread: settling also runs where lists are drawn. One thread for all of
             // them: a return to the app may settle hundreds of downloads at once.
             SETTLE_WORK.execute(() -> {
@@ -1477,6 +1505,14 @@ public final class DownloadTrackPatch {
         } else {
             int failed = status;
             Logger.printInfo(() -> "Download of " + trackId + " failed, status " + failed);
+            String label = trackLabel(trackId, title, artist);
+            if (announced.remove(trackId)) {
+                // A single track the user started: its failure is told at once, with its title.
+                showToast(context, text("Не удалось скачать: ", "Could not download: ") + label);
+            } else {
+                // A track of a batch: the counter counts it as failed, and the summary tells it when the batch ends.
+                DownloadFailures.record(trackId, label);
+            }
             try {
                 manager.remove(job);
             } catch (Exception ex) {
@@ -1568,6 +1604,8 @@ public final class DownloadTrackPatch {
         }
         // An HLS track being assembled has no file yet; the assembly drops it when it ends.
         if (DownloadProgress.isAssembling(trackId)) cancelledAssemblies.add(trackId);
+        // The user deleted it on purpose: no failure to tell about it.
+        announced.remove(trackId);
 
         DownloadIndex.Ref file = fileRefOf(trackId);
         DownloadIndex.Ref replaced = replacedRefOf(trackId);
