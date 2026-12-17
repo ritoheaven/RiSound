@@ -145,7 +145,10 @@ final class WallhavenKeyDialog {
         if (!Wallhaven.key().isEmpty()) {
             dialog.setNeutralButton(text("Удалить ключ", "Remove the key"), (d, which) -> {
                 save("");
+                // The field would otherwise keep the old key: a later Save would write it back.
+                field.setText("");
                 onChanged.run();
+                d.dismiss();
             });
         }
         Dialog shown = dialog.show();

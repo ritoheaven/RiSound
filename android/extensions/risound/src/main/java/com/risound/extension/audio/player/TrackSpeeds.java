@@ -4,9 +4,9 @@ import com.risound.extension.ui.settings.Settings;
 
 /**
  * A speed of its own for a single track: "this one always plays slowed" (or sped up, or at its normal speed while
- * everything else is slowed). It is set in the menu of the track ({@link TrackSpeedPanel}) and used whenever the track
- * starts, wherever it plays ({@link SlowedPlayback}). How slow "slowed" is and how fast "sped up" is stays the one
- * choice of the versions window ({@link TrackVersions}).
+ * everything else is slowed), or an exact percent ("this one at 110 %"). It is set in the menu of the track
+ * ({@link TrackSpeedPanel}) and used whenever the track starts, wherever it plays ({@link SlowedPlayback}). How slow
+ * "slowed" is and how fast "sped up" is stays the one choice of the versions window ({@link TrackVersions}).
  * <p>
  * Kept in the app's settings as one text ({@link TrackSpeedList}), so it travels with the backup of the settings.
  */
@@ -53,7 +53,7 @@ public final class TrackSpeeds {
     }
 
     /** The speed this track always plays at, or null if it follows the common choice. Any thread. */
-    public static VersionSpeed of(Object urn) {
+    public static TrackSpeed of(Object urn) {
         String key = keyOf(urn);
         if (key == null) return null;
         synchronized (LOCK) {
@@ -62,7 +62,7 @@ public final class TrackSpeeds {
     }
 
     /** Sets the speed of the track; null gives it back to the common choice. The playing track follows at once. */
-    public static void set(Object urn, VersionSpeed speed) {
+    public static void set(Object urn, TrackSpeed speed) {
         String key = keyOf(urn);
         if (key == null) return;
         synchronized (LOCK) {

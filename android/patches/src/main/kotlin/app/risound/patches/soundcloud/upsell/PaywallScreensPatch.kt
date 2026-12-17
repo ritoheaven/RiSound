@@ -80,10 +80,6 @@ private val BytecodePatchContext.factoryPaywallIntentMethod by gettingFirstMetho
 }
 
 /**
- * The Downloads row of the library. Without a subscription it opens the offer of one instead of the
- * screen; the offer is replaced by an empty screen, so the row did nothing.
- */
-/**
  * The old library's Downloads row click. Nullable: from 2026.12.04 the library is Compose and LibraryPresenter is gone.
  */
 private val BytecodePatchContext.libraryDownloadsClickMethod: MutableMethod?

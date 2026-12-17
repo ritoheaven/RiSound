@@ -207,38 +207,6 @@ public final class VersionsButton {
                 .start();
     }
 
-    private static void showGesturePill(RelativeLayout page, String text) {
-        Context context = page.getContext();
-        TextView pill = new TextView(context);
-        pill.setText(text);
-        pill.setTextColor(0xFFFFFFFF);
-        pill.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-        pill.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        pill.setGravity(Gravity.CENTER);
-        int padH = Math.round(context.getResources().getDisplayMetrics().density * 16);
-        int padV = Math.round(context.getResources().getDisplayMetrics().density * 8);
-        pill.setPadding(padH, padV, padH, padV);
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(1000);
-        int accent = RiSoundTheme.palette(context, "special");
-        if (accent == 0) accent = FALLBACK_ACCENT;
-        bg.setColor(Colors.withAlpha(accent, 0xDD));
-        bg.setStroke(Math.round(context.getResources().getDisplayMetrics().density * 1), 0x55FFFFFF);
-        pill.setBackground(bg);
-        pill.setElevation(context.getResources().getDisplayMetrics().density * 8);
-
-        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.addRule(RelativeLayout.CENTER_IN_PARENT);
-        page.addView(pill, params);
-        pill.setAlpha(0f);
-        pill.animate().alpha(1f).setDuration(140).withEndAction(() ->
-                pill.postDelayed(() -> pill.animate().alpha(0f).setDuration(220)
-                        .withEndAction(() -> page.removeView(pill)).start(), 650)).start();
-    }
-
     public static void seekRelative(long deltaMs) {
         try {
             Object session = com.risound.extension.network.lyrics.LyricsClock.getMediaSession();

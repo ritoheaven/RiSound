@@ -399,7 +399,10 @@ abstract class DownloadLocation {
 
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                context.getContentResolver().update(uri, done, null, null);
+                // A row that stays pending is never listed again, while the track would record it as saved.
+                if (context.getContentResolver().update(uri, done, null, null) == 0) {
+                    throw new IOException("The file could not be finished in " + id());
+                }
             } catch (Exception ex) {
                 context.getContentResolver().delete(uri, null, null);
                 if (ex instanceof IOException) throw (IOException) ex;

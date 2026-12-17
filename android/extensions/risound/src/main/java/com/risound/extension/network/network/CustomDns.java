@@ -22,9 +22,9 @@ public final class CustomDns {
     public static final String PRESET_XBOX = "xbox";
     public static final String PRESET_CUSTOM = "custom";
 
-    public static final String MODE_AUTO = "auto";
-    public static final String MODE_DOH = "doh";
-    public static final String MODE_PLAIN = "plain";
+    public static final String MODE_AUTO = DnsModes.AUTO;
+    public static final String MODE_DOH = DnsModes.DOH;
+    public static final String MODE_PLAIN = DnsModes.PLAIN;
     /** Only the system resolver: the servers are not asked. */
     public static final String MODE_SYSTEM = DnsModes.SYSTEM;
 
@@ -69,13 +69,13 @@ public final class CustomDns {
         return servers.toArray(new String[0]);
     }
 
-    /**
-     * @return The addresses of the host, or null to use the system resolver.
-     */
     /** The lookups under way, by host: connections to a new host at once wait for one query, not one each. */
     private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.FutureTask<List<InetAddress>>> inFlight =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * @return The addresses of the host, or null to use the system resolver.
+     */
     public static List<InetAddress> lookup(String host) {
         if (host == null || !DnsModes.asksCustomServers(Settings.isCustomDnsEnabled(), Settings.getDnsMode())) return null;
         if (host.matches("[0-9.]+") || host.contains(":")) return null;

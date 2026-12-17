@@ -44,4 +44,7 @@ abstract class SettingsScreen {
 
     void onActivityResult(int requestCode, int resultCode, Intent data) {
     }
+
+    void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+    }
 }

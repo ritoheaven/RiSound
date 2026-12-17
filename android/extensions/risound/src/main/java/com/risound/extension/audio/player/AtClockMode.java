@@ -35,7 +35,7 @@ final class AtClockMode implements TimerMode {
         // An hour from now, rounded up to five minutes.
         Calendar later = Calendar.getInstance();
         later.setTimeInMillis(nowMs);
-        later.add(Calendar.MINUTE, 60 + InTimeMode.MINUTE_STEP - later.get(Calendar.MINUTE) % InTimeMode.MINUTE_STEP);
+        later.add(Calendar.MINUTE, 60 + (InTimeMode.MINUTE_STEP - later.get(Calendar.MINUTE) % InTimeMode.MINUTE_STEP) % InTimeMode.MINUTE_STEP);
         return later.get(Calendar.HOUR_OF_DAY) * 60 + later.get(Calendar.MINUTE);
     }
 

@@ -32,16 +32,16 @@
  * and grouped by {@code SettingsLayout}. A screen builds rows with {@code SettingsUi} and adds them to the list;
  * {@code SettingsPage} puts consecutive rows into a {@code SettingsGroup} card. Parameters of a feature that is on go in
  * {@code SubRows}. Shared row pieces: {@code ToggleRow}, {@code ActionRow}, {@code SettingRow}.</li>
- * <li>Search: {@code SettingsSearch} (the UI), {@code SearchRecorder} and {@code SettingsSearchIndex} collect every row
+ * <li>Search: {@code SettingsSearch} (the UI) and {@code SearchRecorder} collect every row
  * while the screens are built off screen, so a new row is found without being listed; the engine is in
  * {@code settings.search}.</li>
  * <li>Other: theme and wallpaper widgets ({@code ThemeSheet}, {@code ColorPickerSheet}, {@code HsvColorPicker},
  * {@code WallhavenScreen}), equalizer UI ({@code EqualizerPanel}, {@code EqualizerGraph}), {@code DataReset}
  * ("Reset data" keeps logins, settings and imports), {@code StorageUsage}, {@code TransferScreen} (the transfer from
  * Yandex Music, VK and YouTube Music, opened from "Your music"; one "Service" row picks whose account is shown; the
- * work itself is in {@code transfer}), {@code MotionBlurScreen} (the motion blur, opened from Appearance; the work is in
- * {@code motion}). The settings backup file is {@code SettingsTransfer} (pure) with {@code TransferFiles} (the disk);
- * the covers of playlists travel in it as one made-up value ({@code PlaylistCoversMerge}).</li>
+ * work itself is in {@code transfer}). The settings backup file is {@code SettingsTransfer} (pure) with
+ * {@code TransferFiles} (the disk); the covers of playlists travel in it as one made-up value
+ * ({@code PlaylistCoversMerge}).</li>
  * </ul>
  *
  * <p>Gotchas: saved keys must never change; users already have them. A section that is not listed in

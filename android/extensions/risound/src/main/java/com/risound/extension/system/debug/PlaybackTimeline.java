@@ -18,7 +18,7 @@ import com.risound.extension.system.shared.Reflect;
 import timber.log.Timber;
 
 /**
- * Personal build only: measures how long a track takes to start after a tap and says why.
+ * Measures how long a track takes to start after a tap and says why (the playback log setting, on by default).
  * <p>
  * SoundCloud logs every step of playback through Timber, but the release build plants no tree, so the
  * lines are thrown away. This tree catches the playback lines, writes them to {@link PlaybackLog} and
@@ -79,10 +79,18 @@ public final class PlaybackTimeline extends Timber.Tree {
             Object forest = forestField == null ? null : forestField.get(null);
             if (forest == null) throw new IllegalStateException("No Timber.Forest");
 
+            // By name first: uproot(Tree) has the same shape, and the order of the methods is not defined.
             Method plant = Reflect.method(forest.getClass(), method -> {
                 Class<?>[] parameters = method.getParameterTypes();
-                return parameters.length == 1 && parameters[0] == Timber.Tree.class;
+                return method.getName().equals("plant") && parameters.length == 1 && parameters[0] == Timber.Tree.class;
             });
+            if (plant == null) {
+                // A renamed plant: the shape is all that is left (and uproot has it too).
+                plant = Reflect.method(forest.getClass(), method -> {
+                    Class<?>[] parameters = method.getParameterTypes();
+                    return parameters.length == 1 && parameters[0] == Timber.Tree.class;
+                });
+            }
             if (plant != null) {
                 plant.invoke(forest, new PlaybackTimeline());
                 PlaybackLog.append("timeline", "---- app started, playback log on ----");

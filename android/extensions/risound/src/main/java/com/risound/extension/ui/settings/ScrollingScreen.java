@@ -52,7 +52,7 @@ abstract class ScrollingScreen extends SettingsScreen {
         if (savedY > 0) {
             final int targetY = savedY;
             scrollView.post(() -> {
-                if (scrollView != null) scrollView.scrollTo(0, targetY);
+                scrollView.scrollTo(0, targetY);
             });
         }
 
@@ -167,9 +167,20 @@ abstract class ScrollingScreen extends SettingsScreen {
                                 "Очистить временный кэш SoundCloud и обновить списки треков? Ваши настройки, импортированные треки и логин сохранятся.",
                                 "Clear temporary SoundCloud cache and refresh track lists? Settings, imported tracks, and login will be kept."))
                         .setPositiveButton(com.risound.extension.system.shared.Lang.text("Сбросить", "Reset"), (d, w) -> {
-                            DataReset.resetKeepingLogin(activity);
+                            // Deleting the data takes seconds and must not run on the main thread: the app froze
+                            // until Android offered to close it. The app restarts when it is done.
+                            android.content.Context context = activity.getApplicationContext();
                             android.widget.Toast.makeText(activity, com.risound.extension.system.shared.Lang.text(
-                                    "Кэш очищен. Перезапустите приложение.", "Cache cleared. Please restart."), android.widget.Toast.LENGTH_LONG).show();
+                                    "Очищаю кэш…", "Clearing cache…"), android.widget.Toast.LENGTH_LONG).show();
+                            Utils.runOnBackgroundThread(() -> {
+                                try {
+                                    // Waits for the settings to be on the disk, so not on the main thread.
+                                    Settings.flush();
+                                    DataReset.resetKeepingLogin(context);
+                                } finally {
+                                    Utils.runOnMainThread(() -> Utils.restartApp(context));
+                                }
+                            });
                         })
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();

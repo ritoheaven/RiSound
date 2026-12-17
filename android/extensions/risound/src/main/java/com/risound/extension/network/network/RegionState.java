@@ -85,8 +85,10 @@ final class RegionState {
     boolean publishCheck(int started, String fresh) {
         synchronized (lock) {
             if (started != generation) return false;
-            if (fresh != null) country = fresh;
-            else lastFailedCheck = System.currentTimeMillis();
+            if (fresh != null) {
+                if (!fresh.equals(country)) noticeShown = false;
+                country = fresh;
+            } else lastFailedCheck = System.currentTimeMillis();
             return true;
         }
     }

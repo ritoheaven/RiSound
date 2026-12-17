@@ -21,7 +21,7 @@ import com.risound.extension.system.shared.Dimens;
 import com.risound.extension.system.shared.Lang;
 
 /**
- * One cell of the catalogue grid (Wallhaven or Commons): the picture over a shimmering skeleton, with a small mark on
+ * One cell of the catalogue grid: the picture over a shimmering skeleton, with a small mark on
  * pictures that are not safe and another on a wide picture in a tall cell (only its middle is shown, as on the phone's
  * screen). {@link WallhavenGrid} makes the cells and tells them their size; the pictures come from a
  * {@link ThumbnailLoader}.

@@ -86,7 +86,16 @@ public final class AutoplayQueue {
             Object queue = queueOf(manager);
             int position = positionOf(manager);
             // A copy, taken under SoundCloud's lock.
-            List<?> items = (List<?>) queue.getClass().getMethod("items").invoke(queue);
+            List<?> items;
+            try {
+                items = (List<?>) queue.getClass().getMethod("items").invoke(queue);
+            } catch (NoSuchMethodException noItems) {
+                // A version without items(): the entries, copied under the lock SoundCloud changes them with.
+                List<?> entries = (List<?>) queue.getClass().getMethod("getEntries").invoke(queue);
+                synchronized (entries) {
+                    items = new ArrayList<>(entries);
+                }
+            }
             int from = Math.max(0, position - WINDOW);
             int to = Math.min(items.size(), Math.max(position, 0) + WINDOW);
             List<String> urns = new ArrayList<>(to - from);

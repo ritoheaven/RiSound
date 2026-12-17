@@ -91,30 +91,46 @@ public class StringRef {
 
     @NonNull
     private String value;
-    private boolean resolved;
+    private volatile boolean resolved;
 
     public StringRef(@NonNull String resName) {
         this.value = resName;
+    }
+
+    /**
+     * Drops the cached resources and the instances resolved from them.
+     * Called when {@link Utils#setContext(Context)} installs another context (a language override).
+     */
+    static synchronized void clearCache() {
+        resources = null;
+        packageName = null;
+        strings.clear();
     }
 
     @Override
     @NonNull
     public String toString() {
         if (!resolved) {
-            if (resources == null || packageName == null) {
-                var context = Utils.getContext();
-                resources = context.getResources();
-                packageName = context.getPackageName();
-            }
-            resolved = true;
-            if (resources != null) {
-                final int identifier = resources.getIdentifier(value, "string", packageName);
-                if (identifier == 0)
-                    Logger.printException(() -> "Resource not found: " + value);
-                else
-                    value = resources.getString(identifier);
-            } else {
-                Logger.printException(() -> "Could not resolve resources!");
+            // The context can be replaced while strings resolve, so the cached resources and the
+            // per instance value are read and written under one lock.
+            synchronized (StringRef.class) {
+                if (!resolved) {
+                    if (resources == null || packageName == null) {
+                        var context = Utils.getContext();
+                        resources = context.getResources();
+                        packageName = context.getPackageName();
+                    }
+                    if (resources != null) {
+                        final int identifier = resources.getIdentifier(value, "string", packageName);
+                        if (identifier == 0)
+                            Logger.printException(() -> "Resource not found: " + value);
+                        else
+                            value = resources.getString(identifier);
+                    } else {
+                        Logger.printException(() -> "Could not resolve resources!");
+                    }
+                    resolved = true;
+                }
             }
         }
         return value;

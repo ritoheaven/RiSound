@@ -94,6 +94,13 @@ public final class M3ExpressiveCheckBox extends CompoundButton {
     }
 
     @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        // The view may be gone before the animation ends: it is not kept running for it.
+        if (animator != null) animator.cancel();
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         float width = getWidth();
         float height = getHeight();

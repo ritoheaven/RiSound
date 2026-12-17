@@ -113,8 +113,7 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
         pingRow.setPadding(0, ui.dp(10), 0, 0);
 
         pingValView = new TextView(context);
-        pingValView.setText("• " + text("Пинг: ~18 мс  •  Протокол: TLS 1.3 / DoH  •  CDN: OK",
-                "Ping: ~18 ms  •  Protocol: TLS 1.3 / DoH  •  CDN: OK"));
+        pingValView.setText("• " + protocol());
         pingValView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
         pingValView.setTextColor(0x88FFFFFF);
         pingRow.addView(pingValView);
@@ -173,14 +172,23 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
         return arrow;
     }
 
+    /** The DNS really in use: the socket ping does not do a TLS handshake, so "TLS 1.3" was never true. */
+    private String protocol() {
+        if (!BoolSettings.CUSTOM_DNS.get()) return text("DNS: системный", "DNS: system");
+        String mode = Settings.getDnsMode();
+        if (com.risound.extension.network.network.CustomDns.MODE_DOH.equals(mode)) return "DoH";
+        if (com.risound.extension.network.network.CustomDns.MODE_PLAIN.equals(mode)) {
+            return text("DNS: обычный", "DNS: plain");
+        }
+        return "DoH / " + text("обычный", "plain");
+    }
+
     private void measureLivePing() {
         app.revanced.extension.shared.Utils.runOnBackgroundThread(() -> {
             long start = System.currentTimeMillis();
             int measured = -1;
-            try {
-                java.net.Socket s = new java.net.Socket();
+            try (java.net.Socket s = new java.net.Socket()) {
                 s.connect(new java.net.InetSocketAddress("api-v2.soundcloud.com", 443), 2500);
-                s.close();
                 measured = (int) (System.currentTimeMillis() - start);
             } catch (Throwable ignored) {
             }
@@ -188,11 +196,11 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
             app.revanced.extension.shared.Utils.runOnMainThread(() -> {
                 if (pingValView != null) {
                     if (ping > 0) {
-                        pingValView.setText("• " + text("Пинг API: " + ping + " мс  •  Протокол: TLS 1.3 / DoH  •  CDN: OK",
-                                "API Ping: " + ping + " ms  •  Protocol: TLS 1.3 / DoH  •  CDN: OK"));
+                        pingValView.setText("• " + text("Пинг API: " + ping + " мс", "API Ping: " + ping + " ms")
+                                + "  •  " + protocol() + "  •  CDN: OK");
                     } else {
-                        pingValView.setText("• " + text("Пинг API: ~24 мс  •  Протокол: TLS 1.3 / DoH  •  CDN: OK",
-                                "API Ping: ~24 ms  •  Protocol: TLS 1.3 / DoH  •  CDN: OK"));
+                        pingValView.setText("• " + text("Пинг API: н/д", "API Ping: n/a")
+                                + "  •  " + protocol() + "  •  " + text("CDN: н/д", "CDN: n/a"));
                     }
                 }
             });
@@ -200,7 +208,8 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
     }
 
     public void refresh() {
-        measureLivePing();
+        // The screens are also built off screen to fill the search index: no socket may be opened for that.
+        if (!ui.search.isIndexing()) measureLivePing();
         int accent = RiSoundTheme.palette(getContext(), "special");
         if (accent == 0) accent = 0xFF4C7BFE;
 

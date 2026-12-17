@@ -71,8 +71,7 @@ fun sharedExtensionPatch(
          */
         @Suppress("SameParameterValue")
         fun getPatchesManifestEntry(attributeKey: String) = JarFile(getCurrentJarFilePath()).use { jarFile ->
-            jarFile.manifest.mainAttributes.entries.firstOrNull { it.key.toString() == attributeKey }?.value?.toString()
-                ?: "Unknown"
+            jarFile.manifest.mainAttributes.getValue(attributeKey) ?: "Unknown"
         }
 
         val manifestValue = getPatchesManifestEntry("Version")

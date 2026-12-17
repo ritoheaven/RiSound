@@ -24,7 +24,7 @@
  * <p>Settings: the greeting is remembered in its own preferences file {@code risound_welcome} (key {@code shown_v2};
  * raising the suffix shows the greeting once more to everybody).
  *
- * <p>Gotchas: {@code isShownThisLaunch()} is how other prompts ({@code download.MusicAccess},
- * {@code player.VivoHintScheduler}) wait for the next launch; keep it true while the greeting is up.
+ * <p>Gotchas: {@code isShownThisLaunch()} is how other prompts ({@code download.MusicAccess})
+ * wait for the next launch; keep it true while the greeting is up.
  */
 package com.risound.extension.system.permissions;

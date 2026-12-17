@@ -275,24 +275,6 @@ public abstract class Setting<T> {
     }
 
     /**
-     * Sets, but does _not_ persistently save the value.
-     * This method is only to be used by the Settings preference code.
-     * <p>
-     * This intentionally is a static method to deter
-     * accidental usage when {@link #save(Object)} was intended.
-     */
-    public static void privateSetValueFromString(Setting<?> setting, String newValue) {
-        setting.setValueFromString(newValue);
-
-        // Clear the preference value since default is used, to allow changing
-        // the changing the default for a future release.  Without this after upgrading
-        // the saved value will be whatever was the default when the app was first installed.
-        if (setting.isSetToDefault()) {
-            setting.removeFromPreferences();
-        }
-    }
-
-    /**
      * Sets the value of {@link #value}, but do not save to {@link #preferences}.
      */
     protected abstract void setValueFromString(String newValue);
@@ -453,7 +435,7 @@ public abstract class Setting<T> {
      */
     public static boolean importFromJSON(Context alertDialogContext, String settingsJsonString) {
         try {
-            if (!settingsJsonString.matches("[\\s\\S]*\\{")) {
+            if (!settingsJsonString.trim().startsWith("{")) {
                 settingsJsonString = '{' + settingsJsonString + '}'; // Restore outer JSON braces
             }
             JSONObject json = new JSONObject(settingsJsonString);

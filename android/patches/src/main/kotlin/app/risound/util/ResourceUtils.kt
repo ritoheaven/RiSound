@@ -208,3 +208,21 @@ internal fun ResourcePatchContext.findPlayStoreServicesVersion(): Int =
         ).textContent.toInt()
     }
 
+/**
+ * Makes sure res/values/glance_attrs.xml exists with the Glance attribute the app's widgets reference.
+ * The file is only created when missing: an existing one can declare other Glance attributes.
+ */
+internal fun ResourcePatchContext.ensureGlanceAttrs() {
+    val glanceAttrs = get("res/values/glance_attrs.xml")
+    if (glanceAttrs.exists()) return
+
+    glanceAttrs.parentFile.mkdirs()
+    glanceAttrs.writeText(
+        """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="glance_isTopLevelLayout" format="boolean" />
+</resources>
+""",
+    )
+}
+

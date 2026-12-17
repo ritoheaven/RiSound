@@ -43,6 +43,8 @@ public final class DownloadPlaylistPatch {
     private static final String DELETE_ROW_TAG = "risound_playlist_delete_row";
     private static final Pattern PLAYLIST_ID = Pattern.compile("^soundcloud:playlists:(\\d+)$");
     private static final int TRACKS_PER_REQUEST = 50;
+    /** The most pages of liked tracks read, as the transfer sources cap theirs: a list that never ends is cut here. */
+    private static final int MAX_LIKES_PAGES = 200;
     /** File links resolved at the same time during a check. */
     private static final int PARALLEL_CHECKS = 4;
     /** Tracks without an answer are asked again this many times, after these pauses, and then a few at a time. */
@@ -254,7 +256,6 @@ public final class DownloadPlaylistPatch {
         return downloaded;
     }
 
-    /** The ids of all liked tracks, newest first, from the server; null if it did not answer. */
     /**
      * The tracks the server has in the likes of the user, asked now (not the phone's own list).
      *
@@ -269,6 +270,7 @@ public final class DownloadPlaylistPatch {
         }
     }
 
+    /** The ids of all liked tracks, newest first, from the server; null if it did not answer. */
     private static List<String> likedTrackIds() throws Exception {
         String[] me = DownloadTrackPatch.apiGet("https://api-v2.soundcloud.com/me");
         if (me[1] == null) {
@@ -278,7 +280,7 @@ public final class DownloadPlaylistPatch {
         long userId = new JSONObject(me[1]).getLong("id");
         List<String> ids = new ArrayList<>();
         String url = "https://api-v2.soundcloud.com/users/" + userId + "/track_likes?limit=200&linked_partitioning=1";
-        while (url != null) {
+        for (int pages = 0; url != null && pages < MAX_LIKES_PAGES; pages++) {
             String[] page = DownloadTrackPatch.apiGet(url);
             if (page[1] == null) {
                 // Also on a later page: the pages read so far went back as the whole list, so a check said "all
@@ -293,7 +295,9 @@ public final class DownloadPlaylistPatch {
                 JSONObject track = likes.getJSONObject(i).optJSONObject("track");
                 if (track != null && track.has("id")) ids.add(String.valueOf(track.getLong("id")));
             }
-            url = json.isNull("next_href") ? null : json.optString("next_href", null);
+            String next = json.isNull("next_href") ? null : json.optString("next_href", null);
+            // The same url again would read the same page forever.
+            url = url.equals(next) ? null : next;
         }
         int count = ids.size();
         Logger.printInfo(() -> "Liked tracks for the check: " + count);
@@ -314,7 +318,11 @@ public final class DownloadPlaylistPatch {
         }
         List<String> ids = new ArrayList<>();
         JSONArray tracks = new JSONObject(playlist[1]).getJSONArray("tracks");
-        for (int i = 0; i < tracks.length(); i++) ids.add(String.valueOf(tracks.getJSONObject(i).getLong("id")));
+        for (int i = 0; i < tracks.length(); i++) {
+            // A blocked or removed track is a null in the list: it is skipped, not an error for the whole playlist.
+            JSONObject track = tracks.optJSONObject(i);
+            if (track != null && track.has("id")) ids.add(String.valueOf(track.getLong("id")));
+        }
 
         // Tracks added on the phone are not on the server: without them a playlist made of them looks empty.
         for (String entry : com.risound.extension.download.local.LocalAdditions.getShownEntries("soundcloud:playlists:" + playlistId)) {

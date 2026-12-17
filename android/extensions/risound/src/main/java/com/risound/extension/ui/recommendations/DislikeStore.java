@@ -61,7 +61,7 @@ final class DislikeStore {
         return titles().containsKey(urn);
     }
 
-    /** A copy of the disliked tracks, the newest last: urn to title. */
+    /** A copy of the disliked tracks, urn to title. */
     static Map<String, String> copy() {
         return new LinkedHashMap<>(titles());
     }

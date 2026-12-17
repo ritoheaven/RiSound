@@ -213,15 +213,18 @@ public final class Rx {
             return null;
         });
 
+        boolean subscribed = false;
         for (Method method : reactive.getClass().getMethods()) {
             Class<?>[] parameters = method.getParameterTypes();
             if (method.getName().equals("subscribe") && parameters.length == 2
                     && parameters[0] == consumer && parameters[1] == consumer) {
                 disposable.set(method.invoke(reactive, onItem, onError));
+                subscribed = true;
                 break;
             }
         }
-        latch.await(timeout, unit);
+        // Nothing subscribed means nothing will ever count the latch down: do not wait out the whole timeout.
+        if (subscribed) latch.await(timeout, unit);
 
         Object subscription = disposable.get();
         if (subscription != null) {

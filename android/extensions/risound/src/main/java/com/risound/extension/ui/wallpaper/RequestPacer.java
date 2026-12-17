@@ -1,11 +1,13 @@
 package com.risound.extension.ui.wallpaper;
 
+import android.os.SystemClock;
+
 import java.io.IOException;
 
 /**
  * Spaces the calls to one service out: {@link #pause} returns once at least the gap has passed since the call before it,
- * from whatever thread. Wallhaven allows 45 calls a minute and Commons asks for a polite pace; the two keep one pacer
- * each instead of one copy of this wait each.
+ * from whatever thread. Wallhaven allows 45 calls a minute; the calls keep one pacer instead of one copy of this wait
+ * each.
  */
 final class RequestPacer {
     private final long gapMs;
@@ -19,7 +21,7 @@ final class RequestPacer {
     /** Waits for the gap since the last call and counts this one. Blocks: call it off the main thread. */
     void pause() throws IOException {
         synchronized (lock) {
-            long wait = lastCall + gapMs - System.currentTimeMillis();
+            long wait = lastCall + gapMs - SystemClock.elapsedRealtime();
             if (wait > 0) {
                 try {
                     Thread.sleep(wait);
@@ -28,7 +30,7 @@ final class RequestPacer {
                     throw new IOException("Interrupted");
                 }
             }
-            lastCall = System.currentTimeMillis();
+            lastCall = SystemClock.elapsedRealtime();
         }
     }
 }

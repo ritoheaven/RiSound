@@ -169,8 +169,10 @@ public final class RegionGuard {
 
     private static boolean isSoundCloudHost(String host) {
         host = host.toLowerCase(Locale.US);
-        return host.endsWith("soundcloud.com") || host.endsWith("sndcdn.com") || host.endsWith("soundcloud.cloud")
-                || host.endsWith("snd.sc");
+        for (String domain : new String[]{"soundcloud.com", "sndcdn.com", "soundcloud.cloud", "snd.sc"}) {
+            if (host.equals(domain) || host.endsWith("." + domain)) return true;
+        }
+        return false;
     }
 
     /**

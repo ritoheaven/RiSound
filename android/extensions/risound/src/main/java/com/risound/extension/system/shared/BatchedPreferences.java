@@ -2,6 +2,7 @@ package com.risound.extension.system.shared;
 
 import android.content.SharedPreferences;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -26,7 +27,11 @@ public final class BatchedPreferences implements SharedPreferences {
     static final long FLUSH_MS = 2_000;
     /** Stands for a key removed by a change that waits. */
     private static final Object REMOVED = new Object();
-    private static final Map<SharedPreferences, BatchedPreferences> WRAPPERS = new WeakHashMap<>();
+    /**
+     * The one wrapper of each file. The value is weak: a wrapper holds its file strongly, so a weak key with a strong
+     * value would never be collected. A wrapper with changes still waiting stays alive through its posted flush.
+     */
+    private static final Map<SharedPreferences, WeakReference<BatchedPreferences>> WRAPPERS = new WeakHashMap<>();
 
     private final SharedPreferences disk;
     /** The changes not on the disk yet: a value, or {@link #REMOVED}. Guarded by this. */
@@ -42,17 +47,24 @@ public final class BatchedPreferences implements SharedPreferences {
     public static SharedPreferences of(SharedPreferences disk) {
         if (disk == null) return null;
         synchronized (WRAPPERS) {
-            BatchedPreferences wrapper = WRAPPERS.get(disk);
-            if (wrapper == null) WRAPPERS.put(disk, wrapper = new BatchedPreferences(disk));
+            WeakReference<BatchedPreferences> reference = WRAPPERS.get(disk);
+            BatchedPreferences wrapper = reference == null ? null : reference.get();
+            if (wrapper == null) {
+                wrapper = new BatchedPreferences(disk);
+                WRAPPERS.put(disk, new WeakReference<>(wrapper));
+            }
             return wrapper;
         }
     }
 
     /** Writes the changes of every file that wait: a screen left the front, and the app may be ended in the background. */
     public static void flushAll() {
-        java.util.List<BatchedPreferences> all;
+        java.util.List<BatchedPreferences> all = new java.util.ArrayList<>();
         synchronized (WRAPPERS) {
-            all = new java.util.ArrayList<>(WRAPPERS.values());
+            for (WeakReference<BatchedPreferences> reference : WRAPPERS.values()) {
+                BatchedPreferences wrapper = reference.get();
+                if (wrapper != null) all.add(wrapper);
+            }
         }
         for (BatchedPreferences wrapper : all) wrapper.flush();
     }

@@ -7,29 +7,19 @@ import static com.risound.extension.system.shared.Lang.text;
  * ones Android's effects take. Used by {@link TrackVersions} and the software effects of the player ({@code player/dsp}).
  */
 public enum VersionStrength {
-    OFF("off", "Выкл", "Off", 0, 0, 0),
-    LOW("low", "Слабо", "Weak", 400, 1100, -1800),
-    MID("mid", "Средне", "Medium", 700, 2200, -1100),
-    HIGH("high", "Сильно", "Strong", 1000, 3800, -600);
+    OFF("off", "Выкл", "Off"),
+    LOW("low", "Слабо", "Weak"),
+    MID("mid", "Средне", "Medium"),
+    HIGH("high", "Сильно", "Strong");
 
     /** What is stored in the setting. */
     public final String key;
     private final String russian, english;
-    /** The bass boost strength in permille (0..1000). */
-    public final int bassPermille;
-    /** How long the reverb tail lasts, in milliseconds. */
-    public final int reverbDecayMillis;
-    /** The level of the reverb against the dry sound, in millibels (0 is as loud as the sound itself). */
-    public final int reverbLevelMillibels;
 
-    VersionStrength(String key, String russian, String english, int bassPermille, int reverbDecayMillis,
-                    int reverbLevelMillibels) {
+    VersionStrength(String key, String russian, String english) {
         this.key = key;
         this.russian = russian;
         this.english = english;
-        this.bassPermille = bassPermille;
-        this.reverbDecayMillis = reverbDecayMillis;
-        this.reverbLevelMillibels = reverbLevelMillibels;
     }
 
     public String label() {

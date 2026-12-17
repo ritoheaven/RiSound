@@ -471,8 +471,11 @@ final class MergePicker {
             if (closed) return;
             Bitmap bitmap = LocalCovers.thumbnail(address, dp(COVER_DP));
             if (bitmap == null) return;
-            THUMBNAILS.put(address, bitmap);
-            if (!closed) Utils.runOnMainThread(() -> showCover(view, bitmap));
+            // The cache is not thread-safe: written, read and resized on the main thread only.
+            if (!closed) Utils.runOnMainThread(() -> {
+                THUMBNAILS.put(address, bitmap);
+                showCover(view, bitmap);
+            });
         });
     }
 

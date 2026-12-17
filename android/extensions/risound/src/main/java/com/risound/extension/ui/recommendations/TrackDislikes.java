@@ -37,7 +37,7 @@ public final class TrackDislikes {
         return DislikeStore.contains(TrackUrn.normalize(urn));
     }
 
-    /** Disliked tracks, the newest last: urn to title. */
+    /** Disliked tracks: urn to title. */
     public static synchronized Map<String, String> getAll() {
         return DislikeStore.copy();
     }

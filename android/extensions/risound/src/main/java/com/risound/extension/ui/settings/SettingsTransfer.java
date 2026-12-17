@@ -278,12 +278,19 @@ final class SettingsTransfer {
             if (!isKnownType(section.getKey())) {
                 // A type a newer version added.
                 counts[0] += values.size();
-                leftOut.addAll(values.keySet());
+                for (String key : values.keySet()) leftOut.add(modernKey(key));
                 continue;
             }
             for (Map.Entry<String, Object> value : values.entrySet()) {
                 String key = value.getKey();
-                if (!source.carries(key) || TransferPlan.isDuplicateLegacyKey(key, allKeys)) {
+                if (TransferPlan.isDuplicateLegacyKey(key, allKeys)) {
+                    counts[0]++;
+                    continue;
+                }
+                // A file of the old "arsound-settings" keeps the old key names: take them as the modern ones, or the
+                // values land under keys nothing reads, and the import resets the modern keys they were renamed to.
+                key = modernKey(key);
+                if (!source.carries(key)) {
                     counts[0]++;
                     continue;
                 }
@@ -297,6 +304,11 @@ final class SettingsTransfer {
                 into.put(key, typed);
             }
         }
+    }
+
+    /** The modern name of a key a file of the old "arsound-settings" still writes with its old prefix. */
+    private static String modernKey(String key) {
+        return key.startsWith("arsound_") ? "risound_" + key.substring("arsound_".length()) : key;
     }
 
     /** A value of the JSON turned into the type its section names, or null if it is not that type. */
@@ -398,6 +410,9 @@ final class SettingsTransfer {
             for (String key : here.keySet()) {
                 // A merged key is part of this phone too: never removed.
                 if (source.mergeOf(key) != null) continue;
+                // A number JSON cannot hold is never in a file: an import of a file made here must not delete it.
+                Object value = here.get(key);
+                if (value instanceof Float && (((Float) value).isNaN() || ((Float) value).isInfinite())) continue;
                 if (source.carries(key) && !file.getValue().containsKey(key) && !leftOut.contains(key)) {
                     changes.removalsOf(file.getKey()).add(key);
                 }

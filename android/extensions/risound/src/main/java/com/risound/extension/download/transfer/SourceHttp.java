@@ -11,7 +11,7 @@ import java.util.Map;
 
 import com.risound.extension.network.network.StreamText;
 
-/** The POST requests of the VK and YouTube Music sources: tried three times, "Stop" honoured between the tries. */
+/** The HTTP requests of the sources: tried three times, "Stop" honoured between the tries. */
 final class SourceHttp {
     /** The service answered with an error status that a new try does not change. */
     static final class StatusException extends IOException {
@@ -26,8 +26,19 @@ final class SourceHttp {
     private SourceHttp() {
     }
 
-    /** The body of a 200 answer. */
+    /** The body of a 200 answer to a GET. */
+    static String get(String url, Map<String, String> headers) throws IOException {
+        return request("GET", url, headers, null, null);
+    }
+
+    /** The body of a 200 answer to a POST. */
     static String post(String url, Map<String, String> headers, String contentType, String body) throws IOException {
+        return request("POST", url, headers, contentType, body);
+    }
+
+    /** The body of a 200 answer. @param body Null for a GET. */
+    private static String request(String method, String url, Map<String, String> headers, String contentType,
+                                  String body) throws IOException {
         IOException failure = null;
         for (int attempt = 0; attempt < 3; attempt++) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Transfer stopped");
@@ -36,16 +47,18 @@ final class SourceHttp {
             try {
                 connection.setConnectTimeout(10_000);
                 connection.setReadTimeout(20_000);
-                connection.setRequestMethod("POST");
+                connection.setRequestMethod(method);
                 // A redirect would carry the session's cookies and headers to wherever it leads.
                 connection.setInstanceFollowRedirects(false);
-                connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", contentType);
                 for (Map.Entry<String, String> header : headers.entrySet()) {
                     connection.setRequestProperty(header.getKey(), header.getValue());
                 }
-                try (OutputStream out = connection.getOutputStream()) {
-                    out.write(body.getBytes(StandardCharsets.UTF_8));
+                if (body != null) {
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", contentType);
+                    try (OutputStream out = connection.getOutputStream()) {
+                        out.write(body.getBytes(StandardCharsets.UTF_8));
+                    }
                 }
                 int code = connection.getResponseCode();
                 if (code == 200) {

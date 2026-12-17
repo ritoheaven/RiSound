@@ -8,7 +8,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -20,18 +19,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.preference.Preference;
-import android.preference.PreferenceGroup;
-import android.preference.PreferenceScreen;
-import android.util.Pair;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
 import android.widget.Toast;
 
 import androidx.annotation.ColorInt;
@@ -39,17 +32,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.text.Bidi;
-import java.text.Collator;
-import java.text.Normalizer;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.Callable;
-import java.util.concurrent.Future;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -58,7 +42,6 @@ import java.util.regex.Pattern;
 import app.revanced.extension.shared.settings.AppLanguage;
 import app.revanced.extension.shared.settings.BaseSettings;
 import app.revanced.extension.shared.settings.BooleanSetting;
-import app.revanced.extension.shared.settings.preference.ReVancedAboutPreference;
 import app.revanced.extension.shared.ui.Dim;
 
 public class Utils {
@@ -67,7 +50,6 @@ public class Utils {
     static volatile Context context;
 
     private static String versionName;
-    private static String applicationLabel;
 
     @ColorInt
     private static int darkColor = Color.BLACK;
@@ -75,18 +57,9 @@ public class Utils {
     private static int lightColor = Color.WHITE;
 
     @Nullable
-    private static Boolean isDarkModeEnabled;
-
-    private static boolean appIsUsingBoldIcons;
-
-    // Cached Collator instance with its locale.
-    @Nullable
-    private static Locale cachedCollatorLocale;
-    @Nullable
-    private static Collator cachedCollator;
+    private static volatile Boolean isDarkModeEnabled;
 
     private static final Pattern PUNCTUATION_PATTERN = Pattern.compile("\\p{P}+");
-    private static final Pattern DIACRITICS_PATTERN = Pattern.compile("\\p{M}");
 
     private Utils() {
     } // utility class
@@ -134,22 +107,6 @@ public class Utils {
         }
 
         return versionName;
-    }
-
-    @SuppressWarnings("unused")
-    public static String getApplicationName() {
-        if (applicationLabel == null) {
-            try {
-                ApplicationInfo applicationInfo = getPackageInfo().applicationInfo;
-                applicationLabel = (String) applicationInfo.loadLabel(context.getPackageManager());
-            } catch (Exception ex) {
-                Logger.printException(() -> "Failed to get application name", ex);
-                // Not kept, as for the version name.
-                return "Unknown";
-            }
-        }
-
-        return applicationLabel;
     }
 
     /**
@@ -284,10 +241,6 @@ public class Utils {
         });
     }
 
-    public static <T> Future<T> submitOnBackgroundThread(Callable<T> call) {
-        return backgroundThreadPool.submit(call);
-    }
-
     /**
      * Simulates a delay by doing meaningless calculations.
      * Used for debugging to verify UI timeout logic.
@@ -305,22 +258,6 @@ public class Utils {
         // Return the value, otherwise the compiler or VM might optimize and remove the meaningless time-wasting work,
         // leaving an empty loop that hammers on the System.currentTimeMillis native call.
         return meaninglessValue;
-    }
-
-    public static boolean containsAny(String value, String... targets) {
-        return indexOfFirstFound(value, targets) >= 0;
-    }
-
-    public static int indexOfFirstFound(String value, String... targets) {
-        if (isNotEmpty(value)) {
-            for (String string : targets) {
-                if (!string.isEmpty()) {
-                    final int indexOf = value.indexOf(string);
-                    if (indexOf >= 0) return indexOf;
-                }
-            }
-        }
-        return -1;
     }
 
     /**
@@ -374,14 +311,6 @@ public class Utils {
         return getContext().getResources().getString(id);
     }
 
-    public static int getResourceInteger(String resourceIdentifierName) throws Resources.NotFoundException {
-        return getContext().getResources().getInteger(getResourceIdentifierOrThrow(ResourceType.INTEGER, resourceIdentifierName));
-    }
-
-    public static Animation getResourceAnimation(String resourceIdentifierName) throws Resources.NotFoundException {
-        return AnimationUtils.loadAnimation(getContext(), getResourceIdentifierOrThrow(ResourceType.ANIM, resourceIdentifierName));
-    }
-
     @ColorInt
     public static int getResourceColor(String resourceIdentifierName) throws Resources.NotFoundException {
         //noinspection deprecation
@@ -392,25 +321,8 @@ public class Utils {
         return getContext().getResources().getDimensionPixelSize(getResourceIdentifierOrThrow(ResourceType.DIMEN, resourceIdentifierName));
     }
 
-    public static float getResourceDimension(String resourceIdentifierName) throws Resources.NotFoundException {
-        return getContext().getResources().getDimension(getResourceIdentifierOrThrow(ResourceType.DIMEN, resourceIdentifierName));
-    }
-
-    public static String[] getResourceStringArray(String resourceIdentifierName) throws Resources.NotFoundException {
-        return getContext().getResources().getStringArray(getResourceIdentifierOrThrow(ResourceType.ARRAY, resourceIdentifierName));
-    }
-
     public interface MatchFilter<T> {
         boolean matches(T object);
-    }
-
-    /**
-     * Includes sub children.
-     */
-    public static <R extends View> R getChildViewByResourceName(View view, String str) {
-        var child = view.findViewById(Utils.getResourceIdentifierOrThrow(ResourceType.ID, str));
-        //noinspection unchecked
-        return (R) child;
     }
 
     /**
@@ -435,25 +347,6 @@ public class Utils {
             }
         }
 
-        return null;
-    }
-
-    @Nullable
-    public static ViewParent getParentView(View view, int nthParent) {
-        ViewParent parent = view.getParent();
-
-        int currentDepth = 0;
-        while (++currentDepth < nthParent && parent != null) {
-            parent = parent.getParent();
-        }
-
-        if (currentDepth == nthParent) {
-            return parent;
-        }
-
-        final int currentDepthLog = currentDepth;
-        Logger.printDebug(() -> "Could not find parent view of depth: " + nthParent
-                + " and instead found at: " + currentDepthLog + " view: " + view);
         return null;
     }
 
@@ -502,6 +395,8 @@ public class Utils {
             config.setLocale(language.getLocale());
             context = appContext.createConfigurationContext(config);
         }
+        // Strings resolved from the context before this call (the base one) must be looked up again.
+        StringRef.clearCache();
 
         setThemeLightColor(getThemeColor(getThemeLightColorResourceName(), Color.WHITE));
         setThemeDarkColor(getThemeColor(getThemeDarkColorResourceName(), Color.BLACK));
@@ -516,11 +411,6 @@ public class Utils {
 
     public static boolean isNotEmpty(@Nullable String str) {
         return str != null && !str.isEmpty();
-    }
-
-    @SuppressWarnings("unused")
-    public static boolean isTablet() {
-        return context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
     }
 
     @Nullable
@@ -567,23 +457,6 @@ public class Utils {
         return isRightToLeft
                 ? "\u200F"  // u200F = right to left character.
                 : "\u200E"; // u200E = left to right character.
-    }
-
-    /**
-     * @return if the text contains at least 1 number character,
-     *         including any Unicode numbers such as Arabic.
-     */
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    public static boolean containsNumber(CharSequence text) {
-        for (int index = 0, length = text.length(); index < length;) {
-            final int codePoint = Character.codePointAt(text, index);
-            if (Character.isDigit(codePoint)) {
-                return true;
-            }
-            index += Character.charCount(codePoint);
-        }
-
-        return false;
     }
 
     /**
@@ -775,15 +648,6 @@ public class Utils {
         }
     }
 
-    /**
-     * @throws IllegalStateException if the calling thread is _on_ the main thread.
-     */
-    public static void verifyOffMainThread() throws IllegalStateException {
-        if (isCurrentlyOnMainThread()) {
-            throw new IllegalStateException("Must call _off_ the main thread");
-        }
-    }
-
     public static void openLink(String url) {
         try {
             Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(url));
@@ -824,7 +688,7 @@ public class Utils {
         if (networkContext == null) {
             return NetworkType.NONE;
         }
-        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        ConnectivityManager cm = (ConnectivityManager) networkContext.getSystemService(Context.CONNECTIVITY_SERVICE);
         var networkInfo = cm.getActiveNetworkInfo();
 
         if (networkInfo == null || !networkInfo.isConnected()) {
@@ -833,28 +697,6 @@ public class Utils {
         var type = networkInfo.getType();
         return (type == ConnectivityManager.TYPE_MOBILE)
                 || (type == ConnectivityManager.TYPE_BLUETOOTH) ? NetworkType.MOBILE : NetworkType.OTHER;
-    }
-
-    /**
-     * Hides a view by setting its layout width and height to 0dp.
-     * Handles null layout params safely.
-     *
-     * @param view The view to hide. If null, does nothing.
-     */
-    public static void hideViewByLayoutParams(@Nullable View view) {
-        if (view == null) return;
-
-        ViewGroup.LayoutParams params = view.getLayoutParams();
-
-        if (params == null) {
-            // Create generic 0x0 layout params accepted by all ViewGroups.
-            params = new ViewGroup.LayoutParams(0, 0);
-        } else {
-            params.width = 0;
-            params.height = 0;
-        }
-
-        view.setLayoutParams(params);
     }
 
     /**
@@ -881,21 +723,6 @@ public class Utils {
 
         window.setAttributes(params); // Apply window attributes.
         window.setBackgroundDrawable(null); // Remove default dialog background
-    }
-
-    /**
-     * @return If the unpatched app is currently using bold icons.
-     */
-    public static boolean appIsUsingBoldIcons() {
-        return appIsUsingBoldIcons;
-    }
-
-    /**
-     * Controls if ReVanced bold icons are shown in various places.
-     * @param boldIcons If the app is currently using bold icons.
-     */
-    public static void setAppIsUsingBoldIcons(boolean boldIcons) {
-        appIsUsingBoldIcons = boldIcons;
     }
 
     /**
@@ -1021,174 +848,12 @@ public class Utils {
     }
 
     /**
-     * {@link PreferenceScreen} and {@link PreferenceGroup} sorting styles.
-     */
-    private enum Sort {
-        /**
-         * Sort by the localized preference title.
-         */
-        BY_TITLE("_sort_by_title"),
-
-        /**
-         * Sort by the preference keys.
-         */
-        BY_KEY("_sort_by_key"),
-
-        /**
-         * Unspecified sorting.
-         */
-        UNSORTED("_sort_by_unsorted");
-
-        final String keySuffix;
-
-        Sort(String keySuffix) {
-            this.keySuffix = keySuffix;
-        }
-
-        static Sort fromKey(@Nullable String key, Sort defaultSort) {
-            if (key != null) {
-                for (Sort sort : values()) {
-                    if (key.endsWith(sort.keySuffix)) {
-                        return sort;
-                    }
-                }
-            }
-            return defaultSort;
-        }
-    }
-
-    /**
      * Removes punctuation and converts text to lowercase. Returns an empty string if input is null.
      */
     public static String removePunctuationToLowercase(@Nullable CharSequence original) {
         if (original == null) return "";
         return PUNCTUATION_PATTERN.matcher(original).replaceAll("")
                 .toLowerCase(BaseSettings.REVANCED_LANGUAGE.get().getLocale());
-    }
-
-    /**
-     * Normalizes text for search: applies NFD, removes diacritics, and lowercases (locale-neutral).
-     * Returns an empty string if input is null.
-     */
-    public static String normalizeTextToLowercase(@Nullable CharSequence original) {
-        if (original == null) return "";
-        return DIACRITICS_PATTERN.matcher(Normalizer.normalize(original, Normalizer.Form.NFD))
-                .replaceAll("").toLowerCase(Locale.ROOT);
-    }
-
-    /**
-     * Returns a cached Collator for the current locale, or creates a new one if locale changed.
-     */
-    private static Collator getCollator() {
-        Locale currentLocale = BaseSettings.REVANCED_LANGUAGE.get().getLocale();
-
-        if (cachedCollator == null || !currentLocale.equals(cachedCollatorLocale)) {
-            cachedCollatorLocale = currentLocale;
-            cachedCollator = Collator.getInstance(currentLocale);
-            cachedCollator.setStrength(Collator.SECONDARY); // Case-insensitive, diacritic-insensitive.
-        }
-
-        return cachedCollator;
-    }
-
-    /**
-     * Sorts a {@link PreferenceGroup} and all nested subgroups by title or key.
-     * <p>
-     * The sort order is controlled by the {@link Sort} suffix present in the preference key.
-     * Preferences without a key or without a {@link Sort} suffix remain in their original order.
-     * <p>
-     * Sorting is performed using {@link Collator} with the current user locale,
-     * ensuring correct alphabetical ordering for all supported languages
-     * (e.g., Ukrainian "і", German "ß", French accented characters, etc.).
-     *
-     * @param group the {@link PreferenceGroup} to sort
-     */
-    @SuppressWarnings("deprecation")
-    public static void sortPreferenceGroups(PreferenceGroup group) {
-        Sort groupSort = Sort.fromKey(group.getKey(), Sort.UNSORTED);
-        List<Pair<String, Preference>> preferences = new ArrayList<>();
-
-        // Get cached Collator for locale-aware string comparison.
-        Collator collator = getCollator();
-
-        for (int i = 0, prefCount = group.getPreferenceCount(); i < prefCount; i++) {
-            Preference preference = group.getPreference(i);
-
-            final Sort preferenceSort;
-            if (preference instanceof PreferenceGroup subGroup) {
-                sortPreferenceGroups(subGroup);
-                preferenceSort = groupSort; // Sort value for groups is for it's content, not itself.
-            } else {
-                // Allow individual preferences to set a key sorting.
-                // Used to force a preference to the top or bottom of a group.
-                preferenceSort = Sort.fromKey(preference.getKey(), groupSort);
-            }
-
-            final String sortValue;
-            switch (preferenceSort) {
-                case BY_TITLE:
-                    sortValue = removePunctuationToLowercase(preference.getTitle());
-                    break;
-                case BY_KEY:
-                    sortValue = preference.getKey();
-                    break;
-                case UNSORTED:
-                    continue; // Keep original sorting.
-                default:
-                    throw new IllegalStateException();
-            }
-
-            preferences.add(new Pair<>(sortValue, preference));
-        }
-
-        // Sort the list using locale-specific collation rules.
-        Collections.sort(preferences, (pair1, pair2)
-                -> collator.compare(pair1.first, pair2.first));
-
-        // Reassign order values to reflect the new sorted sequence
-        int index = 0;
-        for (Pair<String, Preference> pair : preferences) {
-            int order = index++;
-            Preference pref = pair.second;
-
-            // Move any screens, intents, and the one off About preference to the top.
-            if (pref instanceof PreferenceScreen || pref instanceof ReVancedAboutPreference
-                    || pref.getIntent() != null) {
-                // Any arbitrary large number.
-                order -= 1000;
-            }
-
-            pref.setOrder(order);
-        }
-    }
-
-    /**
-     * Set all preferences to multiline titles if the device is not using an English variant.
-     * The English strings are heavily scrutinized and all titles fit on screen
-     * except 2 or 3 preference strings and those do not affect readability.
-     * <p>
-     * Allowing multiline for those 2 or 3 English preferences looks weird and out of place,
-     * and visually it looks better to clip the text and keep all titles 1 line.
-     */
-    @SuppressWarnings("deprecation")
-    public static void setPreferenceTitlesToMultiLineIfNeeded(PreferenceGroup group) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return;
-        }
-
-        String revancedLocale = Utils.getContext().getResources().getConfiguration().locale.getLanguage();
-        if (revancedLocale.equals(Locale.ENGLISH.getLanguage())) {
-            return;
-        }
-
-        for (int i = 0, prefCount = group.getPreferenceCount(); i < prefCount; i++) {
-            Preference pref = group.getPreference(i);
-            pref.setSingleLineTitle(false);
-
-            if (pref instanceof PreferenceGroup subGroup) {
-                setPreferenceTitlesToMultiLineIfNeeded(subGroup);
-            }
-        }
     }
 
     /**
@@ -1258,19 +923,5 @@ public class Utils {
 
     public static float clamp(float value, float lower, float upper) {
         return Math.max(lower, Math.min(value, upper));
-    }
-
-    /**
-     * @param maxSize The maximum number of elements to keep in the map.
-     * @return A {@link LinkedHashMap} that automatically evicts the oldest entry
-     *        when the size exceeds {@code maxSize}.
-     */
-    public static <T, V> Map<T, V> createSizeRestrictedMap(int maxSize) {
-        return new LinkedHashMap<>(2 * maxSize) {
-            @Override
-            protected boolean removeEldestEntry(Entry eldest) {
-                return size() > maxSize;
-            }
-        };
     }
 }

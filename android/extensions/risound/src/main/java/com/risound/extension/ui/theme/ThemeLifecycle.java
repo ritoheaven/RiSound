@@ -8,6 +8,7 @@ import android.os.Bundle;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.revanced.extension.shared.Logger;
@@ -33,6 +34,8 @@ final class ThemeLifecycle implements Application.ActivityLifecycleCallbacks {
      * for all of them, the second screen in the back stack kept the old colours when it came back.
      */
     private final Map<Activity, String> recreatedFor = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Activities a recreate was already asked for, so one resume restarts a screen once and not once per hook. */
+    private final Set<Activity> relaunching = Collections.newSetFromMap(new WeakHashMap<Activity, Boolean>());
 
     private ThemeLifecycle(Application application) {
         this.application = application;
@@ -43,7 +46,7 @@ final class ThemeLifecycle implements Application.ActivityLifecycleCallbacks {
     static void start(Application application) {
         ThemeLifecycle lifecycle = new ThemeLifecycle(application);
         try {
-            NightMode.apply(application, RiSoundTheme.currentTheme(application));
+            NightMode.apply(application);
         } catch (Throwable ex) {
             Logger.printException(() -> "Theme: could not set the dark mode", ex);
         }
@@ -142,8 +145,9 @@ final class ThemeLifecycle implements Application.ActivityLifecycleCallbacks {
     public void onActivityResumed(Activity activity) {
         refreshIfStale(activity);
         ThemeBackdrop.onActivityResumed(activity);
-        WallpaperSurfaces.onActivityResumed(activity);
-        CardSurfaces.onActivityResumed(activity);
+        boolean recreate = WallpaperSurfaces.onActivityResumed(activity);
+        recreate |= CardSurfaces.onActivityResumed(activity);
+        if (recreate) relaunch(activity);
         try {
             SplashStyle.sync(activity, RiSoundTheme.currentTheme(activity));
         } catch (Throwable ex) {
@@ -208,9 +212,16 @@ final class ThemeLifecycle implements Application.ActivityLifecycleCallbacks {
             // A table that could not be built leaves the loader as it was: recreating then would only loop.
             if (!theme.key().equals(loader.key())) return;
             appliedKeys.put(activity, loader.key());
-            activity.recreate();
+            relaunch(activity);
         } catch (Throwable ex) {
             Logger.printException(() -> "Theme: could not follow the new palette", ex);
         }
+    }
+
+    /** Recreates the activity, at most once: a resume may ask for it from several hooks. Main thread. */
+    private void relaunch(Activity activity) {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        if (!relaunching.add(activity)) return;
+        activity.recreate();
     }
 }

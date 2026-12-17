@@ -108,10 +108,6 @@ public final class M3ExpressiveSlider extends View {
         }
     }
 
-    public int getProgress() {
-        return progress;
-    }
-
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int preferredHeight = Math.round(VIEW_HEIGHT_DP * density);
@@ -186,6 +182,12 @@ public final class M3ExpressiveSlider extends View {
             invalidate();
         });
         pillAnimator.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (pillAnimator != null) pillAnimator.cancel();
     }
 
     @Override

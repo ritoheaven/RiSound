@@ -1,6 +1,5 @@
 package com.risound.extension.ui.settings.search;
 
-import java.util.Collections;
 import java.util.Map;
 
 /**
@@ -74,6 +73,4 @@ final class QueryTerm {
         }
         return new int[]{token.start, token.end};
     }
-
-    static final Map<String, MatchKind> NOTHING = Collections.emptyMap();
 }

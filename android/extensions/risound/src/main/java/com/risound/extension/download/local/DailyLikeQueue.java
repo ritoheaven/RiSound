@@ -375,13 +375,16 @@ public final class DailyLikeQueue {
         File file = file(owner);
         if (file == null) return null;
         File legacy = legacyFile();
-        // A queue kept before the queues were told apart is the queue of the account signed in, once.
+        // A queue kept before the queues were told apart is the queue of the account signed in, once. If it cannot be
+        // moved, it is read where it is: an empty queue read instead would be saved over it and its tracks lost.
+        File kept = file;
         if (!file.isFile() && legacy != null && legacy.isFile() && !legacy.renameTo(file)) {
-            Logger.printInfo(() -> "Like queue: could not take over the kept queue");
+            Logger.printInfo(() -> "Like queue: could not take over the kept queue, it is read where it is");
+            kept = legacy;
         }
         String saved = null;
-        if (file.isFile()) {
-            try (FileInputStream in = new FileInputStream(file)) {
+        if (kept.isFile()) {
+            try (FileInputStream in = new FileInputStream(kept)) {
                 saved = new String(readAll(in), StandardCharsets.UTF_8);
             } catch (IOException ex) {
                 // Not an empty queue to cache: the next change would overwrite the file that is there.
@@ -397,7 +400,7 @@ public final class DailyLikeQueue {
             // lately. The file is kept as it was, beside it, and the window counts as full for 24 hours; it is not read as
             // an empty queue, which the next save would write over it and open another fifty.
             Logger.printInfo(() -> "Like queue: the kept queue cannot be read, kept as .bad, no likes for 24 hours");
-            copyAside(file);
+            copyAside(kept);
             // The tracks still waiting are saved from the text; the window is full for a day all the same.
             read = LikeQueueState.salvage(saved, moment());
         }
@@ -532,14 +535,15 @@ public final class DailyLikeQueue {
     private static boolean save() {
         if (state == null) return false;
         // A clock set right raises the wall moments recorded under a wrong one (see LikeQueueState.lift).
-        state.lift(moment());
+        Moment now = moment();
+        state.lift(now);
         publish();
         File file = file(stateOwner);
         if (file == null) return false;
         try {
             File folder = file.getParentFile();
             if (folder != null && !folder.isDirectory() && !folder.mkdirs()) return false;
-            if (!state.worthKeeping(System.currentTimeMillis())) {
+            if (!state.worthKeeping(now)) {
                 //noinspection ResultOfMethodCallIgnored
                 file.delete();
                 return true;

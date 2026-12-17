@@ -89,10 +89,6 @@ public final class CardLook {
         return Math.round(radiusDp * context.getResources().getDisplayMetrics().density);
     }
 
-    public static float radiusPx(Context context, boolean fallback) {
-        return of(context).radiusDp * context.getResources().getDisplayMetrics().density;
-    }
-
     public int radiusPx(float density) {
         return Math.round(radiusDp * density);
     }

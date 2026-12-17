@@ -237,13 +237,13 @@ public final class CrossfadeOverlap {
 
     /** The speed factor SoundCloud's player gives the track (1 for the normal speed). */
     private static float trackFactor(String urn) {
-        VersionSpeed own = TrackSpeeds.of(urn);
-        VersionSpeed common = TrackVersions.speed();
+        TrackSpeed own = TrackSpeeds.of(urn);
+        TrackSpeed common = TrackSpeed.of(TrackVersions.speed());
         boolean retimed = false;
         // The same reading as the player's own (SlowedPlayback): the stored title of a track, the tag or the file name of an
         // imported file, so "x (slowed).mp3" is left at its own speed here as there.
-        if (own == null && common != VersionSpeed.NORMAL) retimed = SlowedPlayback.titleSaysRetimed(urn);
-        return playsSlowed(own, common, retimed) ? TrackVersions.factorOf(own != null ? own : common) : 1f;
+        if (own == null && !common.isNormal()) retimed = SlowedPlayback.titleSaysRetimed(urn);
+        return playsSlowed(own, common, retimed) ? (own != null ? own : common).factor() : 1f;
     }
 
     /**
@@ -315,9 +315,9 @@ public final class CrossfadeOverlap {
      * Whether SoundCloud's player plays the track at another speed: the speed of the track itself holds whatever its
      * title says, the common choice leaves a track alone whose title says it is retimed already ({@link SlowedPlayback}).
      */
-    static boolean playsSlowed(VersionSpeed own, VersionSpeed common, boolean titleRetimed) {
-        VersionSpeed wanted = own != null ? own : common;
-        return wanted != VersionSpeed.NORMAL && (own != null || !titleRetimed);
+    static boolean playsSlowed(TrackSpeed own, TrackSpeed common, boolean titleRetimed) {
+        TrackSpeed wanted = own != null ? own : common;
+        return !wanted.isNormal() && (own != null || !titleRetimed);
     }
 
     /** Plays the prepared second player, unless a seek, a pause or the next track moved on while it waited. */
@@ -366,7 +366,10 @@ public final class CrossfadeOverlap {
                     }
                 }
                 // The speed SoundCloud's player gives this track. Set on a prepared player it starts it, as start() does.
-                if (useSpeed != 1f) created.setPlaybackParams(new PlaybackParams().setSpeed(useSpeed).setPitch(useSpeed));
+                if (useSpeed != 1f) {
+                    float pitch = TrackVersions.isPitchLocked() ? 1f : useSpeed;
+                    created.setPlaybackParams(new PlaybackParams().setSpeed(useSpeed).setPitch(pitch));
+                }
                 float initial = fadeInLevel(SystemClock.uptimeMillis(), fadeStartAt, fadeWallMs) * PlayerVolume.level(PlayerVolume.Source.SLEEP);
                 created.setVolume(initial, initial);
                 created.start();
@@ -479,11 +482,13 @@ public final class CrossfadeOverlap {
                     volume = fadeInLevel(now, fadeStartAt, fadeWallMs) * sleep;
                 }
             }
-        }
-        try {
-            current.setVolume(volume, volume);
-        } catch (Exception ignored) {
-            // Released meanwhile.
+            // Under the lock, as the getCurrentPosition of the handoff on SoundCloud's thread: a MediaPlayer is not
+            // made for two threads at once.
+            try {
+                current.setVolume(volume, volume);
+            } catch (Exception ignored) {
+                // Released meanwhile.
+            }
         }
         if (again) handler().postDelayed(TICK, TICK_MS);
         else stop(rearm);

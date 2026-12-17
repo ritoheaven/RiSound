@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 
@@ -55,6 +56,14 @@ public final class DeleteConsentActivity extends Activity {
         }
         // Made again while the confirmation is open (the screen turned): its answer comes to this one.
         if (state != null) return;
+        // The request to delete the files of another install exists from Android 11; before it, there is no window.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            DownloadTrackPatch.showToast(this, DownloadTrackPatch.text(
+                    "Эти файлы можно удалить только в файловом менеджере",
+                    "These files can only be deleted in a file manager"));
+            answer(false);
+            return;
+        }
         try {
             List<Uri> files = getIntent().getParcelableArrayListExtra(FILES);
             startIntentSenderForResult(MediaStore.createDeleteRequest(getContentResolver(), files).getIntentSender(),

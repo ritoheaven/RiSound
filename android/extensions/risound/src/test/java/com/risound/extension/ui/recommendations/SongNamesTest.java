@@ -49,9 +49,4 @@ public class SongNamesTest {
     public void nullArtistHasAnEmptyKey() {
         assertEquals("", SongNames.artistKey(null));
     }
-
-    @Test
-    public void songKeyJoinsArtistAndTitleKeys() {
-        assertEquals("artist|song remix", SongNames.songKey("Artist, Other", "Song (Remix)"));
-    }
 }

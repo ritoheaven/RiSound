@@ -38,21 +38,6 @@ public class BooleanSetting extends Setting<Boolean> {
         super(key, defaultValue, rebootApp, includeWithImportExport, userDialogMessage, availability);
     }
 
-    /**
-     * Sets, but does _not_ persistently save the value.
-     * This method is only to be used by the Settings preference code.
-     *
-     * This intentionally is a static method to deter
-     * accidental usage when {@link #save(Boolean)} was intended.
-     */
-    public static void privateSetValue(@NonNull BooleanSetting setting, @NonNull Boolean newValue) {
-        setting.value = Objects.requireNonNull(newValue);
-
-        if (setting.isSetToDefault()) {
-            setting.removeFromPreferences();
-        }
-    }
-
     @Override
     protected void load() {
         value = preferences.getBoolean(key, defaultValue);

@@ -21,17 +21,25 @@ final class UserPresetStore {
 
     static List<AudioEqualizer.UserPreset> load(int bands) {
         List<AudioEqualizer.UserPreset> result = new ArrayList<>();
+        JSONArray list;
         try {
-            JSONArray list = new JSONArray(Settings.getString(AudioEqualizer.USER_PRESETS, "[]"));
-            for (int i = 0; i < list.length(); i++) {
+            list = new JSONArray(Settings.getString(AudioEqualizer.USER_PRESETS, "[]"));
+        } catch (Exception ex) {
+            Logger.printException(() -> "Equalizer: could not read the user's presets", ex);
+            return result;
+        }
+        for (int i = 0; i < list.length(); i++) {
+            // One damaged entry must not drop the presets after it: the next save would write the short list back.
+            try {
                 JSONObject item = list.getJSONObject(i);
                 JSONArray saved = item.getJSONArray("levels");
                 short[] read = new short[saved.length()];
                 for (int band = 0; band < read.length; band++) read[band] = (short) saved.getInt(band);
                 result.add(new AudioEqualizer.UserPreset(item.getString("name"), LegacyLevels.onTenBands(read, bands)));
+            } catch (Exception ex) {
+                int index = i;
+                Logger.printException(() -> "Equalizer: skipping the damaged preset at " + index, ex);
             }
-        } catch (Exception ex) {
-            Logger.printException(() -> "Equalizer: could not read the user's presets", ex);
         }
         return result;
     }

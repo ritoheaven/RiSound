@@ -3,6 +3,7 @@ package app.risound.patches.soundcloud.misc.branding
 import app.risound.util.ResourceGroup
 import app.risound.util.asSequence
 import app.risound.util.copyResources
+import app.risound.util.ensureGlanceAttrs
 import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.ResourcePatchContext
 import app.revanced.patcher.patch.resourcePatch
@@ -51,7 +52,7 @@ val brandingPatch = resourcePatch {
     apply {
         copyRiSoundFiles()
         val res = get("res")
-        fixGlanceAttrs(res)
+        ensureGlanceAttrs()
         removeExtraNightAnimations(res)
         // Before the replacements below: they overwrite the SoundCloud files that are copied here.
         val soundCloudIcons = copySoundCloudIcons(res)
@@ -63,18 +64,6 @@ val brandingPatch = resourcePatch {
         // After the step above, which would turn the 0 of this style into the time of the letter's drawing.
         addSoundCloudStartTheme()
     }
-}
-
-private fun ResourcePatchContext.fixGlanceAttrs(res: java.io.File) {
-    val glanceAttrs = res.resolve("values/glance_attrs.xml")
-    glanceAttrs.parentFile.mkdirs()
-    glanceAttrs.writeText(
-        """<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <attr name="glance_isTopLevelLayout" format="boolean" />
-</resources>
-"""
-    )
 }
 
 /** The RiSound launcher foreground, the start animation (an animated vector) and the icon of every density. */

@@ -15,11 +15,8 @@ import com.risound.extension.system.shared.Lang;
 @SuppressWarnings("unused")
 public final class AudioEqualizer {
     public static final String ENABLED = "equalizer_enabled";
-    /** The chosen preset of an older version (a preset of the device), or {@link #CUSTOM} for the user's own band levels. */
-    public static final String PRESET = "equalizer_preset";
     /** Band levels in millibels, comma separated, lowest band first. */
     public static final String LEVELS = "equalizer_levels";
-    public static final long CUSTOM = -1;
 
     /** Overall gain in millibels, applied apart from the equalizer: louder or quieter without changing the curve. */
     public static final String PREAMP = "equalizer_preamp";
@@ -118,7 +115,6 @@ public final class AudioEqualizer {
         StringBuilder value = new StringBuilder();
         for (int i = 0; i < levels.length; i++) value.append(i == 0 ? "" : ",").append(levels[i]);
         Settings.putString(LEVELS, value.toString());
-        Settings.putLong(PRESET, CUSTOM);
         Settings.putString(CHOICE, choice);
     }
 
@@ -244,9 +240,6 @@ public final class AudioEqualizer {
         public int[] centerFrequenciesHz = new int[0];
         public short minLevel;
         public short maxLevel;
-        /** Presets of the phone's own equalizer: none, the presets of the app are used. */
-        public String[] presets = new String[0];
-        public short[][] presetLevels = new short[0][];
     }
 
     /** The bands of the equalizer: the same on every phone. */

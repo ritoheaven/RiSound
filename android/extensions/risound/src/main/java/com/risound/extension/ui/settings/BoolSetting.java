@@ -26,10 +26,6 @@ public final class BoolSetting {
         this.writeNow = writeNow;
     }
 
-    public String key() {
-        return key;
-    }
-
     /** The stored value; the default while the app context is not available yet. */
     public boolean get() {
         return Settings.getBoolean(key, defaultValue);

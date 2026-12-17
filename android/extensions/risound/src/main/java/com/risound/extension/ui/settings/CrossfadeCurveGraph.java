@@ -28,12 +28,10 @@ public final class CrossfadeCurveGraph extends FrameLayout {
     private final SettingsUi ui;
     private final CurveCanvas curveView;
     private final TextView durationBadge;
-    private int currentSeconds = 6;
 
     public CrossfadeCurveGraph(Context context, SettingsUi ui, int initialSeconds) {
         super(context);
         this.ui = ui;
-        this.currentSeconds = initialSeconds;
 
         int padH = ui.dimen("spacing_m");
         int padV = ui.dp(8);
@@ -71,7 +69,7 @@ public final class CrossfadeCurveGraph extends FrameLayout {
         headerRow.addView(badge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         durationBadge = new TextView(context);
-        durationBadge.setText(currentSeconds + text(" с", " s"));
+        durationBadge.setText(initialSeconds + text(" с", " s"));
         durationBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
         durationBadge.setTextColor(0xFFFFFFFF);
         durationBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -120,7 +118,6 @@ public final class CrossfadeCurveGraph extends FrameLayout {
     }
 
     public void setSeconds(int seconds) {
-        this.currentSeconds = seconds;
         durationBadge.setText(seconds + text(" с", " s"));
         curveView.setSeconds(seconds);
     }

@@ -45,6 +45,9 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
     /** The row of those likes, kept so a tick only changes its text and a tap on it is not lost. */
     private ActionRow likesRow;
     private ActionRow repairRow;
+    /** The cards {@link #likesRow} and {@link #repairRow} were put in, as the nested page wraps rows in a group. */
+    private SettingsGroup likesCard;
+    private SettingsGroup repairCard;
     private LinearLayout accountPart;
     private LinearLayout historyPart;
     /** The service whose account is shown, {@link TransferSource#id} kept in the settings. */
@@ -63,6 +66,8 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
     private boolean signingIn;
     /** The row of the transfer under way, kept so a step of the progress only changes its text. */
     private ActionRow progressRow;
+    /** The card {@link #progressRow} was put in: the nested page wraps each run of rows in a {@link SettingsGroup}. */
+    private SettingsGroup progressCard;
     /** Whether that row is of a running transfer (a failed one has another text and tap). */
     private boolean progressRowRunning;
     /** A transfer the app was closed in the middle of, key and title; read with the history, off the main thread. */
@@ -302,13 +307,14 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
         boolean running = TransferJob.isRunning();
         String title = TransferJob.title().isEmpty() ? text("Перенос", "Transfer") : TransferJob.title();
         String status = TransferJob.status() + (running ? text(". Нажмите, чтобы остановить.", ". Tap to stop.") : "");
-        if (running && progressRow != null && progressRowRunning && progressRow.getParent() == progressPart) {
+        if (running && progressRow != null && progressRowRunning && progressRow.getParent() == progressCard) {
             progressRow.title().setText(title);
             progressRow.description().setText(status);
             return;
         }
         progressPart.removeAllViews();
         progressRow = null;
+        progressCard = null;
         if (!running && TransferJob.phase() != TransferJob.Phase.FAILED) {
             if (TransferJob.phase() == TransferJob.Phase.IDLE && interrupted != null) fillInterrupted();
             return;
@@ -327,6 +333,7 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
         row.icon(running ? "import" : "info");
         progressPart.addView(row);
         progressRow = row;
+        progressCard = (SettingsGroup) row.getParent();
         progressRowRunning = running;
     }
 
@@ -339,17 +346,22 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
         if (line == null) {
             likesPart.removeAllViews();
             likesRow = null;
+            likesCard = null;
             repairRow = null;
+            repairCard = null;
             return;
         }
         // Still on the screen: only its text changes, so a tap that is under way on the row is not lost.
-        if (likesRow != null && likesRow.getParent() == likesPart) {
+        if (likesRow != null && likesRow.getParent() == likesCard) {
             likesRow.description().setText(likesStatus(line));
             refreshRepairRow();
             return;
         }
         likesPart.removeAllViews();
+        likesRow = null;
+        likesCard = null;
         repairRow = null;
+        repairCard = null;
         likesPart.addView(ui.createSubHeading(text("Лайки перенесённых треков", "Likes of transferred tracks")));
         likesRow = ui.createActionRow(text("Лайки по 50 в день", "Liking 50 a day"), likesStatus(line), v ->
                 new RiSoundDialog(activity)
@@ -371,16 +383,18 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
                         .show());
         likesRow.icon("recs");
         likesPart.addView(likesRow);
+        likesCard = (SettingsGroup) likesRow.getParent();
         refreshRepairRow();
     }
 
     /** The repair row: shown only while it is offered, taken away when it is not; looked at on every refill. */
     private void refreshRepairRow() {
         boolean offered = DailyLikeQueue.clockRepairOffered();
-        boolean shown = repairRow != null && repairRow.getParent() == likesPart;
+        boolean shown = repairRow != null && repairRow.getParent() == repairCard;
         if (!offered) {
-            if (shown) likesPart.removeView(repairRow);
+            if (shown) repairCard.removeView(repairRow);
             repairRow = null;
+            repairCard = null;
             return;
         }
         if (shown) return;
@@ -409,6 +423,7 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
                         .show());
         repairRow.icon("info");
         likesPart.addView(repairRow);
+        repairCard = (SettingsGroup) repairRow.getParent();
     }
 
     private static String likesStatus(String line) {

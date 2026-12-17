@@ -15,7 +15,7 @@ import java.util.List;
 import com.risound.extension.network.network.StreamText;
 
 /**
- * Last.fm: which songs and artists people listen to together. Only names are sent, no account.
+ * Last.fm: which songs people listen to together. Only names are sent, no account.
  * All calls block: run them off the main thread.
  */
 final class LastFm {
@@ -33,17 +33,6 @@ final class LastFm {
         Song(String artist, String title, double match) {
             this.artist = artist;
             this.title = title;
-            this.match = match;
-        }
-    }
-
-    static final class SimilarArtist {
-        final String name;
-        /** How close it is to the artist asked about, 0..1. */
-        final double match;
-
-        SimilarArtist(String name, double match) {
-            this.name = name;
             this.match = match;
         }
     }
@@ -69,33 +58,6 @@ final class LastFm {
             songs.add(new Song(trackArtist.optString("name"), track.optString("name"), track.optDouble("match", 0)));
         }
         return songs;
-    }
-
-    /** Artists people listen to together with this one, closest first. */
-    static List<SimilarArtist> similarArtists(String artist, int limit) throws Exception {
-        JSONObject response = call("artist.getsimilar", "artist", artist, "autocorrect", "1",
-                "limit", String.valueOf(limit));
-        List<SimilarArtist> artists = new ArrayList<>();
-        JSONObject similar = response.optJSONObject("similarartists");
-        JSONArray list = similar == null ? null : similar.optJSONArray("artist");
-        for (int i = 0; list != null && i < list.length(); i++) {
-            JSONObject item = list.getJSONObject(i);
-            artists.add(new SimilarArtist(item.optString("name"), item.optDouble("match", 0)));
-        }
-        return artists;
-    }
-
-    /** The most played songs of an artist. */
-    static List<String> topTracks(String artist, int limit) throws Exception {
-        JSONObject response = call("artist.gettoptracks", "artist", artist, "autocorrect", "1",
-                "limit", String.valueOf(limit));
-        List<String> titles = new ArrayList<>();
-        JSONObject top = response.optJSONObject("toptracks");
-        JSONArray tracks = top == null ? null : top.optJSONArray("track");
-        for (int i = 0; tracks != null && i < tracks.length(); i++) {
-            titles.add(tracks.getJSONObject(i).optString("name"));
-        }
-        return titles;
     }
 
     private static JSONObject call(String method, String... parameters) throws Exception {

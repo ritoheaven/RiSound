@@ -51,7 +51,7 @@ public final class Dim {
      * @return The pixel value corresponding to the percentage of screen height.
      */
     public static int pctHeight(int percent) {
-        return (SCREEN_HEIGHT * percent) / 100;
+        return (Resources.getSystem().getDisplayMetrics().heightPixels * percent) / 100;
     }
 
     /**
@@ -61,7 +61,7 @@ public final class Dim {
      * @return The pixel value corresponding to the percentage of screen width.
      */
     public static int pctWidth(int percent) {
-        return (SCREEN_WIDTH * percent) / 100;
+        return (Resources.getSystem().getDisplayMetrics().widthPixels * percent) / 100;
     }
 
     /**
@@ -71,7 +71,8 @@ public final class Dim {
      * @return The pixel value.
      */
     public static int pctPortraitWidth(int percent) {
-        final int portraitWidth = Math.min(SCREEN_WIDTH, SCREEN_HEIGHT);
+        DisplayMetrics metrics = Resources.getSystem().getDisplayMetrics();
+        final int portraitWidth = Math.min(metrics.widthPixels, metrics.heightPixels);
         return (int) (portraitWidth * (percent / 100.0f));
     }
 

@@ -39,11 +39,8 @@ public class TrackVersionsTest {
     public void strongerMeansMoreBassAndALongerTail() {
         assertFalse(VersionStrength.OFF.isOn());
         assertTrue(VersionStrength.LOW.isOn());
-        assertTrue(VersionStrength.LOW.bassPermille < VersionStrength.MID.bassPermille);
-        assertTrue(VersionStrength.MID.bassPermille < VersionStrength.HIGH.bassPermille);
-        assertTrue(VersionStrength.LOW.reverbDecayMillis < VersionStrength.HIGH.reverbDecayMillis);
-        assertTrue(VersionStrength.LOW.reverbLevelMillibels < VersionStrength.HIGH.reverbLevelMillibels);
-        assertEquals(0, VersionStrength.OFF.bassPermille);
+        assertTrue(VersionStrength.LOW.bassShelfDb() < VersionStrength.MID.bassShelfDb());
+        assertTrue(VersionStrength.MID.bassShelfDb() < VersionStrength.HIGH.bassShelfDb());
     }
 
     @Test

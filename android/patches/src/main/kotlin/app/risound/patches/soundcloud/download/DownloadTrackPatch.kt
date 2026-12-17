@@ -68,7 +68,6 @@ private val downloadPermissionPatch = resourcePatch {
 private const val PLAYLIST_EXTENSION_CLASS_DESCRIPTOR =
     "Lcom/risound/extension/download/download/DownloadPlaylistPatch;"
 
-/** Download tracks: Adds a "Download file" button to the track menu and a download check to the playlist menu, for tracks whose artist enabled free downloads. Part of the "RiSound" patch, not shown on its own. */
 /** The step of the Downloads screen that keeps only downloaded tracks and playlists. */
 private val BytecodePatchContext.downloadsFilterMethod by gettingFirstMethodDeclaratively {
     name("apply")

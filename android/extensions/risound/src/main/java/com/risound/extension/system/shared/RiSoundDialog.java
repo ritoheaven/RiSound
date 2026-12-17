@@ -51,10 +51,6 @@ public class RiSoundDialog {
     private View buttonsStart;
     private DialogInterface.OnDismissListener onDismiss;
 
-    /** Every dialog shown, to tell whether one is on screen; closed ones drop out with their activity. */
-    private static final java.util.Set<Dialog> SHOWN =
-            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
-
     public RiSoundDialog(Context context) {
         this.context = context;
         accent = RiSoundTheme.palette(context, "special");
@@ -169,18 +165,6 @@ public class RiSoundDialog {
         return Math.round(context.getResources().getDisplayMetrics().heightPixels * .62f);
     }
 
-    /** True while an RiSound dialog is on screen, so a prompt that can wait does not cover it. Main thread only. */
-    public static boolean isAnyShown() {
-        // A dialog whose screen was destroyed (a turn, a switch of the dark look) still says it is showing: only one
-        // whose window is on the screen counts, or a prompt waited for a dialog nobody could see.
-        for (Dialog dialog : SHOWN) {
-            if (dialog.isShowing() && dialog.getWindow() != null && dialog.getWindow().getDecorView().isAttachedToWindow()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** Builds the dialog and shows it with a slide and a fade; the dialog is returned also if it could not be shown. */
     public Dialog show() {
         Dialog dialog = new Dialog(context);
@@ -217,7 +201,6 @@ public class RiSoundDialog {
             // (InvalidDisplayException): there is nothing to show the dialog in.
             return dialog;
         }
-        SHOWN.add(dialog);
         card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setDuration(220)
                 .setInterpolator(new DecelerateInterpolator(1.8f)).start();
         return dialog;

@@ -262,10 +262,15 @@ public final class TransferJob {
                     ? text("Нет связи: проверьте интернет и попробуйте снова", "No connection: check the internet and try again")
                     : text("Перенос не удался: ", "The transfer failed: ") + ex);
         } finally {
+            boolean mine;
             synchronized (TransferJob.class) {
                 // A new transfer may have started in the moment since the phase was set: its thread stays known.
-                if (worker == Thread.currentThread()) worker = null;
+                mine = worker == Thread.currentThread();
+                if (mine) worker = null;
             }
+            // An Error, which the catches above do not take, leaves a running phase behind: the notification would
+            // stay and start() would refuse every later transfer until the app is restarted.
+            if (mine && isRunning()) fail(from, text("Перенос не удался", "The transfer failed"));
             Context context = Utils.getContext();
             if (context != null && !isRunning()) ForegroundWork.end(context);
         }

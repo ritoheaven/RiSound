@@ -24,7 +24,7 @@ import com.risound.extension.ui.theme.RiSoundTheme;
 public final class DuplicateFilterPreviewCard extends FrameLayout {
     private final SettingsUi ui;
     private final TextView statusBadge;
-    private final View afterSection;
+    private final LinearLayout afterSection;
 
     public DuplicateFilterPreviewCard(Context context, SettingsUi ui) {
         super(context);
@@ -114,15 +114,15 @@ public final class DuplicateFilterPreviewCard extends FrameLayout {
 
         // After section
         afterSection = new LinearLayout(context);
-        ((LinearLayout) afterSection).setOrientation(LinearLayout.VERTICAL);
+        afterSection.setOrientation(LinearLayout.VERTICAL);
 
         TextView afterHeader = new TextView(context);
         afterHeader.setText(text("РЕЗУЛЬТАТ RISOUND (1 чистый трек):", "CLEAN RISOUND FEED (1 track):"));
         afterHeader.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
         afterHeader.setTextColor(accent);
-        ((LinearLayout) afterSection).addView(afterHeader);
+        afterSection.addView(afterHeader);
 
-        ((LinearLayout) afterSection).addView(createRow("HQ", "LAZZY2WICE - тело из стали", 0xFF81C784, text("1 копия • HQ", "1 copy • HQ")));
+        afterSection.addView(createRow("HQ", "LAZZY2WICE - тело из стали", 0xFF81C784, text("1 копия • HQ", "1 copy • HQ")));
 
         box.addView(afterSection);
         rootCol.addView(box);

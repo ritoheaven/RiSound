@@ -45,7 +45,7 @@ internal fun ResourcePatchContext.writeThemeResources(themes: List<ThemeDefiniti
         index.filter { it.startsWith("parts/$part/") }.map { path ->
             val (type, file) = path.split("/").takeLast(2)
             "\"$type/${file.removeSuffix(".xml")}\""
-        }.filter { !it.contains("/risound_") && !it.contains("/risound_") }
+        }.filter { !it.contains("/risound_") }
     }
     replaced.append("\n  \"_optional\": {")
         .append(optional.entries.joinToString(", ") { (part, names) -> "\"$part\": [${names.joinToString(", ")}]" })

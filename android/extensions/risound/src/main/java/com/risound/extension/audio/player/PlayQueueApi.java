@@ -86,6 +86,22 @@ public final class PlayQueueApi {
         return queue.getClass().getMethod("shuffle", int.class).invoke(queue, from);
     }
 
+    /** The items of the queue, in the order they play. */
+    public static List<?> items(Object queue) throws Exception {
+        return (List<?>) Reflect.findMethod(queue.getClass(), "items", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(queue);
+    }
+
+    /** Where the item is in the queue, or -1. */
+    public static int indexOf(Object queue, Object item) throws Exception {
+        Class<?> itemClass = Class.forName(PLAY_QUEUE_ITEM, false, queue.getClass().getClassLoader());
+        return (int) Reflect.findMethod(queue.getClass(), "indexOfPlayQueueItem", candidate -> candidate.getParameterCount() == 1 && candidate.getReturnType() == int.class, itemClass).invoke(queue, item);
+    }
+
+    /** Moves the item at one place of the queue to another. */
+    public static void moveItem(Object queue, int from, int to) throws Exception {
+        Reflect.findMethod(queue.getClass(), "moveItem", candidate -> candidate.getParameterCount() == 2 && candidate.getParameterTypes()[0] == int.class && candidate.getParameterTypes()[1] == int.class && candidate.getReturnType() == void.class, int.class, int.class).invoke(queue, from, to);
+    }
+
     /**
      * Tracks added after shuffling (autoplay recommendations, "Play next") are only in the shuffled queue.
      * SoundCloud's unshuffle goes back to the queue from before the shuffle and throws if the playing track is not

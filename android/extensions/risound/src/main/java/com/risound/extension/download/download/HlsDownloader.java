@@ -206,6 +206,9 @@ public final class HlsDownloader {
             // Every segment brings its own index, and the first one covers only its own ten seconds: players that
             // trust it show a track of ten seconds and stop there. A plain MP4 has the whole length in its header.
             if (remux(transportStream, parts.packed)) return new Packed(parts.packed, ".m4a");
+            // The failed remux may have left a partial copy. Dropping the indexes makes another one, and the
+            // published file a third: four times the track would not fit the room reserved above.
+            delete(parts.packed);
             if (dropSegmentIndexes(transportStream, parts.stripped)) {
                 // At least without the false length: the track plays through, only without a length.
                 Logger.printInfo(() -> "HLS track " + trackId + " saved as fragments without their indexes");
@@ -318,51 +321,11 @@ public final class HlsDownloader {
     private static boolean isDrmProtected(String playlistUrl, int depth) throws Exception {
         if (depth >= MAX_PLAYLIST_DEPTH) throw new IOException("HLS playlist nesting is too deep");
         String playlist = DownloadHttp.withRetry(() -> DownloadHttp.readText(playlistUrl));
-        String variant = null;
-        long variantBandwidth = -1;
-        long pendingBandwidth = -1;
-        boolean nextLineIsVariant = false;
-        boolean drmSeen = false;
-        BufferedReader reader = new BufferedReader(new StringReader(playlist));
-        for (String rawLine; (rawLine = reader.readLine()) != null; ) {
-                String line = rawLine.trim();
-                if (line.isEmpty()) continue;
-                if (nextLineIsVariant && !line.startsWith("#")) {
-                    if (pendingBandwidth > variantBandwidth) {
-                        variant = absolute(playlistUrl, line);
-                        variantBandwidth = pendingBandwidth;
-                    }
-                    pendingBandwidth = -1;
-                    nextLineIsVariant = false;
-                    continue;
-                }
-                if (line.startsWith("#EXT-X-STREAM-INF:")) {
-                    pendingBandwidth = 0;
-                    Matcher attributes = KEY_ATTRIBUTE.matcher(line.substring("#EXT-X-STREAM-INF:".length()));
-                    while (attributes.find()) {
-                        if ("BANDWIDTH".equals(attributes.group(1))) {
-                            try { pendingBandwidth = Long.parseLong(attributes.group(2).replace("\"", "").trim()); }
-                            catch (NumberFormatException ignored) { pendingBandwidth = 0; }
-                        }
-                    }
-                    nextLineIsVariant = true;
-                    continue;
-                }
-                if (!line.startsWith("#EXT-X-KEY:") && !line.startsWith("#EXT-X-SESSION-KEY:")) continue;
-                int separator = line.indexOf(':');
-                Key key = parseKey(line.substring(separator + 1), playlistUrl);
-                // A key the app can fetch itself is an https link; DRM keys use skd:// or a key format of their own.
-                boolean plainKey = (key.uri == null || key.uri.startsWith("http")) && "identity".equals(key.keyFormat);
-                if (!plainKey || key.method.startsWith("SAMPLE-AES")) {
-                     drmSeen = true;
-                     Logger.printInfo(() -> "DRM key found: method=" + key.method + " format=" + key.keyFormat + " uri=" + key.uri);
-                }
+        Master master = parseMaster(playlistUrl, playlist);
+        if (master.drmSeen) {
+            Logger.printInfo(() -> "HLS playlist " + playlistUrl + " is DRM protected");
         }
-        // DRM is detected if any key requires a license server (not identity/HTTP)
-        if (drmSeen) {
-             Logger.printInfo(() -> "HLS playlist " + playlistUrl + " is DRM protected");
-         }
-         return drmSeen || (variant != null && isDrmProtected(variant, depth + 1));
+        return master.drmSeen || (master.variant != null && isDrmProtected(master.variant, depth + 1));
     }
 
     // region playlist
@@ -371,38 +334,70 @@ public final class HlsDownloader {
         return parsePlaylist(playlistUrl, 0);
     }
 
-    private static List<Segment> parsePlaylist(String playlistUrl, int depth) throws Exception {
-        if (depth >= MAX_PLAYLIST_DEPTH) throw new IOException("HLS playlist nesting is too deep");
-        List<Segment> segments = new ArrayList<>();
-        Key key = new Key();
-        long sequence = 0;
-        String variant = null;
-        long variantBandwidth = -1;
-        long pendingBandwidth = -1;
+    /** What a master playlist says: the variant to play, and whether one of its keys needs a licence server. */
+    private static final class Master {
+        String variant;
+        long bandwidth = -1;
+        boolean drmSeen;
+    }
 
-        String playlist = DownloadHttp.withRetry(() -> DownloadHttp.readText(playlistUrl));
+    /**
+     * Reads the variant a master playlist points to (the one of the highest bandwidth) and the DRM keys it declares.
+     * A media playlist has neither: its keys are read with its segments, where an unsupported one is refused.
+     */
+    private static Master parseMaster(String playlistUrl, String playlist) throws IOException {
+        Master master = new Master();
+        long pendingBandwidth = -1;
         BufferedReader reader = new BufferedReader(new StringReader(playlist));
         for (String rawLine; (rawLine = reader.readLine()) != null; ) {
             String line = rawLine.trim();
             if (line.isEmpty()) continue;
-            if (line.startsWith("#EXT-X-STREAM-INF:")) {
-                Matcher attributes = KEY_ATTRIBUTE.matcher(line.substring("#EXT-X-STREAM-INF:".length()));
-                // 0, not -1: the next line is a variant also when no bandwidth is named, as where the variants are
-                // looked for above. Left at -1 its address was taken for a segment of the track.
-                pendingBandwidth = 0;
-                while (attributes.find()) {
-                    if ("BANDWIDTH".equals(attributes.group(1))) {
-                        try { pendingBandwidth = Long.parseLong(attributes.group(2).replace("\"", "").trim()); }
-                        catch (NumberFormatException ignored) { pendingBandwidth = 0; }
-                    }
-                }
-            } else if (!line.startsWith("#") && pendingBandwidth >= 0) {
-                if (pendingBandwidth > variantBandwidth) {
-                    variant = absolute(playlistUrl, line);
-                    variantBandwidth = pendingBandwidth;
+            if (pendingBandwidth >= 0 && !line.startsWith("#")) {
+                if (pendingBandwidth > master.bandwidth) {
+                    master.variant = absolute(playlistUrl, line);
+                    master.bandwidth = pendingBandwidth;
                 }
                 pendingBandwidth = -1;
-            } else if (line.startsWith("#EXT-X-MEDIA-SEQUENCE:")) {
+                continue;
+            }
+            if (line.startsWith("#EXT-X-STREAM-INF:")) {
+                // 0, not -1: the next line is a variant also when no bandwidth is named.
+                pendingBandwidth = 0;
+                Matcher attributes = KEY_ATTRIBUTE.matcher(line.substring("#EXT-X-STREAM-INF:".length()));
+                while (attributes.find()) {
+                    if (!"BANDWIDTH".equals(attributes.group(1))) continue;
+                    try { pendingBandwidth = Long.parseLong(attributes.group(2).replace("\"", "").trim()); }
+                    catch (NumberFormatException ignored) { pendingBandwidth = 0; }
+                }
+                continue;
+            }
+            if (!line.startsWith("#EXT-X-KEY:") && !line.startsWith("#EXT-X-SESSION-KEY:")) continue;
+            int separator = line.indexOf(':');
+            Key key = parseKey(line.substring(separator + 1), playlistUrl);
+            // A key the app can fetch itself is an https link; DRM keys use skd:// or a key format of their own.
+            boolean plainKey = (key.uri == null || key.uri.startsWith("http")) && "identity".equals(key.keyFormat);
+            if (!plainKey || key.method.startsWith("SAMPLE-AES")) {
+                master.drmSeen = true;
+                Logger.printInfo(() -> "DRM key found: method=" + key.method + " format=" + key.keyFormat + " uri=" + key.uri);
+            }
+        }
+        return master;
+    }
+
+    private static List<Segment> parsePlaylist(String playlistUrl, int depth) throws Exception {
+        if (depth >= MAX_PLAYLIST_DEPTH) throw new IOException("HLS playlist nesting is too deep");
+        String playlist = DownloadHttp.withRetry(() -> DownloadHttp.readText(playlistUrl));
+        Master master = parseMaster(playlistUrl, playlist);
+        if (master.variant != null) return parsePlaylist(master.variant, depth + 1);
+
+        List<Segment> segments = new ArrayList<>();
+        Key key = new Key();
+        long sequence = 0;
+        BufferedReader reader = new BufferedReader(new StringReader(playlist));
+        for (String rawLine; (rawLine = reader.readLine()) != null; ) {
+            String line = rawLine.trim();
+            if (line.isEmpty()) continue;
+            if (line.startsWith("#EXT-X-MEDIA-SEQUENCE:")) {
                 String number = line.substring("#EXT-X-MEDIA-SEQUENCE:".length()).trim();
                 try {
                     sequence = Long.parseLong(number);
@@ -417,11 +412,13 @@ public final class HlsDownloader {
                 // Fragmented MP4 keeps its headers in a separate first segment; without it there is no file.
                 String uri = parseMapUri(line.substring("#EXT-X-MAP:".length()), playlistUrl);
                 if (uri != null) segments.add(new Segment(uri, key, INITIALISATION_SEGMENT));
+            } else if (line.startsWith("#EXT-X-BYTERANGE:")) {
+                // The whole file would be downloaded once per range: the track stored many times over, and wrong.
+                throw new IOException("HLS byte-range playlists are not supported");
             } else if (!line.startsWith("#")) {
                 segments.add(new Segment(absolute(playlistUrl, line), key, sequence++));
             }
         }
-        if (variant != null) return parsePlaylist(variant, depth + 1);
         return segments;
     }
 
@@ -651,7 +648,9 @@ public final class HlsDownloader {
                 long time = extractor.getSampleTime();
                 // The transport stream may repeat its clock; keeping the samples in order avoids a broken file.
                 if (time <= lastTime) time = lastTime + 1;
-                int flags = extractor.getSampleFlags();
+                // Only the sync bit means the same to the muxer: 2 is a codec config there, and 4 the end of the stream.
+                int flags = (extractor.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0
+                        ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
                 if (adts) {
                     // Android may return several ADTS frames in one TS sample. MP4 needs one raw AAC unit per sample.
                     if (lastTime >= 0) time = Math.max(time, lastTime + 1_024_000_000L / sampleRate);

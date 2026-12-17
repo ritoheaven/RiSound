@@ -19,7 +19,7 @@ import com.risound.extension.system.shared.Colors;
 import com.risound.extension.system.shared.Dimens;
 
 /**
- * A source chip of the "My Wave" tab, in the mockup's shape: 44 dp high, corners of 14 dp. Turned on it has a border
+ * A source chip of the "My Wave" tab, in the mockup's shape: 32 dp high, corners of 16 dp. Turned on it has a border
  * of the accent, the accent at 30 % flooding it from the point the finger touched, a filled dot of 8 dp before the
  * name and the name in the text colour, semibold; turned off, a faint border, a ring in place of the dot and a quiet
  * name. The dot fills and empties as the chip changes. The chip gives a short tap of the vibration, dips under the
@@ -36,7 +36,7 @@ final class WaveChip extends View {
     }
 
     private final String label;
-    private final int accent, onAccent, plain, textColor;
+    private final int accent, textColor;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tick = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -56,14 +56,12 @@ final class WaveChip extends View {
     private ValueAnimator flood;
     private Toggle toggle;
 
-    WaveChip(Context context, String label, boolean on, int accent, int plain, int textColor) {
+    WaveChip(Context context, String label, boolean on, int accent, int textColor) {
         super(context);
         this.label = label;
         this.on = on;
         this.progress = on ? 1f : 0f;
         this.accent = accent;
-        this.onAccent = Colors.contrast(accent);
-        this.plain = plain;
         this.textColor = textColor;
         padH = Dimens.dp(context, 12);
         height = Dimens.dp(context, 32);

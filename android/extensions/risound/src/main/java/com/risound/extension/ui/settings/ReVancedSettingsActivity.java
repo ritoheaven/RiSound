@@ -161,6 +161,12 @@ public final class ReVancedSettingsActivity extends Activity {
         if (screen != null) screen.onActivityResult(requestCode, resultCode, data);
     }
 
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (screen != null) screen.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
     private static final int RESTART_BUTTON_ID = 0x7F0A9999;
 
     public static void requestRestart(Activity activity) {

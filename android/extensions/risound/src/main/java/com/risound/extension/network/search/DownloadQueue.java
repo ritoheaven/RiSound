@@ -21,6 +21,7 @@ import com.risound.extension.download.local.ImportedLikes;
 import com.risound.extension.download.local.LocalCovers;
 import com.risound.extension.download.local.LocalMusic;
 import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.ui.settings.Settings;
 
 /**
  * Downloads of RiSound search results into the imported music. What is downloading and what is done survives leaving
@@ -109,7 +110,10 @@ final class DownloadQueue {
         if (file != null) {
             boolean like = !ImportedLikes.isFileLiked(file);
             ImportedLikes.likeFile(file, like);
-            Toasts.showLong(context, like
+            Toasts.showLong(context, like && !Settings.isImportedInLikesEnabled()
+                    ? text("«" + track.title + "» в понравившихся, но импортированные лайки скрыты в настройках",
+                            "\"" + track.title + "\" added to your likes, but imported likes are hidden in the settings")
+                    : like
                     ? text("«" + track.title + "» в понравившихся", "\"" + track.title + "\" added to your likes")
                     : text("«" + track.title + "» убран из понравившихся", "\"" + track.title + "\" removed from your likes"));
         } else if (!likeWhenDone.remove(url)) {
@@ -272,11 +276,16 @@ final class DownloadQueue {
             if (Thread.currentThread().isInterrupted()) return;
             Logger.printException(() -> "Could not download " + url, ex);
             SearchThreads.MAIN.post(() -> {
+                // A heart tapped before the download waits for it: say that it was not added, not only that the download failed.
+                boolean likeLost = likeWhenDone.contains(url);
                 ended(context, url, false);
                 SearchFailure.of(ex).report(context,
                         text("YouTube не отдал файл: похоже, VPN шлёт запросы с разных адресов.",
                                 "YouTube refused the file: the VPN seems to use different addresses."),
-                        text("Не получилось скачать «" + track.title + "».", "Could not download \"" + track.title + "\"."));
+                        likeLost
+                                ? text("Не получилось скачать «" + track.title + "», поэтому лайк не добавлен.",
+                                        "Could not download \"" + track.title + "\", so it was not added to your likes.")
+                                : text("Не получилось скачать «" + track.title + "».", "Could not download \"" + track.title + "\"."));
             });
         } finally {
             // Also for an Error, which the catch above does not take.

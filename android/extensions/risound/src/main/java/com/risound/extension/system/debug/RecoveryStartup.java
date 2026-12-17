@@ -12,7 +12,6 @@ import java.io.IOException;
 
 /** Private, cross-process markers. The launcher can open diagnostics even if the player process dies during startup. */
 public final class RecoveryStartup {
-    private static final String ATTEMPT = "risound-launch-pending";
     private static final String CRASH = "risound-recovery-pending";
     private static boolean diagnostics;
 
@@ -68,10 +67,7 @@ public final class RecoveryStartup {
         return 0;
     }
 
-    /**
-     * Whether the last start ended in a crash our handler recorded. The ATTEMPT marker alone (the app was
-     * killed or closed during startup) does not open diagnostics: an ordinary launch goes straight to the player.
-     */
+    /** Whether the last start ended in a crash our handler recorded. */
     static boolean crashed(Context context) {
         return marker(context, CRASH).exists();
     }
@@ -80,15 +76,8 @@ public final class RecoveryStartup {
         marker(context, CRASH).createNewFile();
     }
 
-    static void launching(Context context) throws IOException {
-        marker(context, ATTEMPT).createNewFile();
+    static void launching(Context context) {
         marker(context, CRASH).delete();
-    }
-
-    public static void screenReady(android.app.Activity activity) {
-        if (!activity.getClass().getName().equals("com.soundcloud.android.launcher.LauncherActivity")) {
-            marker(activity, ATTEMPT).delete();
-        }
     }
 
     private static File marker(Context context, String name) {

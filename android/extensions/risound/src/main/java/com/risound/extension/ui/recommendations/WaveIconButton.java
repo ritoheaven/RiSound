@@ -12,7 +12,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
-import com.risound.extension.system.shared.Colors;
 import com.risound.extension.system.shared.Dimens;
 
 /**
@@ -244,10 +243,5 @@ final class WaveIconButton extends View {
         canvas.drawCircle(12, 5.5f, 1.9f, fill);
         canvas.drawCircle(12, 12, 1.9f, fill);
         canvas.drawCircle(12, 18.5f, 1.9f, fill);
-    }
-
-    /** A colour a little off the main one, for text that sits quieter. */
-    static int muted(int color) {
-        return Colors.withAlpha(color, 0xB8);
     }
 }

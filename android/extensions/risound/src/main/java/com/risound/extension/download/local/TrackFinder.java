@@ -3,6 +3,7 @@ package com.risound.extension.download.local;
 import android.content.Context;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -94,7 +95,7 @@ final class TrackFinder {
         for (File existing : LocalMusic.getFiles(context)) {
             String name = existing.getName();
             int dot = name.lastIndexOf('.');
-            if (dot > 0 && name.substring(0, dot).equals(base)) file = existing;
+            if (dot > 0 && matchesStoredName(name.substring(0, dot), name.substring(dot), base)) file = existing;
         }
         for (int attempt = 1; file == null; attempt++) {
             AudioStream stream = OtherSource.bestAudio(match.url);
@@ -110,6 +111,35 @@ final class TrackFinder {
         if (!LocalCovers.hasCover(file)) LocalCovers.save(file, match.coverUrl);
         LocalMusic.onFileAdded();
         return BatchOutcome.downloaded(key, match.title, match.url, file);
+    }
+
+    /**
+     * Whether a stored file has the name {@link LocalMusic} gives this track: its base cut to 200 bytes less the
+     * extension, and " (2)" and up added when the name is taken.
+     */
+    private static boolean matchesStoredName(String storedBase, String extension, String base) {
+        String cut = cutToBytes(base, 200 - extension.getBytes(StandardCharsets.UTF_8).length);
+        if (storedBase.equals(cut)) return true;
+        int suffix = storedBase.lastIndexOf(" (");
+        if (suffix <= 0 || !storedBase.endsWith(")")) return false;
+        String number = storedBase.substring(suffix + 2, storedBase.length() - 1);
+        if (number.isEmpty()) return false;
+        for (int i = 0; i < number.length(); i++) if (!Character.isDigit(number.charAt(i))) return false;
+        return storedBase.substring(0, suffix).equals(cut);
+    }
+
+    /** The text cut to a number of UTF-8 bytes, as {@link LocalMusic} cuts a long file name. */
+    private static String cutToBytes(String text, int limit) {
+        int bytes = 0;
+        int end = 0;
+        while (end < text.length()) {
+            int point = text.codePointAt(end);
+            int size = new String(Character.toChars(point)).getBytes(StandardCharsets.UTF_8).length;
+            if (bytes + size > limit) break;
+            bytes += size;
+            end += Character.charCount(point);
+        }
+        return text.substring(0, end);
     }
 
     /** Imported tracks with their tags. The tags of a file are read once: every miss of a long list asks for all of them. */

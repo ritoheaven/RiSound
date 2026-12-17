@@ -6,7 +6,7 @@
  * "did you mean" line and neighbouring words are offered. Each hit says why it was found.
  *
  * <p>Entry points: none from Kotlin patches. The Android side, {@code settings.SettingsSearch},
- * {@code settings.SearchRecorder} and {@code settings.SettingsSearchIndex}, fills a {@code SearchIndex} with
+ * {@code settings.SearchRecorder}, fills a {@code SearchIndex} with
  * {@code SearchEntry} rows while the screens are built off screen, and calls {@code SearchIndex.search(query, limit)}
  * (also {@code searchAsTyped}, {@code searchAny}, {@code correctionsFor}) and {@code Suggestions.didYouMean/related}.
  *

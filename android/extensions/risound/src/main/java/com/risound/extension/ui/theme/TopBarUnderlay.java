@@ -6,9 +6,11 @@ import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -19,6 +21,7 @@ import android.view.ViewGroup;
 
 import com.risound.extension.system.shared.Colors;
 import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.ui.wallpaper.ClassNames;
 import com.risound.extension.ui.wallpaper.TopBarLook;
 import com.risound.extension.ui.wallpaper.TopBarStyle;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
@@ -98,6 +101,9 @@ public final class TopBarUnderlay {
         private final int surface;
         private final int accent;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** Made once per size: the strip's shader and its place on the screen, and the sheen's gradient. */
+        private BitmapShader shader;
+        private LinearGradient sheen;
 
         GlassDrawable(Context context, Bitmap strip, int surface, int accent) {
             this.context = context;
@@ -107,16 +113,24 @@ public final class TopBarUnderlay {
         }
 
         @Override
+        protected void onBoundsChange(Rect bounds) {
+            super.onBoundsChange(bounds);
+            int width = bounds.width();
+            int height = bounds.height();
+            if (width <= 0 || height <= 0) return;
+            shader = new BitmapShader(strip, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            Matrix matrix = TopBarLook.stripMatrix(strip, width, context.getResources().getDisplayMetrics().heightPixels);
+            shader.setLocalMatrix(matrix);
+            sheen = new LinearGradient(0, 0, 0, height * 0.45f, 0x20FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+        }
+
+        @Override
         public void draw(Canvas canvas) {
             int width = getBounds().width();
             int height = getBounds().height();
-            if (width <= 0 || height <= 0) return;
+            if (width <= 0 || height <= 0 || shader == null) return;
 
             // Draw blurred wallpaper strip
-            BitmapShader shader = new BitmapShader(strip, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            int screenHeight = context.getResources().getDisplayMetrics().heightPixels;
-            Matrix matrix = TopBarLook.stripMatrix(strip, width, screenHeight);
-            shader.setLocalMatrix(matrix);
             paint.setShader(shader);
             canvas.drawRect(getBounds(), paint);
 
@@ -126,8 +140,7 @@ public final class TopBarUnderlay {
             canvas.drawRect(getBounds(), paint);
 
             // Draw top sheen
-            paint.setShader(new android.graphics.LinearGradient(0, 0, 0, height * 0.45f,
-                    0x20FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            paint.setShader(sheen);
             canvas.drawRect(getBounds(), paint);
 
             // Draw bottom edge divider
@@ -151,13 +164,6 @@ public final class TopBarUnderlay {
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
         }
-    }
-
-    private static boolean hasParentNamed(Class<?> type, String name) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            if (current.getName().endsWith("." + name) || current.getSimpleName().equals(name)) return true;
-        }
-        return false;
     }
 
     public interface UnderlayMarker {}
@@ -189,7 +195,7 @@ public final class TopBarUnderlay {
             ViewGroup group = (ViewGroup) bar;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
-                if (hasParentNamed(child.getClass(), "Toolbar")) {
+                if (ClassNames.hasParentNamed(child.getClass(), "Toolbar")) {
                     child.setBackgroundColor(Color.TRANSPARENT);
                     child.setElevation(0f);
                 }
@@ -209,7 +215,7 @@ public final class TopBarUnderlay {
                 ViewGroup g = (ViewGroup) v;
                 for (int i = 0; i < g.getChildCount(); i++) {
                     View child = g.getChildAt(i);
-                    if (hasParentNamed(child.getClass(), "Toolbar")) {
+                    if (ClassNames.hasParentNamed(child.getClass(), "Toolbar")) {
                         child.setBackgroundColor(Color.TRANSPARENT);
                         child.setElevation(0f);
                     }

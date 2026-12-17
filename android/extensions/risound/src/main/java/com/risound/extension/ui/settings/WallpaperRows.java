@@ -4,19 +4,9 @@ import static com.risound.extension.system.shared.Lang.text;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Outline;
 import android.net.Uri;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.util.DisplayMetrics;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
-import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -28,21 +18,16 @@ import java.io.OutputStream;
 
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.ui.wallpaper.TopBarStyle;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 
 /**
- * The wallpaper rows of the appearance screen: the switch, then a small phone with the whole picture as it lies behind
- * the screens next to the dim and the blur sliders, the look of the top bar over the picture (small phones to choose
- * from, {@link TopBarPreview}), and the buttons that choose another picture or remove it. The catalogue behind the
- * first button has two sources, Wallhaven and Wikimedia Commons, which its own screen switches ({@link WallhavenScreen}).
+ * The wallpaper rows of the appearance screen: the switch, the dim and the blur sliders, and the buttons that choose
+ * another picture or remove it. The catalogue behind the first button has two sources, Wallhaven and Wikimedia
+ * Commons, which its own screen switches ({@link WallhavenScreen}).
  * The Wallhaven key and the 18+ switch are not here: they moved into the filters of the catalogue
  * ({@link WallhavenFilterSheet}), where they are used.
  */
 final class WallpaperRows {
-    private static final int PHONE_WIDTH_DP = 100;
-
     private final ReVancedSettingsActivity activity;
     private final SettingsUi ui;
 
@@ -52,8 +37,8 @@ final class WallpaperRows {
     }
 
     /**
-     * The wallpaper: the switch, the small phone with the sliders, and the buttons. With no picture chosen yet the
-     * sliders and the phone are not shown, but the search still knows them; the screen is built again once a picture
+     * The wallpaper: the switch, the dim and blur sliders, and the buttons. With no picture chosen yet the
+     * sliders are not shown, but the search still knows them; the screen is built again once a picture
      * is chosen.
      */
     void addTo(LinearLayout list) {
@@ -113,88 +98,9 @@ final class WallpaperRows {
         addButtons(list, chosen);
     }
 
-    /**
-     * The look of the top bar over the wallpaper: a small phone for each style, with this wallpaper, a list scrolled
-     * under the bar and the bar drawn as the app draws it; a tap chooses. Open screens follow when they are drawn again.
-     */
-    private View createTopBarChooser() {
-        String title = text("Подложка верхней панели", "Top bar background");
-        ui.recordForSearch(title, text("Полоса за кнопкой «назад», поиском в плейлисте и фильтром над обоями: как в SoundCloud, "
-                        + "без подложки, полупрозрачная, затемнение, стекло. Шапка, панель поиска, liquid glass, прозрачность.",
-                "The band behind the back button, the playlist search and the filter over the wallpaper: as in SoundCloud, "
-                        + "none, translucent, fade, glass. Header, search bar, liquid glass, transparency."));
-        SettingsGroup card = new SettingsGroup(ui).withoutDividers();
-        card.setLayoutParams(SettingsGroup.pageParams(ui));
-        card.setPadding(0, ui.dp(14), 0, ui.dp(14));
-
-        TextView heading = ui.createText("Body.Primary", title);
-        heading.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(2));
-        card.addView(heading);
-        // Read for the search, the screen needs only the words above: a preview is a wallpaper drawn for each style.
-        if (ui.search.isIndexing()) return card;
-        TextView description = ui.createText("Body.Secondary", TopBarStyle.current().description());
-        description.setPadding(ui.dp(18), ui.dp(10), ui.dp(18), 0);
-        description.setMinLines(2);
-
-        HorizontalScrollView scroller = new HorizontalScrollView(activity);
-        scroller.setHorizontalScrollBarEnabled(false);
-        scroller.setClipToPadding(false);
-        scroller.setPadding(ui.dp(14), 0, ui.dp(14), 0);
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        int surface = RiSoundTheme.palette(activity, "surface");
-        int width = ui.dp(104);
-        TopBarStyle current = TopBarStyle.current();
-        java.util.List<TopBarPreview> previews = new java.util.ArrayList<>();
-        java.util.List<TextView> labels = new java.util.ArrayList<>();
-        for (TopBarStyle style : TopBarStyle.values()) {
-            LinearLayout column = ui.createColumn();
-            column.setGravity(Gravity.CENTER_HORIZONTAL);
-            column.setPadding(ui.dp(4), 0, ui.dp(4), 0);
-            TopBarPreview preview = new TopBarPreview(activity, style, surface, ui.accent());
-            preview.setChosen(style == current);
-            column.addView(preview, new LinearLayout.LayoutParams(width, Math.round(width * TopBarPreview.TILE)));
-            TextView name = ui.createText("Body.Secondary", style.label());
-            name.setGravity(Gravity.CENTER);
-            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            name.setPadding(0, ui.dp(6), 0, 0);
-            name.setMaxLines(2);
-            // Words are not broken in the middle: a narrow label wraps between them.
-            name.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE);
-            name.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
-            name.setLayoutParams(new LinearLayout.LayoutParams(width + ui.dp(6), ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (style == current) name.setTextColor(ui.accent());
-            column.addView(name);
-            column.setOnClickListener(v -> {
-                style.choose();
-                for (int i = 0; i < previews.size(); i++) {
-                    boolean chosen = TopBarStyle.values()[i] == style;
-                    previews.get(i).setChosen(chosen);
-                    if (chosen) labels.get(i).setTextColor(ui.accent());
-                    else ui.style(labels.get(i), "Body.Secondary");
-                }
-                description.setText(style.description());
-            });
-            previews.add(preview);
-            labels.add(name);
-            row.addView(column);
-        }
-        scroller.addView(row);
-        // The chosen style is in sight when the screen opens, however far along the row it is.
-        int chosenIndex = current.ordinal();
-        scroller.post(() -> {
-            View chosen = row.getChildAt(chosenIndex);
-            if (chosen != null && chosen.getRight() > scroller.getWidth()) scroller.scrollTo(chosen.getLeft() - ui.dp(10), 0);
-        });
-        card.addView(scroller);
-        card.addView(description);
-        return card;
-    }
-
     /** The two sliders for dim and blur. */
     private View createPictureCard() {
         LinearLayout sliders = ui.createColumn();
-        int side = ui.dimen("spacing_m");
         View dim = ui.createSliderRow(text("Затемнение обоев", "Wallpaper dim"), "",
                 95, WallpaperStore.dim(), value -> value + " %", value -> {
                     WallpaperStore.setDim(value);
@@ -218,39 +124,6 @@ final class WallpaperRows {
         slidersParams.topMargin = ui.dp(4);
         sliders.setLayoutParams(slidersParams);
         return sliders;
-    }
-
-    /**
-     * A small phone with the wallpaper drawn as the screens draw it, the dim over it and a line of text to judge the dim
-     * by. The picture is baked in the shape of this phone's screen, so the whole of it is seen, not a strip.
-     */
-    private View createPhone() {
-        DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
-        float shape = Math.max(metrics.widthPixels, metrics.heightPixels) / (float) Math.min(metrics.widthPixels, metrics.heightPixels);
-        FrameLayout phone = new FrameLayout(activity);
-        Drawable picture = WallpaperStore.background(activity);
-        phone.setBackground(picture != null ? picture : new ColorDrawable(RiSoundTheme.palette(activity, "highlight")));
-        float radius = ui.dp(18);
-        phone.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
-            }
-        });
-        phone.setClipToOutline(true);
-        TextView sample = ui.createText("H4.Primary", text("Текст на обоях", "Text on the wallpaper"));
-        sample.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        sample.setGravity(Gravity.CENTER);
-        sample.setPadding(ui.dp(6), 0, ui.dp(6), 0);
-        phone.addView(sample, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        phone.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(PHONE_WIDTH_DP), Math.round(ui.dp(PHONE_WIDTH_DP) * shape)));
-
-        // The frame of the phone: a thin edge over the clipped picture.
-        GradientDrawable edge = new GradientDrawable();
-        edge.setCornerRadius(radius);
-        edge.setStroke(Math.max(2, ui.dp(2)), (RiSoundTheme.palette(activity, "secondary") & 0x00FFFFFF) | 0x66000000);
-        phone.setForeground(edge);
-        return phone;
     }
 
     /**

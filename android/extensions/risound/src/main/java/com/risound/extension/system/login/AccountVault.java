@@ -22,8 +22,6 @@ final class AccountVault {
     /** The switch under way: {@link #PENDING_ADD} or the name of the account to put in. */
     private static final String PENDING = "pending";
     private static final String PENDING_AT = "pending_at";
-    /** The account that was signed in when the list was last looked at: SoundCloud's own sign-out removes it. */
-    private static final String LAST_CURRENT = "last_current";
     /** The switch is to an empty sign-in screen, for one more account. */
     static final String PENDING_ADD = "\u0000add";
     /**
@@ -56,7 +54,10 @@ final class AccountVault {
             if (backedUp(context, text)) preferences(context).edit().remove(LIST).commit();
             return new ArrayList<>();
         }
-        return parse(text);
+        // Newest first, as SavedAccount.seenAt says: an entry kept by an older build may be out of order.
+        List<SavedAccount> accounts = parse(text);
+        accounts.sort((first, second) -> Long.compare(second.seenAt, first.seenAt));
+        return accounts;
     }
 
     /**
@@ -119,7 +120,6 @@ final class AccountVault {
             }
             // The oldest that is not the largest; the new text is never the one to go.
             int drop = largest == 0 ? 1 : 0;
-            if (drop == kept.size() - 1) drop = 0;
             kept.remove(drop);
         }
         return new JSONArray(kept).toString();
@@ -325,17 +325,6 @@ final class AccountVault {
         pendingHere = false;
         abandoned = false;
         return preferences(context).edit().remove(PENDING).remove(PENDING_AT).commit();
-    }
-
-    /** True when the name is kept (it was already, or is written now). */
-    static boolean setLastCurrent(Context context, String name) {
-        if (name == null) return true;
-        if (name.equals(preferences(context).getString(LAST_CURRENT, null))) return true;
-        return preferences(context).edit().putString(LAST_CURRENT, name).commit();
-    }
-
-    static String lastCurrent(Context context) {
-        return preferences(context).getString(LAST_CURRENT, null);
     }
 
     // region Pure list work (tested on the JVM)

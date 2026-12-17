@@ -30,21 +30,48 @@ final class SystemPlaylistTitles {
      */
     static void learn(String playlistUrn, List<Object> urns) {
         List<String> missing = KnownTracks.unknownIds(urns);
-        long deadline = System.currentTimeMillis() + WAIT_MS;
-        int start = 0;
-        while (start < missing.size() && System.currentTimeMillis() < deadline) {
-            if (!learnChunk(missing, start)) return;
-            start += TRACKS_PER_REQUEST;
-        }
-        if (start >= missing.size()) return;
-        List<String> rest = new java.util.ArrayList<>(missing.subList(start, missing.size()));
+        if (missing.isEmpty()) return;
+        int chunks = (missing.size() + TRACKS_PER_REQUEST - 1) / TRACKS_PER_REQUEST;
+        Object done = new Object();
+        int[] learned = {0};
+        boolean[] stopped = {false};
+        boolean[] gaveUp = {false};
+        // A request may wait for a rate-limit slot, retry the connection or wait out a 429: the learning runs on its
+        // own thread, and the caller waits for the titles only as long as WAIT_MS, never for a request.
         app.revanced.extension.shared.Utils.runOnBackgroundThread(() -> {
-            for (int from = 0; from < rest.size(); from += TRACKS_PER_REQUEST) {
-                if (!learnChunk(rest, from)) return;
+            for (int from = 0; from < missing.size(); from += TRACKS_PER_REQUEST) {
+                boolean ok = learnChunk(missing, from);
+                synchronized (done) {
+                    if (ok) learned[0]++;
+                    else stopped[0] = true;
+                    done.notifyAll();
+                }
+                if (!ok) return;
+            }
+            synchronized (done) {
+                // Everything was learned while the caller waited: it filters with them itself.
+                if (!gaveUp[0]) return;
             }
             app.revanced.extension.shared.Utils.runOnMainThread(
                     () -> com.risound.extension.download.local.LocalAdditions.notifyPlaylistChanged(playlistUrn));
         });
+        long deadline = System.currentTimeMillis() + WAIT_MS;
+        synchronized (done) {
+            while (learned[0] < chunks && !stopped[0]) {
+                long left = deadline - System.currentTimeMillis();
+                if (left <= 0) {
+                    gaveUp[0] = true;
+                    return;
+                }
+                try {
+                    done.wait(left);
+                } catch (InterruptedException ex) {
+                    gaveUp[0] = true;
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
     }
 
     /** Asks for the titles of one request's worth of ids. @return False when it failed (offline): no more are asked. */

@@ -56,12 +56,15 @@ public class CrossfadeOverlapTest {
     @Test
     public void theSecondPlayerPlaysAtTheSpeedSoundCloudWouldGiveTheTrack() {
         // The common choice slows a track, unless its title says it is retimed already.
-        assertTrue(CrossfadeOverlap.playsSlowed(null, VersionSpeed.SLOWED, false));
-        assertFalse(CrossfadeOverlap.playsSlowed(null, VersionSpeed.SLOWED, true));
-        assertFalse(CrossfadeOverlap.playsSlowed(null, VersionSpeed.NORMAL, false));
+        assertTrue(CrossfadeOverlap.playsSlowed(null, TrackSpeed.of(VersionSpeed.SLOWED), false));
+        assertFalse(CrossfadeOverlap.playsSlowed(null, TrackSpeed.of(VersionSpeed.SLOWED), true));
+        assertFalse(CrossfadeOverlap.playsSlowed(null, TrackSpeed.of(VersionSpeed.NORMAL), false));
         // The track's own speed holds whatever its title says and whatever is chosen for the rest.
-        assertTrue(CrossfadeOverlap.playsSlowed(VersionSpeed.SPEED_UP, VersionSpeed.NORMAL, true));
-        assertFalse(CrossfadeOverlap.playsSlowed(VersionSpeed.NORMAL, VersionSpeed.SLOWED, false));
+        assertTrue(CrossfadeOverlap.playsSlowed(TrackSpeed.of(VersionSpeed.SPEED_UP), TrackSpeed.of(VersionSpeed.NORMAL), true));
+        assertFalse(CrossfadeOverlap.playsSlowed(TrackSpeed.of(VersionSpeed.NORMAL), TrackSpeed.of(VersionSpeed.SLOWED), false));
+        // An exact speed of the track's own is a choice of its own too, whatever the title says.
+        assertTrue(CrossfadeOverlap.playsSlowed(TrackSpeed.percent(110), TrackSpeed.of(VersionSpeed.NORMAL), true));
+        assertFalse(CrossfadeOverlap.playsSlowed(TrackSpeed.percent(100), TrackSpeed.of(VersionSpeed.SLOWED), false));
     }
 
     @Test
@@ -199,7 +202,7 @@ public class CrossfadeOverlapTest {
     public void aFileNamedSlowedIsLeftAtItsOwnSpeedLikeThePlayerDoes() {
         // The file name of an imported file says it is retimed: with Slowed chosen the player stays at 1.0, so does the overlap.
         assertTrue(SlowedPlayback.isRetimed("x (slowed).mp3"));
-        assertFalse(CrossfadeOverlap.playsSlowed(null, VersionSpeed.SLOWED, SlowedPlayback.isRetimed("x (slowed).mp3")));
+        assertFalse(CrossfadeOverlap.playsSlowed(null, TrackSpeed.of(VersionSpeed.SLOWED), SlowedPlayback.isRetimed("x (slowed).mp3")));
     }
     @Test
     public void theFadeOutOfASlowedTrackTakesLongerOnTheWallClockAndTheFadeInMatchesIt() {

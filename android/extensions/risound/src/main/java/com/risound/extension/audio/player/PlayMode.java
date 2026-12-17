@@ -39,7 +39,24 @@ enum PlayMode {
             Object queue = PlayQueueApi.queue(queueManager);
             int position = PlayQueueApi.position(queueManager);
             int size = PlayQueueApi.size(queue);
-            Object shuffled = PlayQueueApi.shuffledFrom(queue, position + 1 >= size ? 0 : position + 1);
+            // At the last track there is nothing after it, so the whole queue is shuffled. The track that plays now
+            // is then put back where it was: shuffled with the rest, it could leave the player's place and come up
+            // again before the others.
+            boolean last = position + 1 >= size;
+            Object playing = null;
+            if (last && size > 1) {
+                java.util.List<?> items = PlayQueueApi.items(queue);
+                if (position >= 0 && position < items.size()) playing = items.get(position);
+            }
+            Object shuffled = PlayQueueApi.shuffledFrom(queue, last ? 0 : position + 1);
+            if (playing != null) {
+                try {
+                    int moved = PlayQueueApi.indexOf(shuffled, playing);
+                    if (moved >= 0 && moved != position) PlayQueueApi.moveItem(shuffled, moved, position);
+                } catch (Exception ignored) {
+                    // It stays where the shuffle put it, as before.
+                }
+            }
             PlayQueueApi.setQueue(queueManager, shuffled);
         }
     };

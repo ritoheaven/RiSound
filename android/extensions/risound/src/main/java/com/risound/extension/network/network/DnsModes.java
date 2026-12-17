@@ -14,11 +14,6 @@ public final class DnsModes {
     private DnsModes() {
     }
 
-    /** Whether the stored value is one of the modes; anything else is read as {@link #AUTO}. */
-    public static boolean isKnown(String stored) {
-        return AUTO.equals(stored) || DOH.equals(stored) || PLAIN.equals(stored) || SYSTEM.equals(stored);
-    }
-
     /**
      * Whether the chosen servers are asked at all. "System only" leaves every name to the phone, even with the custom
      * DNS switched on, so the mode can be tried without losing the server that is set up.

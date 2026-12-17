@@ -1,5 +1,7 @@
 package com.risound.extension.system.update;
 
+import static com.risound.extension.system.shared.Dimens.dp;
+
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
@@ -396,16 +398,16 @@ public final class UpdateChecker {
         Dialog shown = activeDialog.get();
         if (shown != null && shown.isShowing() && dialogActivity.get() == activity) return;
         dialogActivity = new WeakReference<>(activity);
-        activeDialog = new WeakReference<>(showUpdateDialog(activity, release, () -> {
+        Runnable clear = () -> {
             if (pendingRelease == release) pendingRelease = null;
-        }));
+        };
+        Dialog dialog = showUpdateDialog(activity, release, clear);
+        // Back and a tap outside dismiss it without a button: the release must not come back on the next resume.
+        dialog.setOnDismissListener(d -> clear.run());
+        activeDialog = new WeakReference<>(dialog);
     }
 
     public static Dialog showUpdateSheet(Context context, Release release) {
-        return showUpdateDialog(context, release, () -> {});
-    }
-
-    public static Dialog showUpdateDialog(Context context, Release release) {
         return showUpdateDialog(context, release, () -> {});
     }
 
@@ -451,7 +453,7 @@ public final class UpdateChecker {
                 ? String.format(Locale.getDefault(), " • %.1f MB", release.fileSize / 1048576.0)
                 : "";
         String subText = (ru ? "Доступна новая версия: " : "New version available: ")
-                + "v" + release.version + sizeStr + " (у вас v" + VERSION + ")";
+                + "v" + release.version + sizeStr + (ru ? " (у вас v" : " (you have v") + VERSION + ")";
         subView.setText(subText);
         subView.setTextColor(secondary);
         subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -592,9 +594,8 @@ public final class UpdateChecker {
                 conn.setRequestProperty("User-Agent", "RiSound-OTA/" + VERSION);
 
                 int code = conn.getResponseCode();
-                // GitHub Release Assets redirect to AWS S3 (302/307)
-                if (code == HttpURLConnection.HTTP_MOVED_TEMP || code == HttpURLConnection.HTTP_MOVED_PERM
-                        || code == 307 || code == 308) {
+                // GitHub Release Assets redirect to AWS S3 with 307/308 (301/302 are followed above already).
+                if (code == 307 || code == 308) {
                     String redirectUrl = conn.getHeaderField("Location");
                     if (redirectUrl != null) {
                         conn.disconnect();
@@ -602,6 +603,7 @@ public final class UpdateChecker {
                         conn = (HttpURLConnection) url.openConnection();
                         conn.setConnectTimeout(15_000);
                         conn.setReadTimeout(30_000);
+                        conn.setRequestProperty("User-Agent", "RiSound-OTA/" + VERSION);
                         code = conn.getResponseCode();
                     }
                 }
@@ -654,16 +656,19 @@ public final class UpdateChecker {
                 }
 
                 final File finalApk = targetApk;
+                final Context appContext = context.getApplicationContext() != null
+                        ? context.getApplicationContext() : context;
                 handler.post(() -> {
-                    if (hostActivity != null && (hostActivity.isFinishing() || hostActivity.isDestroyed())) return;
+                    // Dismissed even when the screen is gone: the window would leak with it.
                     if (progressDialog.isShowing()) {
                         try {
                             progressDialog.dismiss();
                         } catch (Exception ignored) {
                         }
                     }
+                    // The installer opens from the app context: the finished download is not dropped with the screen.
                     if (!cancelled.get() && finalApk.exists() && finalApk.length() > 0) {
-                        installApk(context, finalApk);
+                        installApk(appContext, finalApk);
                     }
                 });
 
@@ -671,13 +676,13 @@ public final class UpdateChecker {
                 Logger.printException(() -> "Error downloading update APK", ex);
                 if (targetApk != null && targetApk.exists()) targetApk.delete();
                 handler.post(() -> {
-                    if (hostActivity != null && (hostActivity.isFinishing() || hostActivity.isDestroyed())) return;
                     if (progressDialog.isShowing()) {
                         try {
                             progressDialog.dismiss();
                         } catch (Exception ignored) {
                         }
                     }
+                    if (hostActivity != null && (hostActivity.isFinishing() || hostActivity.isDestroyed())) return;
                     Toast.makeText(context,
                             ru ? "Ошибка при скачивании: " + ex.getMessage() : "Download error: " + ex.getMessage(),
                             Toast.LENGTH_LONG).show();
@@ -739,9 +744,5 @@ public final class UpdateChecker {
         } catch (Exception ex) {
             Logger.printException(() -> "Could not open " + url, ex);
         }
-    }
-
-    private static int dp(Context context, int value) {
-        return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 }

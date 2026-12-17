@@ -5,6 +5,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.Collections;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
@@ -42,7 +44,12 @@ public final class NetworkPatch {
             try {
                 return method.invoke(fallback, args);
             } catch (InvocationTargetException ex) {
-                throw ex.getCause();
+                Throwable cause = ex.getCause();
+                // The obfuscated Dns declares no throws UnknownHostException, so through the proxy it would
+                // arrive as UndeclaredThrowableException and kill OkHttp's thread. An empty list makes
+                // OkHttp raise its own UnknownHostException where it expects one.
+                if (cause instanceof UnknownHostException) return Collections.emptyList();
+                throw cause;
             }
         });
         findField(builder.getClass(), dnsClass, "dns").set(builder, dns);

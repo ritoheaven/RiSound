@@ -43,8 +43,6 @@ import com.risound.extension.system.shared.RiSoundDialog;
 import com.risound.extension.system.shared.Colors;
 import com.risound.extension.system.shared.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.ui.wallpaper.TopBarStyle;
-import com.risound.extension.ui.wallpaper.WallpaperStore;
 
 /**
  * The page of the "My Wave" tab ({@code navbar.WaveNavigationTarget}), in the shape of the final mockup
@@ -80,8 +78,6 @@ public final class WavePage extends Fragment {
     private boolean resumed;
     /** What the list was last drawn for (the tracks added and the one playing), so it is read again only on a change. */
     private String shownKey = "";
-    /** Ticks until the list is read again because some of its tracks were not in SoundCloud's database yet. */
-    private int retryIn = -1;
     /** Counts the requests for the list of the wave's tracks; main thread only. */
     private int historyRequest;
     /** How many times more the list may be read again for the same tracks. */
@@ -286,7 +282,7 @@ public final class WavePage extends Fragment {
 
     /** The tracks of the list at this moment, fixed for an action on the whole list; empty when there are none. */
     private static List<String> snapshot(Context context) {
-        List<String> tracks = WaveBatch.snapshot(MyWave.around(BEFORE, RECENT));
+        List<String> tracks = WaveBatch.snapshot(MyWave.queue());
         if (tracks.isEmpty()) {
             Toast.makeText(context, text("В списке нет треков", "The list has no tracks"), Toast.LENGTH_SHORT).show();
         }
@@ -328,12 +324,10 @@ public final class WavePage extends Fragment {
     private void fillChips(Context context, int accent) {
         chips.removeAllViews();
         int textColor = RiSoundTheme.palette(context, "primary");
-        // An off chip is a thin outline with a faint tint of the text colour: no plate over the wallpaper.
-        int plain = Colors.withAlpha(textColor, 0x14);
         chipStates = "";
         for (WaveSource source : WaveSource.values()) {
             chipStates += source.isOn() ? '1' : '0';
-            WaveChip chip = new WaveChip(context, source.shortLabel(), source.isOn(), accent, plain, textColor);
+            WaveChip chip = new WaveChip(context, source.shortLabel(), source.isOn(), accent, textColor);
             chip.setToggle(nowOn -> {
                 if (!nowOn && WaveSource.onCount() <= 1) {
                     Toast.makeText(context, text("Хотя бы один источник остаётся включённым",
@@ -415,10 +409,9 @@ public final class WavePage extends Fragment {
         if (!on) MyWave.prepare();
         historyHeading.setText(MyWave.isPast() ? text("В прошлый раз", "Last time") : text("В волне", "In the wave"));
         String key = added + "/" + MyWave.current() + "/" + on;
-        if (!key.equals(shownKey)) retriesLeft = RETRIES;
         if (!key.equals(shownKey)) {
+            retriesLeft = RETRIES;
             shownKey = key;
-            retryIn = -1;
             if (orb != null) orb.removeCallbacks(retryHistory);
             loadHistory();
         }
@@ -581,7 +574,7 @@ public final class WavePage extends Fragment {
         title.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        if (playing) title.setTextColor(RiSoundTheme.palette(context, "special"));
+        if (playing) title.setTextColor(accent);
         texts.addView(title);
         String uploader = track == null || track[1] == null ? "" : track[1];
         if (!uploader.isEmpty()) {
@@ -660,7 +653,6 @@ public final class WavePage extends Fragment {
         heroCoverAddress = "";
         history = null;
         shownKey = "";
-        retryIn = -1;
         retriesLeft = RETRIES;
         expected = null;
         expectedUntil = 0;
@@ -804,10 +796,5 @@ public final class WavePage extends Fragment {
         shape.setColor(color);
         shape.setCornerRadius(radius);
         return shape;
-    }
-
-    private static int statusBarHeight(Context context) {
-        int id = context.getResources().getIdentifier("status_bar_height", "dimen", "android");
-        return id == 0 ? Dimens.dp(context, 24) : context.getResources().getDimensionPixelSize(id);
     }
 }

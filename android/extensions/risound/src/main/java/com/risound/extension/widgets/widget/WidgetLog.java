@@ -22,8 +22,8 @@ import java.util.concurrent.Executors;
  * The playback log keeps two days and can be turned off, and the mod log is off by default; a user who sends the logs a
  * week after the widget stopped answering would send neither of them with the widget's lines in. This log holds only
  * the widget's events (a process start and why it started, a tap and what came of it, the buttons built), a few lines a
- * day, so two files of {@link #MAX_FILE_BYTES} cover weeks. Lines are written on the calling thread, because a tap may
- * be the last thing a process does before the phone ends it.
+ * day, so two files of {@link #MAX_FILE_BYTES} cover weeks. Lines are written in order on one background thread, so a
+ * tap never waits for the disk.
  */
 public final class WidgetLog {
     static final int MAX_FILE_BYTES = 96 * 1024;

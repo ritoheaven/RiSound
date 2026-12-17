@@ -43,7 +43,7 @@ public final class LogFile {
 
     private static final SimpleDateFormat TIME = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US);
 
-    private static Boolean enabled;
+    private static volatile Boolean enabled;
 
     /**
      * Guards against logging about logging: reading the context logs an error while the app is still
@@ -127,8 +127,8 @@ public final class LogFile {
         for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
             File file = getFile(name);
             if (file != null && file.exists() && !file.delete()) {
-                // Nothing to do: the next write simply appends to the file that is still there.
-                return;
+                // Keep going: the current log is cleared even when the rotated file is locked.
+                android.util.Log.w("risound", "Could not delete log file: " + file);
             }
         }
     }
@@ -148,7 +148,7 @@ public final class LogFile {
             File file = getFile(FILE_NAME);
             if (file == null) return;
 
-            if (file.length() + line.length() > MAX_FILE_BYTES) {
+            if (file.length() + line.getBytes(StandardCharsets.UTF_8).length > MAX_FILE_BYTES) {
                 File previous = getFile(PREVIOUS_FILE_NAME);
                 if (previous != null) {
                     if (previous.exists() && !previous.delete()) return;

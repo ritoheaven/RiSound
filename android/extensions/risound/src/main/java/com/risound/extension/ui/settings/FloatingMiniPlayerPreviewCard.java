@@ -29,7 +29,6 @@ public final class FloatingMiniPlayerPreviewCard extends FrameLayout {
     private final SettingsUi ui;
     private final PreviewCanvas canvasView;
     private final TextView badge;
-    private boolean floating;
 
     public FloatingMiniPlayerPreviewCard(Context context, SettingsUi ui) {
         super(context);
@@ -77,7 +76,6 @@ public final class FloatingMiniPlayerPreviewCard extends FrameLayout {
     }
 
     public void setFloating(boolean floating) {
-        this.floating = floating;
         badge.setText(floating
                 ? text("● ПАРЯЩАЯ M3 КАПСУЛА", "● FLOATING M3 CAPSULE")
                 : text("○ КЛАССИЧЕСКИЙ ПРИСТЫКОВАННЫЙ", "○ CLASSIC DOCKED"));

@@ -49,6 +49,8 @@ public final class ImportedLikes {
     private static LikedFiles liked;
     private static volatile LikeObjects objects;
     private static volatile Object trackRepository;
+    /** The header count on screen, pushed to again by {@link #refresh}; null until the likes screen is made. */
+    private static volatile HeaderCount headerCount;
 
     private ImportedLikes() {
     }
@@ -91,11 +93,11 @@ public final class ImportedLikes {
             LikeObjects objects = objects(storage.getClass().getClassLoader());
             return Rx.mapSingle(callOriginal(storage, PLAY_ITEMS, sort), rows -> {
                 try {
-                    // All files, not only the loaded ones: the queue plays them from the file.
+                    // Only the files the list shows: the queue must line up with the rows, or a tap plays another track.
                     List<Object> files = new ArrayList<>();
                     for (File file : likedFiles().all()) {
                         Object urn = objects.urn(file);
-                        if (urn != null) files.add(objects.playItem(urn));
+                        if (urn != null && LocalTrackLoader.isLoaded(urn)) files.add(objects.playItem(urn));
                     }
                     return PLACEMENT.place(files, new ArrayList<Object>((List<?>) rows));
                 } catch (Exception ex) {
@@ -113,10 +115,15 @@ public final class ImportedLikes {
     public static Object withImportedCount(Object count) {
         try {
             LikeObjects objects = objects(count.getClass().getClassLoader());
-            return Rx.mapObservable(count, total -> {
+            HeaderCount header = new HeaderCount(Rx.newRelay(count.getClass().getClassLoader()), objects);
+            headerCount = header;
+            Object counted = Rx.mapObservable(count, total -> {
+                header.total = (Integer) total;
+                header.seen = true;
                 if (!isActive()) return total;
-                return (Integer) total + shownCount(objects);
+                return header.total + shownCount(objects);
             });
+            return Rx.merge(counted, header.relay);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not count imported files in the likes", ex);
             return count;
@@ -230,7 +237,28 @@ public final class ImportedLikes {
         synchronized (LOCK) {
             liked = null;
         }
+        pushHeaderCount();
         LikesFeeds.redrawSoon();
+    }
+
+    /**
+     * The header count is counted when the database emits, so a file whose track finishes loading later is in the list
+     * but not in that number. It is pushed again, with the files as they are now.
+     */
+    private static void pushHeaderCount() {
+        HeaderCount header = headerCount;
+        // Not before the database has given its total: its own emission counts the files then.
+        if (header == null || !header.seen) return;
+        Utils.runOnBackgroundThread(() -> {
+            int count = isActive() ? header.total + shownCount(header.objects) : header.total;
+            Utils.runOnMainThread(() -> {
+                try {
+                    Rx.relayAccept(header.relay, count);
+                } catch (Exception ex) {
+                    Logger.printException(() -> "Could not count imported files in the likes", ex);
+                }
+            });
+        });
     }
 
     /** An imported file was deleted. */
@@ -311,6 +339,23 @@ public final class ImportedLikes {
             throw cause instanceof Exception ? (Exception) cause : ex;
         } finally {
             CALLING_ORIGINAL.remove();
+        }
+    }
+
+    /**
+     * The header count of the likes screen: the relay it is pushed to again, the last total of the database and the
+     * objects the files are counted with.
+     */
+    private static final class HeaderCount {
+        final Object relay;
+        final LikeObjects objects;
+        volatile int total;
+        /** Whether the database has emitted: before that its total is not known, and nothing is pushed. */
+        volatile boolean seen;
+
+        HeaderCount(Object relay, LikeObjects objects) {
+            this.relay = relay;
+            this.objects = objects;
         }
     }
 }

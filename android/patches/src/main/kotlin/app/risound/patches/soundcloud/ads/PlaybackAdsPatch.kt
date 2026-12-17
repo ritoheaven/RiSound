@@ -31,6 +31,8 @@ private val BytecodePatchContext.playbackAdRequestMethod by gettingFirstMethodDe
 private val BytecodePatchContext.shouldRequestAdsMethod by gettingFirstMethodDeclaratively {
     name("getShouldRequestAds")
     definingClass("Lcom/soundcloud/android/configuration/features/DefaultFeatureOperations;")
+    returnType("Z")
+    parameterTypes()
 }
 
 /**

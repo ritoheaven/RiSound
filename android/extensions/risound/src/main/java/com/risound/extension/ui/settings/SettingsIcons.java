@@ -30,6 +30,8 @@ final class SettingsIcons {
         put("animation", "ic_actions_star_sparkle");
         put("player", "ic_actions_play_outlined", "ic_actions_playback_play_circle");
         put("widget", "ic_actions_heart");
+        put("heart", "ic_actions_heart");
+        put("favorite", "ic_actions_heart");
         put("language", "ic_labels_distribution_globe");
         put("appicon", "ic_actions_circle");
         put("network", "ic_labels_distribution_globe");
@@ -42,6 +44,7 @@ final class SettingsIcons {
         put("offline", "ic_actions_cloud_offline");
         put("retry", "ic_actions_repeat");
         put("mix", "ic_actions_playlist_queue");
+        put("queue", "ic_actions_playlist_queue");
         put("lyrics", "risound_lyrics", "ic_actions_message_bubble");
         put("ai", "ic_actions_star_sparkle");
         put("ads", "ic_actions_block");
@@ -55,6 +58,7 @@ final class SettingsIcons {
         put("import", "ic_actions_import");
         put("export", "ic_actions_upload", "ic_actions_share");
         put("order", "ic_actions_move_handle");
+        put("swipe", "ic_actions_move_handle");
         put("folder", "ic_actions_playlist");
         put("storage", "ic_actions_downloaded");
         put("cache", "ic_actions_cloud_offline");
@@ -74,10 +78,12 @@ final class SettingsIcons {
         put("key", "ic_actions_lock_open");
         put("adult", "ic_actions_warning");
         put("log", "ic_actions_message_bubble");
+        put("chat", "ic_actions_message_bubble");
         put("check", "ic_actions_checkmark");
         put("info", "ic_actions_info");
         put("about", "ic_actions_info", "ic_actions_star_sparkle");
         put("cog", "ic_actions_cog");
+        put("settings", "ic_actions_cog");
         put("chevron", "ic_actions_chevron_right");
     }
 

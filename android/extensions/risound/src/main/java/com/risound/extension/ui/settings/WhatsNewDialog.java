@@ -10,6 +10,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.update.UpdateChecker;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -26,7 +27,7 @@ final class WhatsNewDialog {
         try {
             return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
         } catch (Throwable ignored) {
-            return "3.5.0";
+            return UpdateChecker.VERSION;
         }
     }
 
@@ -34,10 +35,13 @@ final class WhatsNewDialog {
         if (activity == null || activity.isFinishing()) return;
         String current = versionName(activity);
         String seen = Settings.getString(KEY_LAST_SEEN, "");
-        if (current != null && !current.equals(seen)) {
+        if (current == null || current.equals(seen)) return;
+        activity.getWindow().getDecorView().post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            show(activity);
+            // Marked only once the notes are on the screen: a dialog that never showed is offered next time.
             Settings.putString(KEY_LAST_SEEN, current);
-            activity.getWindow().getDecorView().post(() -> show(activity));
-        }
+        });
     }
 
     static void show(Activity activity) {
@@ -56,6 +60,36 @@ final class WhatsNewDialog {
         int padH = Math.round(20 * density);
         int padV = Math.round(8 * density);
         content.setPadding(padH, padV, padH, padV);
+
+        addRelease(content, activity, density, accent, primary, secondary,
+                "v3.6.0",
+                text(
+                        "• Точная скорость для каждого трека: 1.1×, 0.95× и любая другая запоминается за треком.\n"
+                                + "• Полный аудит кода: исправлены падения, гонки и утечки в плеере, загрузках, сети, системе, настройках, виджетах и патчах.\n"
+                                + "• Исправлен краш при недоступном DNS; лайк из поиска больше не теряется молча.\n"
+                                + "• Удалён мёртвый код и дубли, ускорены логи и кэш.\n"
+                                + "• Обновления: диалог больше не возвращается после Back, APK ставится из app context.",
+                        "• Exact per-track speed: 1.1×, 0.95× and any other value is remembered per track.\n"
+                                + "• Full code audit: fixed crashes, races and leaks across player, downloads, network, system, settings, widgets and patches.\n"
+                                + "• Fixed the crash on unavailable DNS; a search like is no longer lost silently.\n"
+                                + "• Removed dead code and duplicates, faster logging and cache.\n"
+                                + "• Updates: the dialog no longer reappears after Back, the APK installs from the app context."
+                ));
+
+        addRelease(content, activity, density, accent, primary, secondary,
+                "v3.5.x",
+                text(
+                        "• «Моя волна» перерисована: hero-карточка и живой эквалайзер.\n"
+                                + "• Pitch Lock («Сохранять тон») и жесты на обложке плеера.\n"
+                                + "• Виджеты 1×2–2×4: рабочий лайк, компактная капсула и живые превью 1-в-1.\n"
+                                + "• Исправлены проверка обновлений и установка APK; единый радиус обложек.\n"
+                                + "• Бейдж версии в шапке открывает эту историю.",
+                        "• My Wave redesigned: hero card and live equalizer.\n"
+                                + "• Pitch Lock and cover gestures on the player.\n"
+                                + "• 1×2–2×4 widgets: working like, compact capsule and 1-to-1 previews.\n"
+                                + "• Fixed update check and APK install; unified artwork corner radius.\n"
+                                + "• The version chip in the header opens this history."
+                ));
 
         addRelease(content, activity, density, accent, primary, secondary,
                 "v3.5.0",

@@ -42,6 +42,11 @@ final class AppIconScreen extends SectionScreen {
     }
 
     @Override
+    String description() {
+        return text("Значок RiSound на рабочем столе и в списке приложений", "RiSound's launcher icon");
+    }
+
+    @Override
     boolean searched() {
         return false;
     }

@@ -48,15 +48,4 @@ public class WaveLevelTest {
     public void levelDoesNotMoveWithoutTime() {
         assertEquals(0.3f, WaveLevel.follow(0.3f, 0.9f, 0f), 0f);
     }
-
-    @Test
-    public void shapeNumbersMatchTheMockup() {
-        assertEquals(6f, WaveLevel.amplitude(0f), 1e-6f);
-        assertEquals(36f, WaveLevel.amplitude(1f), 1e-6f);
-        assertEquals(0.4f, WaveLevel.speed(0f), 1e-6f);
-        assertEquals(3.0f, WaveLevel.speed(1f), 1e-6f);
-        assertEquals(1.8f, WaveLevel.frequency(1f), 1e-6f);
-        assertEquals(0.8f, WaveLevel.weight(0f), 1e-6f);
-        assertEquals(2.0f, WaveLevel.weight(1f), 1e-6f);
-    }
 }

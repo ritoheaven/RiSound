@@ -61,22 +61,26 @@ public final class CardSurfaces {
     /**
      * Called when a screen comes back. The main screen is built again when the cards were switched or changed while
      * the settings were open: its rows were made with the old choice.
+     *
+     * @return True if the main screen must be built again; the caller recreates the activity once for all its hooks.
      */
-    public static void onActivityResumed(Activity activity) {
+    public static boolean onActivityResumed(Activity activity) {
+        boolean recreate = false;
         try {
             top = new WeakReference<>(activity);
             if (activity.getWindow() != null && activity.getWindow().getDecorView() instanceof ViewGroup) {
                 findAndWatchInnerRecyclerViews((ViewGroup) activity.getWindow().getDecorView());
             }
-            if (!activity.getClass().getName().endsWith(".MainActivity") || activity.isFinishing()) return;
+            if (!activity.getClass().getName().endsWith(".MainActivity") || activity.isFinishing()) return false;
             String key = CardLook.of(activity).key();
             String shown = mainScreenKey;
             mainScreenKey = key;
             // Only when cards are or were on: a change of the theme alone is not this class's to follow.
-            if (shown != null && !shown.equals(key) && (CardLook.isOn() || shown.startsWith("true"))) activity.recreate();
+            recreate = shown != null && !shown.equals(key) && (CardLook.isOn() || shown.startsWith("true"));
         } catch (Throwable ex) {
             Logger.printException(() -> "Cards: could not follow the settings", ex);
         }
+        return recreate;
     }
 
     // region Views: the rows of the Library
@@ -122,41 +126,6 @@ public final class CardSurfaces {
             // A hook where a cell is bound: the cell without a card is always a good answer.
             Logger.printException(() -> "Cards: could not style a cell", ex);
         }
-    }
-
-    /**
-     * Returns true when this RecyclerView belongs to a SoundCloud Preference/settings screen.
-     * We identify such lists by walking up to a window-level ViewGroup and checking the class
-     * name of the host Activity or the resource-entry-name of the RecyclerView itself.
-     * We also look for the typical "preference" and "settings" class name fragments that
-     * SoundCloud uses for its native settings screens.
-     */
-    private static boolean isNativeSettingsList(androidx.recyclerview.widget.RecyclerView rv) {
-        // Check the RecyclerView's own resource name: SoundCloud's preference lists are usually
-        // named "recycler_view", "list", or "settings_list" and hosted inside a class whose
-        // name contains "Settings", "Preference" or "Account".
-        try {
-            android.content.Context ctx = rv.getContext();
-            if (ctx instanceof android.app.Activity) {
-                String activityName = ctx.getClass().getName();
-                if (activityName.contains("Settings") || activityName.contains("Preference")
-                        || activityName.contains("Account") || activityName.contains("Legal")) {
-                    return true;
-                }
-            }
-            // Also check the host Fragment or any parent ViewGroup class name containing
-            // "preference" (case-insensitive) up to 6 levels up.
-            android.view.ViewParent p = rv.getParent();
-            int depth = 0;
-            while (p instanceof android.view.View && depth < 6) {
-                String cls = p.getClass().getName().toLowerCase();
-                if (cls.contains("preference") || cls.contains("settingsfragment")) return true;
-                p = ((android.view.View) p).getParent();
-                depth++;
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
     }
 
     private static void checkListPadding(View view) {

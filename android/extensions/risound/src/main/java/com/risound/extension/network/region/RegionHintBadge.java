@@ -158,9 +158,4 @@ final class RegionHintBadge extends FrameLayout {
         mark.setRotation(0f);
         mark.setTranslationX(0f);
     }
-
-    /** The badge as a plain view, for a layout that does not know it. */
-    static View create(Context context) {
-        return new RegionHintBadge(context);
-    }
 }

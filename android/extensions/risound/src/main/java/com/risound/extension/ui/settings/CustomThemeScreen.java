@@ -47,6 +47,11 @@ final class CustomThemeScreen extends SectionScreen {
         return text("Своя тема", "Custom theme");
     }
 
+    @Override
+    String description() {
+        return text("Свои цвета интерфейса из палитры", "Your own palette of interface colours");
+    }
+
     private static final String STATE_DRAFT = "risound_custom_theme_draft";
 
     /** The colours being edited; they are kept only when the user applies them. */

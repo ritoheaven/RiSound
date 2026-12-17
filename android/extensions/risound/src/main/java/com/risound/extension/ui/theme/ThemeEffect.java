@@ -89,8 +89,13 @@ public final class ThemeEffect extends Drawable implements Runnable {
 
     private ThemeEffect(Context context, EffectKind kind, float sizeScale, float density, boolean night, int accent,
                         int maxFps) {
-        this(context, kind.scene(new EffectBrush(context.getResources().getDisplayMetrics().density * sizeScale, night, accent), density),
-                new EffectBrush(context.getResources().getDisplayMetrics().density * sizeScale, night, accent), maxFps);
+        this(context, new EffectBrush(context.getResources().getDisplayMetrics().density * sizeScale, night, accent),
+                kind, density, maxFps);
+    }
+
+    /** One brush for the scene and the drawable, so the fade and redraw reach what is drawn. */
+    private ThemeEffect(Context context, EffectBrush brush, EffectKind kind, float density, int maxFps) {
+        this(context, kind.scene(brush, density), brush, maxFps);
     }
 
     /**

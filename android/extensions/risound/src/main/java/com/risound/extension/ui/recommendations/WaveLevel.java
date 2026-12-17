@@ -30,26 +30,6 @@ final class WaveLevel {
         return level + (target - level) * (1f - (float) Math.exp(-seconds * rate));
     }
 
-    /** The size of the swing of the lines, in design units (the strip is 150 high). */
-    static float amplitude(float level) {
-        return 6f + 30f * level;
-    }
-
-    /** How fast the phase runs. */
-    static float speed(float level) {
-        return 0.4f + 2.6f * level;
-    }
-
-    /** How much closer together the waves lie. */
-    static float frequency(float level) {
-        return 1f + 0.8f * level;
-    }
-
-    /** The thickness of the lines, as a multiplier. */
-    static float weight(float level) {
-        return 0.8f + 1.2f * level;
-    }
-
     private static float clamp(float value) {
         return Math.max(0f, Math.min(1f, value));
     }

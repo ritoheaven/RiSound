@@ -92,10 +92,6 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
     private static volatile Method build;
     private static volatile Snapshot lastSnapshot;
 
-    public static Snapshot getLastSnapshot() {
-        return lastSnapshot;
-    }
-
     public static Bitmap getLastCover() {
         Snapshot s = lastSnapshot;
         return s != null ? s.cover : null;
@@ -227,9 +223,14 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         manager.updateAppWidget(ids, emptyViews(context));
         try {
-            context.sendBroadcast(new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                    .setComponent(new ComponentName(context, SOUNDCLOUD_PROVIDER))
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids));
+            // SoundCloud's ids, not ours: both providers run in this app, so its provider would rebuild our widget.
+            ComponentName scCn = new ComponentName(context, SOUNDCLOUD_PROVIDER);
+            int[] scIds = manager.getAppWidgetIds(scCn);
+            Intent scIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(scCn);
+            if (scIds != null && scIds.length > 0) {
+                scIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, scIds);
+            }
+            context.sendBroadcast(scIntent);
         } catch (Throwable ex) {
             Logger.printException(() -> "Square widget: could not ask SoundCloud for its widget", ex);
         }
@@ -290,10 +291,6 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         }
     }
 
-    private static RemoteViews squareViews(Context context, Snapshot snapshot) throws Exception {
-        return squareViews(context, snapshot, null);
-    }
-
     private static RemoteViews squareViews(Context context, Snapshot snapshot, android.os.Bundle options) throws Exception {
         Object resources = snapshot.resources;
         Class<?> resourcesType = interfaceEndingWith(resources.getClass(), "WidgetResourceProvider");
@@ -338,7 +335,6 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
 
         boolean isHeightCompact = minHeight < 115;
         boolean isCompact = isHeightCompact && minWidth < 230;
-        boolean isWide = minWidth >= 230;
         boolean isExtended = minHeight >= 210 || (minWidth >= 270 && minHeight >= 160);
 
         int accentColor = resolveAccentColor(context, WidgetSettings.colorPreset(), snapshot.cover);
@@ -417,7 +413,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         } else {
             if (compactControlsId != 0) square.setViewVisibility(compactControlsId, View.GONE);
             if (buttonRowId != 0) square.setViewVisibility(buttonRowId, View.VISIBLE);
-            configureButtonSlots(context, square, isPlaying, false, isWide, accentColor);
+            configureButtonSlots(context, square, isPlaying, accentColor);
         }
 
         // Next up queue tracks for 2x4 Extended layout (bottom block)
@@ -473,8 +469,8 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         }
     }
 
-    private static void configureButtonSlots(Context context, RemoteViews square, boolean isPlaying, boolean isCompact, boolean isWide, int accentColor) {
-        boolean useCompact = isCompact || WidgetSettings.isCompactButtons();
+    private static void configureButtonSlots(Context context, RemoteViews square, boolean isPlaying, int accentColor) {
+        boolean useCompact = WidgetSettings.isCompactButtons();
 
         // Check active queue shuffle / repeat state for accent illumination
         boolean isShuffled = false;
@@ -690,35 +686,6 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                 int sf = RiSoundTheme.palette(context, "surface");
                 return sf != 0 ? sf : 0xFF16161E;
         }
-    }
-
-    public static Bitmap renderWaveformBitmap(int widthPx, int heightPx, int accentColor, int inactiveColor, float progress, long seed) {
-        if (widthPx <= 0 || heightPx <= 0) return null;
-        Bitmap bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        int barCount = Math.max(32, Math.min(64, widthPx / 6));
-        float barWidth = Math.max(1.8f, (widthPx / (float) barCount) - 2.6f);
-        float gap = (widthPx - (barCount * barWidth)) / (float) (barCount - 1);
-
-        float midY = heightPx / 2f;
-        float maxBarH = heightPx * 0.82f;
-        java.util.Random rnd = new java.util.Random(seed);
-
-        for (int i = 0; i < barCount; i++) {
-            float x = i * (barWidth + gap);
-            float share = (float) i / (float) barCount;
-
-            double wave = Math.sin(i * 0.32 + (seed % 13)) * 0.42 + Math.cos(i * 0.17 + (seed % 7)) * 0.33 + rnd.nextFloat() * 0.25;
-            float base = Math.max(0.12f, Math.min(1.0f, (float) Math.abs(wave)));
-            float barH = Math.max(3f, base * maxBarH);
-
-            paint.setColor(share <= progress ? accentColor : inactiveColor);
-            RectF barRect = new RectF(x, midY - barH / 2f, x + barWidth, midY + barH / 2f);
-            canvas.drawRoundRect(barRect, barWidth / 2f, barWidth / 2f, paint);
-        }
-        return bitmap;
     }
 
     public static final class QueueTrackItem {

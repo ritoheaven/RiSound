@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 
 import com.risound.extension.system.shared.Reflect;
+import app.revanced.extension.shared.Logger;
 
 /**
  * Reads the track out of the state of a player page and hands it to a {@link LyricsLayer}.
@@ -62,7 +63,8 @@ final class PlayerStateReader {
                         }
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (Throwable ex) {
+                Logger.printDebug(() -> "Player state: no artwork in the notification: " + ex);
             }
         }
         layer.bind(content, (String) getTitle.invoke(track), (String) getCreator.invoke(track),

@@ -105,7 +105,6 @@ public final class SettingsEntry {
     private static Integer iconStart() {
         int icon = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon_badge");
         if (icon == 0) icon = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon");
-        if (icon == 0) icon = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "risound_icon");
         return icon == 0 ? null : icon;
     }
 

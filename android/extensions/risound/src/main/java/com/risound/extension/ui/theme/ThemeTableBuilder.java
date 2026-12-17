@@ -96,7 +96,7 @@ final class ThemeTableBuilder {
 
         // BottomSheetDialog and modal sheet background tokens.
         // SoundCloud's bottom sheets read these tokens for their window background colour.
-        overrides.color("design_bottom_sheet_color", theme.color(true, "dialog"), theme.color(false, "dialog"));
+        overrides.color("design_bottom_sheet_color", theme.color(false, "dialog"), theme.color(true, "dialog"));
         // Scrim behind bottom sheets and dialogs, slightly darkened surface.
         int scrimBase = theme.color(true, "surface");
         int scrimColor = (0xCC << 24)

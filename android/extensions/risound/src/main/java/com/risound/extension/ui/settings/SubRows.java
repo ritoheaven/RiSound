@@ -17,6 +17,8 @@ import com.risound.extension.system.shared.Colors;
 final class SubRows extends LinearLayout implements CardItem {
     private final Paint rail = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final SettingsUi ui;
+    /** The state the switch last asked for: a cancelled hide must not close the options after it. */
+    private boolean shown;
 
     SubRows(SettingsUi ui) {
         super(ui.activity);
@@ -42,13 +44,19 @@ final class SubRows extends LinearLayout implements CardItem {
 
     /** Shows or hides the options with the switch of the feature, smoothly animated. */
     void follow(boolean on) {
-        if (getVisibility() == (on ? View.VISIBLE : View.GONE)) return;
+        // The switch may flip again while the other animation still runs: stop it and look at the state asked
+        // for, not at the visibility, which the running animation has not changed yet.
+        if (on == shown && getVisibility() == (on ? View.VISIBLE : View.GONE)) return;
+        shown = on;
+        animate().cancel();
         if (on) {
-            setAlpha(0f);
+            if (getVisibility() != View.VISIBLE) setAlpha(0f);
             setVisibility(View.VISIBLE);
             animate().alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         } else {
-            animate().alpha(0f).setDuration(160).withEndAction(() -> setVisibility(View.GONE)).start();
+            animate().alpha(0f).setDuration(160).withEndAction(() -> {
+                if (!shown) setVisibility(View.GONE);
+            }).start();
         }
     }
 }

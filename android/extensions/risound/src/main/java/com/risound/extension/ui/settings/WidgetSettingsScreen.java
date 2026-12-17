@@ -14,7 +14,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.util.function.IntConsumer;
 
 import com.risound.extension.system.shared.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
@@ -205,7 +204,6 @@ public final class WidgetSettingsScreen extends SectionScreen {
         list.addView(styleRow);
 
         // Corner radius slider (default 28dp)
-        IntConsumer[] setRadius = new IntConsumer[1];
         list.addView(ui.createSliderRow(
                 text("Скругление углов виджета", "Widget corner radius"),
                 text("Радиус скругления (28 dp — One UI Expressive, 40 dp — капсула).",
@@ -213,29 +211,27 @@ public final class WidgetSettingsScreen extends SectionScreen {
                 40, WidgetSettings.radiusDp(), value -> value + " dp", value -> {
                     WidgetSettings.setRadiusDp(value);
                     onSettingChanged();
-                }, null, setRadius
+                }, null, null
         ));
 
         // Opacity slider
-        IntConsumer[] setOpacity = new IntConsumer[1];
         list.addView(ui.createSliderRow(
                 text("Прозрачность фона", "Background opacity"),
                 text("Степень видимости подложки виджета (0–100%).", "Opacity level of the widget surface."),
                 100, WidgetSettings.opacity(), value -> value + " %", value -> {
                     WidgetSettings.setOpacity(value);
                     onSettingChanged();
-                }, null, setOpacity
+                }, null, null
         ));
 
         // Cover corner radius slider
-        IntConsumer[] setCoverRadius = new IntConsumer[1];
         list.addView(ui.createSliderRow(
                 text("Скругление углов обложки", "Cover corner radius"),
                 text("Радиус скругления миниатюры обложки (по умолчанию 14 dp).", "Corner radius of artwork (default 14 dp)."),
                 36, WidgetSettings.coverRadiusDp(), value -> value + " dp", value -> {
                     WidgetSettings.setCoverRadiusDp(value);
                     onSettingChanged();
-                }, null, setCoverRadius
+                }, null, null
         ));
 
         // ==========================================
@@ -396,6 +392,9 @@ public final class WidgetSettingsScreen extends SectionScreen {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path clipPath = new android.graphics.Path();
         private int sizeMode = 2; // 0=1x2, 1=1x4, 2=2x2, 3=2x4
+        /** The card background, made again only when a setting or the size changes: onDraw runs on every invalidate. */
+        private Bitmap backgroundBitmap;
+        private String backgroundKey;
 
         WidgetPreviewCard(Context context, SettingsUi ui) {
             super(context);
@@ -406,6 +405,27 @@ public final class WidgetSettingsScreen extends SectionScreen {
         void setSizeMode(int mode) {
             this.sizeMode = mode;
             invalidate();
+        }
+
+        /** The background for the present settings and size; the earlier bitmap is dropped when they change. */
+        private Bitmap background(int w, int h, int surface) {
+            String key = w + "x" + h + "/" + WidgetSettings.style() + "/" + WidgetSettings.opacity() + "/"
+                    + WidgetSettings.radiusDp() + "/" + surface;
+            if (backgroundBitmap != null && key.equals(backgroundKey)) return backgroundBitmap;
+            if (backgroundBitmap != null) backgroundBitmap.recycle();
+            backgroundBitmap = SquarePlayerWidget.createBackgroundBitmap(
+                    getContext(), WidgetSettings.style(), WidgetSettings.opacity(),
+                    WidgetSettings.radiusDp(), surface, null, w, h);
+            backgroundKey = key;
+            return backgroundBitmap;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (backgroundBitmap != null) backgroundBitmap.recycle();
+            backgroundBitmap = null;
+            backgroundKey = null;
         }
 
         @Override
@@ -424,16 +444,7 @@ public final class WidgetSettingsScreen extends SectionScreen {
             clipPath.addRoundRect(new RectF(0, 0, w, h), outerR, outerR, android.graphics.Path.Direction.CW);
             canvas.clipPath(clipPath);
 
-            Bitmap bg = SquarePlayerWidget.createBackgroundBitmap(
-                    getContext(),
-                    WidgetSettings.style(),
-                    WidgetSettings.opacity(),
-                    WidgetSettings.radiusDp(),
-                    surface,
-                    null,
-                    w,
-                    h
-            );
+            Bitmap bg = background(w, h, surface);
             if (bg != null) {
                 canvas.drawBitmap(bg, null, new RectF(0, 0, w, h), null);
             } else {

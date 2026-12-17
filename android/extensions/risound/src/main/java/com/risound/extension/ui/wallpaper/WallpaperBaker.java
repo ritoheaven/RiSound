@@ -106,23 +106,15 @@ final class WallpaperBaker {
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getPath(), bounds);
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-        float cover = Math.max(frameWidth / (float) bounds.outWidth, frameHeight / (float) bounds.outHeight);
-        int sample = 1;
-        while (cover * sample * 2 <= 1f) sample *= 2;
         BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = sample;
+        options.inSampleSize = CoverCrop.sampleSize(bounds.outWidth, bounds.outHeight, frameWidth, frameHeight);
         return BitmapFactory.decodeFile(file.getPath(), options);
     }
 
     /** The part of a picture that fills a frame of the given shape when it is scaled up to cover it, centred. */
     private static Rect middle(int width, int height, int frameWidth, int frameHeight) {
-        float frame = frameWidth / (float) frameHeight;
-        if (width / (float) height > frame) {
-            int cut = Math.round(height * frame);
-            return new Rect((width - cut) / 2, 0, (width - cut) / 2 + cut, height);
-        }
-        int cut = Math.round(width / frame);
-        return new Rect(0, (height - cut) / 2, width, (height - cut) / 2 + cut);
+        int[] middle = CoverCrop.middle(width, height, frameWidth, frameHeight);
+        return new Rect(middle[0], middle[1], middle[0] + middle[2], middle[1] + middle[3]);
     }
 
     /** Decodes a picture so its long side is at most {@link #MAX_SIDE}, never more than {@link #MAX_PIXELS} in memory. */

@@ -150,7 +150,7 @@ public class Logger {
     }
 
     private static boolean shouldShowErrorToast() {
-        return false;
+        return Utils.peekContext() != null && DEBUG_TOAST_ON_ERROR.get();
     }
 
     private static boolean includeStackTrace() {

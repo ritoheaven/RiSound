@@ -31,10 +31,6 @@ public final class CardsPreviewCard extends FrameLayout {
     private final MiniTrackCard cardView;
     private final TextView badge;
 
-    private int radiusDp;
-    private int outlineChoice;
-    private int opacityPercent;
-
     public CardsPreviewCard(Context context, SettingsUi ui) {
         super(context);
         this.ui = ui;
@@ -78,17 +74,12 @@ public final class CardsPreviewCard extends FrameLayout {
 
         boolean expressive = BoolSettings.MATERIAL_EXPRESSIVE.get();
         int defRadius = expressive ? 28 : CardLook.DEFAULT_RADIUS_DP;
-        radiusDp = (int) Settings.getLong(Settings.CARDS_RADIUS, defRadius);
-        outlineChoice = (int) Settings.getLong(Settings.CARDS_OUTLINE, CardLook.OUTLINE_ACCENT);
-        opacityPercent = (int) Settings.getLong(Settings.CARDS_OPACITY, CardLook.DEFAULT_OPACITY);
-
-        update(radiusDp, outlineChoice, opacityPercent);
+        update((int) Settings.getLong(Settings.CARDS_RADIUS, defRadius),
+                (int) Settings.getLong(Settings.CARDS_OUTLINE, CardLook.OUTLINE_ACCENT),
+                (int) Settings.getLong(Settings.CARDS_OPACITY, CardLook.DEFAULT_OPACITY));
     }
 
     public void update(int radiusDp, int outlineChoice, int opacityPercent) {
-        this.radiusDp = radiusDp;
-        this.outlineChoice = outlineChoice;
-        this.opacityPercent = opacityPercent;
         cardView.applyLook(radiusDp, outlineChoice, opacityPercent);
     }
 

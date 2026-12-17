@@ -81,12 +81,13 @@ final class SplashStyle {
 
     private static synchronized SplashGrid grid(Context context) {
         if (gridRead) return grid;
-        gridRead = true;
         try {
             JSONObject json = new JSONObject(ThemeFiles.readAsset(context, GRID_ASSET));
             grid = SplashGrid.of(json.getString("theme"), json.getString("cell"),
                     strings(json.getJSONArray("backgrounds")), strings(json.getJSONArray("inks")));
+            gridRead = true;
         } catch (Exception ex) {
+            // Keep gridRead false so the next call retries instead of staying disabled forever.
             Logger.printException(() -> "Theme: no start screen grid, using the plain style", ex);
         }
         return grid;

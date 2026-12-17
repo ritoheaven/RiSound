@@ -22,8 +22,7 @@
  * folder), {@code ProgressiveDownloader} and {@code DownloadHttp}, {@code FileTags}/{@code MediaTags}/
  * {@code AudioFormat}/{@code FileNames}, {@code DownloadOffer} (what a subscription button wanted),
  * {@code DownloadAdoption}/{@code DuplicateFiles} (files after a reinstall, duplicate copies),
- * {@code UnplayedDownloads} (optional clean-up), {@code MusicAccess}, {@code TranscriptionAudio} (lets
- * {@code lyrics.transcribe} listen to a file; saves nothing).
+ * {@code UnplayedDownloads} (optional clean-up), {@code MusicAccess}.
  *
  * <p>Settings: {@code intercept_download_buttons} (default on), {@code download_folder}, {@code downloads_unplayed_*}.
  * Per-track records are in the preferences {@code revanced_soundcloud_downloads} ({@code track_uri_}, {@code track_dir_},

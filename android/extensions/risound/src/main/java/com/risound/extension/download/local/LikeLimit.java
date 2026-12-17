@@ -6,7 +6,6 @@ import android.os.Looper;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -113,25 +112,41 @@ public final class LikeLimit {
     private static void check() {
         try {
             long now = System.currentTimeMillis();
-            List<String> due = new ArrayList<>();
+            // The likes due, with their time: they go back into RECENT when they cannot be looked at yet.
+            Map<String, Long> due = new LinkedHashMap<>();
             boolean waiting;
             synchronized (LOCK) {
                 for (Iterator<Map.Entry<String, Long>> it = RECENT.entrySet().iterator(); it.hasNext(); ) {
                     Map.Entry<String, Long> entry = it.next();
                     if (now - entry.getValue() >= MIN_AGE_MS) {
-                        due.add(entry.getKey());
+                        due.put(entry.getKey(), entry.getValue());
                         it.remove();
                     }
                 }
                 waiting = !RECENT.isEmpty();
             }
+            if (due.isEmpty()) {
+                if (waiting) HANDLER.postDelayed(CHECK, CHECK_AFTER_MS);
+                return;
+            }
+            Set<String> liked = SoundCloudLikes.alreadyLiked(new ArrayList<>(due.keySet()));
+            // The likes cannot be read yet (the app is still starting): nothing is known, so nothing is said; the
+            // due likes go back to the front of RECENT (a like given again meanwhile keeps its newer time) and are
+            // looked at again, not lost.
+            if (liked == null) {
+                synchronized (LOCK) {
+                    Map<String, Long> back = new LinkedHashMap<>(due);
+                    back.putAll(RECENT);
+                    RECENT.clear();
+                    RECENT.putAll(back);
+                    waiting = !RECENT.isEmpty();
+                }
+                if (waiting) HANDLER.postDelayed(CHECK, CHECK_AFTER_MS);
+                return;
+            }
             if (waiting) HANDLER.postDelayed(CHECK, CHECK_AFTER_MS);
-            if (due.isEmpty()) return;
-            Set<String> liked = SoundCloudLikes.alreadyLiked(due);
-            // The likes cannot be read yet (the app is still starting): nothing is known, so nothing is said.
-            if (liked == null) return;
             int lost = 0;
-            for (String id : due) {
+            for (String id : due.keySet()) {
                 if (!liked.contains(id)) lost++;
             }
             int looked = due.size();

@@ -89,7 +89,9 @@ public class TimerModeTest {
     @Test
     public void atClockOpensAnHourAheadRoundedUpToFiveMinutes() {
         assertEquals(13 * 60 + 5, new AtClockMode().initialValue(-1, at(12, 3)));
-        assertEquals(13 * 60 + 5, new AtClockMode().initialValue(-1, at(12, 0)));
+        // On a five-minute mark the hour ahead is already round: no five minutes on top.
+        assertEquals(13 * 60, new AtClockMode().initialValue(-1, at(12, 0)));
+        assertEquals(14 * 60, new AtClockMode().initialValue(-1, at(12, 58)));
         assertEquals(10 * 60, new AtClockMode().initialValue(10 * 60, at(12, 3)));
     }
 

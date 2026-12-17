@@ -21,11 +21,6 @@ final class ScreenDecor {
         this.ui = ui;
     }
 
-    /** A theme may put the letter on a rounded tile of its accent; 0 for none. */
-    int badgeColor() {
-        return RiSoundTheme.decorColor(decor, "settingsBadge", 0);
-    }
-
     /** A theme may light the top of the main screen with its colour, fading into the background; 0 for none. */
     int glowColor() {
         return RiSoundTheme.decorColor(decor, "settingsGlow", 0);
@@ -44,18 +39,6 @@ final class ScreenDecor {
     int stripColor(int index) {
         JSONArray strips = strips();
         return RiSoundTheme.color(strips.optString(index % strips.length()));
-    }
-
-    /** Puts a strip beside every card of the list from {@code firstRow} on; headings and notes get none. */
-    void addStrips(LinearLayout list, int firstRow) {
-        if (!hasStrips()) return;
-        int stripped = 0;
-        for (int i = firstRow; i < list.getChildCount(); i++) {
-            View card = list.getChildAt(i);
-            if (!(card instanceof SettingsGroup)) continue;
-            list.removeViewAt(i);
-            list.addView(withStrip(card, stripColor(stripped++)), i);
-        }
     }
 
     /** The row or card with a coloured strip along its left edge; its own margins are kept. */

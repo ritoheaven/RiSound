@@ -3,7 +3,6 @@ package com.risound.extension.ui.settings;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -14,13 +13,6 @@ import java.util.List;
 import java.util.Set;
 
 public class TransferPlanTest {
-    @Test
-    public void noSignInFileIsEverRead() {
-        for (String file : TransferPlan.CREDENTIAL_FILES) assertNull(file, TransferPlan.find(file));
-        assertTrue(TransferPlan.CREDENTIAL_FILES.contains("risound_yandex"));
-        assertTrue(TransferPlan.CREDENTIAL_FILES.contains("risound_youtube_account"));
-    }
-
     @Test
     public void everySourceFileIsListedOnce() {
         Set<String> seen = new HashSet<>();

@@ -31,12 +31,10 @@ public final class AppIconPreviewCard extends FrameLayout {
     private final SettingsUi ui;
     private final ImageView risoundIconView;
     private final TextView risoundLabel;
-    private String currentIconId;
 
     public AppIconPreviewCard(Context context, SettingsUi ui, String initialIconId) {
         super(context);
         this.ui = ui;
-        this.currentIconId = initialIconId;
 
         int padH = ui.dimen("spacing_m");
         int padV = ui.dp(8);
@@ -168,7 +166,7 @@ public final class AppIconPreviewCard extends FrameLayout {
 
         addView(rootCol);
 
-        updateIcon(currentIconId);
+        updateIcon(initialIconId);
     }
 
     private View createMockIcon(Context context, int color, String letter, String label) {
@@ -207,7 +205,6 @@ public final class AppIconPreviewCard extends FrameLayout {
     }
 
     public void updateIcon(String iconId) {
-        this.currentIconId = iconId;
         try {
             Drawable drawable = AppIcons.drawable(getContext(), iconId);
             if (drawable != null) {

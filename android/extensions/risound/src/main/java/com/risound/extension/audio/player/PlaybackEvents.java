@@ -19,7 +19,8 @@ public final class PlaybackEvents {
     private static final long PROGRESS_ACTIVE_MS = 1200L;
     /** A listener that keeps failing is logged this often, not twice a second. */
     private static final long REPORT_EVERY_MS = 30_000;
-    private static volatile long lastReportAt;
+    /** When each listener last reported a failure: one listener's report does not hide the others'. */
+    private static final java.util.Map<String, Long> reportedAt = new java.util.concurrent.ConcurrentHashMap<>();
 
     private PlaybackEvents() {
     }
@@ -98,6 +99,11 @@ public final class PlaybackEvents {
             failed("speed, progress", ex);
         }
         try {
+            MediaForegroundGuard.repinIfVisible();
+        } catch (Throwable ex) {
+            failed("media foreground, progress", ex);
+        }
+        try {
             NextTrackPreload.onProgress(position, duration);
         } catch (Throwable ex) {
             failed("preload, progress", ex);
@@ -124,11 +130,15 @@ public final class PlaybackEvents {
         return urn != null && urn.startsWith(prefix) ? urn.substring(prefix.length()) : null;
     }
 
-    /** Logs a listener's failure, not more often than {@link #REPORT_EVERY_MS}: the progress comes twice a second. */
+    /**
+     * Logs a listener's failure, not more often than {@link #REPORT_EVERY_MS} for that listener: the progress comes
+     * twice a second.
+     */
     private static void failed(String listener, Throwable ex) {
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - lastReportAt < REPORT_EVERY_MS && lastReportAt != 0) return;
-        lastReportAt = now;
+        Long last = reportedAt.get(listener);
+        if (last != null && now - last < REPORT_EVERY_MS) return;
+        reportedAt.put(listener, now);
         Logger.printException(() -> "Playback events: " + listener + " failed", ex);
     }
 }

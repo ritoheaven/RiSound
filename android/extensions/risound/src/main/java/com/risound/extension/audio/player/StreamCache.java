@@ -11,9 +11,10 @@ import com.risound.extension.ui.settings.Settings;
  * and keeps them until the cache is full. Here the size is chosen by the user, parts unused for a
  * number of days are removed, and the whole cache can be cleared.
  * <p>
- * Files are only removed before SoundCloud opens the cache: the cache reads its folder when it
- * opens and forgets the removed parts, while a file removed from an open cache would break the
- * track that uses it.
+ * The cache reads its folder when it opens: the whole cache is moved aside before that, and parts
+ * not used for days are deleted in the background as it opens. A part deleted from the open cache
+ * is noticed missing (its file no longer matches the length in the index) and fetched again, so no
+ * track breaks.
  */
 @SuppressWarnings("unused")
 public final class StreamCache {
@@ -95,9 +96,9 @@ public final class StreamCache {
                 long days = Settings.getLong(Settings.STREAM_CACHE_DAYS, 0);
                 Logger.printInfo(() -> "Stream cache opens, size " + (hasCustomSize() ? customSize() : "default")
                         + ", keep days " + days);
-                // The old parts are found and moved to the trash in the background, not while SoundCloud waits for the
-                // cache: walking thousands of parts took seconds. A part moved away under the open cache is one it
-                // forgets when it misses it, and these were not played for days.
+                // The old parts are found and deleted in the background, not while SoundCloud waits for the cache:
+                // walking thousands of parts took seconds. A part deleted under the open cache is one it forgets when
+                // it misses it, and these were not played for days.
                 if (days > 0) removeOldInBackground(directory, trash, System.currentTimeMillis() - days * DAY_MS);
                 // Also what an earlier run did not finish deleting.
                 else deleteInBackground(trash);

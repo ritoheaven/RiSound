@@ -17,10 +17,6 @@ public final class LogoMark extends Drawable {
 
     private final Paint paint = fillPaint();
 
-    LogoMark(LogoColors colors) {
-        paint.setColor(colors.accent != 0 ? colors.accent : colors.letter);
-    }
-
     public LogoMark(int color) {
         paint.setColor(color != 0 ? color : 0xFFFFFFFF);
     }

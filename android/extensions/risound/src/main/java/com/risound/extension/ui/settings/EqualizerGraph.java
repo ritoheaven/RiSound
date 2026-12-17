@@ -227,6 +227,14 @@ final class EqualizerGraph extends View {
     }
 
     @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (morph != null) morph.cancel();
+        if (grow != null) grow.cancel();
+        if (shrink != null) shrink.cancel();
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {

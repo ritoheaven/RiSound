@@ -97,17 +97,4 @@ public final class TrackVersions {
         return speed.factor(slowed, speedUp);
     }
 
-    /** A short line with the chosen versions for the toast and the settings summary: "Slowed + Reverb (средне)". */
-    public static String summary() {
-        StringBuilder line = new StringBuilder();
-        if (speed() != VersionSpeed.NORMAL) line.append(speed().label());
-        if (reverb().isOn()) append(line, "Reverb", reverb());
-        if (bass().isOn()) append(line, "Bass boost", bass());
-        return line.toString();
-    }
-
-    private static void append(StringBuilder line, String name, VersionStrength strength) {
-        if (line.length() > 0) line.append(" + ");
-        line.append(name).append(" (").append(strength.label().toLowerCase(java.util.Locale.ROOT)).append(')');
-    }
 }

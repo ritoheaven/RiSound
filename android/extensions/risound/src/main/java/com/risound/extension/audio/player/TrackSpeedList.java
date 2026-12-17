@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The tracks that have a speed of their own, as they are kept: track urn to the key of a {@link VersionSpeed}, the one
+ * The tracks that have a speed of their own, as they are kept: track urn to the text of a {@link TrackSpeed}, the one
  * set longest ago first. At most {@link #MAX_TRACKS}; one more pushes the oldest out. Stored as one text, a JSON array
  * of pairs, so the order is kept. No Android here, so tests can run it.
  */
@@ -27,8 +27,8 @@ final class TrackSpeedList {
                 JSONArray pair = pairs.optJSONArray(i);
                 if (pair == null || pair.length() != 2) continue;
                 String urn = pair.optString(0, "");
-                VersionSpeed speed = known(pair.optString(1, ""));
-                if (!urn.isEmpty() && speed != null) list.speeds.put(urn, speed.key);
+                String key = pair.optString(1, "");
+                if (!urn.isEmpty() && TrackSpeed.ofKey(key) != null) list.speeds.put(urn, key);
             }
         } catch (Exception ex) {
             list.speeds.clear();
@@ -37,23 +37,17 @@ final class TrackSpeedList {
         return list;
     }
 
-    /** The speed with this key, or null: {@link VersionSpeed#of} takes an unknown key for "normal". */
-    private static VersionSpeed known(String key) {
-        for (VersionSpeed speed : VersionSpeed.values()) if (speed.key.equals(key)) return speed;
-        return null;
-    }
-
     /** The speed the track always plays at, or null if it has none of its own. */
-    VersionSpeed get(String urn) {
+    TrackSpeed get(String urn) {
         String key = urn == null ? null : speeds.get(urn);
-        return key == null ? null : known(key);
+        return key == null ? null : TrackSpeed.ofKey(key);
     }
 
     /** Sets the speed of the track, as its newest entry; null takes its own speed away. */
-    void put(String urn, VersionSpeed speed) {
+    void put(String urn, TrackSpeed speed) {
         if (urn == null || urn.isEmpty()) return;
         speeds.remove(urn);
-        if (speed != null) speeds.put(urn, speed.key);
+        if (speed != null) speeds.put(urn, speed.key());
         trim();
     }
 

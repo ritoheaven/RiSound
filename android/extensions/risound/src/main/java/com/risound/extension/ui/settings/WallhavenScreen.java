@@ -696,7 +696,11 @@ final class WallhavenScreen extends SettingsScreen {
         lastPage = result.lastPage;
         emptyRun = result.items.isEmpty() ? emptyRun + 1 : 0;
         if (emptyRun >= 4 && page < lastPage) lastPage = page;
-        if (result.seed != null && !result.seed.isEmpty()) query.seed = result.seed;
+        if (result.seed != null && !result.seed.isEmpty() && !result.seed.equals(query.seed)) {
+            query.seed = result.seed;
+            // The saved query is what the next visit resumes: keep the seed the answer brought, not just the typed words.
+            Settings.putString(Settings.WALLHAVEN_LAST, query.toJson());
+        }
         grid.add(result.items);
         hideProblems();
         if (WallhavenRules.tallRanOut(query.portrait, query.widened, page, lastPage)) {
@@ -705,6 +709,7 @@ final class WallhavenScreen extends SettingsScreen {
             tallCount = grid.size();
             query.widened = true;
             query.seed = "";
+            Settings.putString(Settings.WALLHAVEN_LAST, query.toJson());
             page = 0;
             lastPage = 1;
             emptyRun = 0;

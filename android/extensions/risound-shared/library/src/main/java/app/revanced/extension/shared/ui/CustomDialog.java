@@ -295,7 +295,7 @@ public class CustomDialog {
                 : (isOkButton ? Color.WHITE : Color.BLACK));
 
         button.setOnClickListener(v -> {
-            if (onClick != null) onClick.run();
+            onClick.run();
             if (dismissDialog) dialog.dismiss();
         });
 

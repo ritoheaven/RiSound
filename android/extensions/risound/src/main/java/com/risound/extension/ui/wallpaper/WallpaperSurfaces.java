@@ -78,14 +78,17 @@ public final class WallpaperSurfaces {
      * Called when an activity comes to the screen. A wallpaper switched on or off while the main activity was
      * behind another screen (the settings) needs its screens built again: they were drawn with or without the
      * layers that hide the wallpaper. A new picture, dim or blur only redraws (see {@link WallpaperStore}).
+     *
+     * @return True if the screens must be built again; the caller recreates the activity once for all its hooks.
      */
-    public static void onActivityResumed(Activity activity) {
+    public static boolean onActivityResumed(Activity activity) {
         try {
-            if (!MainScreen.isMain(activity) || activity.isFinishing()) return;
+            if (!MainScreen.isMain(activity) || activity.isFinishing()) return false;
             MainScreen screen = MainScreen.of(activity);
-            if (screen != null && screen.hasWallpaper() != WallpaperStore.isActive()) activity.recreate();
+            return screen != null && screen.hasWallpaper() != WallpaperStore.isActive();
         } catch (Throwable ex) {
             Logger.printException(() -> "Wallpaper: could not follow the switch", ex);
+            return false;
         }
     }
 

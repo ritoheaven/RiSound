@@ -15,6 +15,7 @@ import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.returnType
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 
@@ -46,9 +47,9 @@ private fun MutableMethod.endTweenAtOnce() {
     val durationSet = (tween - 1 downTo 0).firstOrNull { index ->
         val instruction = getInstruction(index)
         instruction is OneRegisterInstruction && instruction.registerA == duration &&
-            instruction is WideLiteralInstruction
+            (instruction is NarrowLiteralInstruction || instruction is WideLiteralInstruction)
     } ?: throw PatchException("The duration of the progress ring is not set where expected")
-    replaceInstruction(durationSet, "const/4 v$duration, 0x0")
+    replaceInstruction(durationSet, "const v$duration, 0x0")
 }
 
 /**

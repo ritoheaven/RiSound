@@ -103,8 +103,13 @@ final class TransferTexts {
 
     /** After a successful export. */
     static String exported(TransferExport export) {
-        return text("Настройки сохранены в файл: " + values(export.valueCount) + ".",
+        String done = text("Настройки сохранены в файл: " + values(export.valueCount) + ".",
                 "Settings saved to the file: " + values(export.valueCount) + ".");
+        if (export.skipped > 0) {
+            done += text(" Не записано: " + values(export.skipped) + " — их нельзя выразить в JSON.",
+                    " Not written: " + values(export.skipped) + " — JSON cannot express them.");
+        }
+        return done;
     }
 
     /** After a successful import, just before the restart. */

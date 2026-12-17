@@ -1,8 +1,8 @@
 package com.risound.extension.ui.wallpaper;
 
 /**
- * One picture of a catalogue's results, of whichever source ({@link #source}): Wallhaven or Wikimedia Commons. The grid,
- * its loaders ({@code ThumbnailLoader}, {@code SharpLoader}) and the preview work with it.
+ * One picture of a catalogue's results, of the source it came from ({@link #source}). The grid, its loaders
+ * ({@code ThumbnailLoader}, {@code SharpLoader}) and the preview work with it.
  */
 public final class WallpaperItem {
     /** Where the picture comes from: it knows the hosts to fetch from and the lines the preview shows. */

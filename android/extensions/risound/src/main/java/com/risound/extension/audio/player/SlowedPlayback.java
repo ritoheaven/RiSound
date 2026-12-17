@@ -200,24 +200,24 @@ public final class SlowedPlayback {
         Object base;
         boolean slowed;
         Boolean retimed;
-        VersionSpeed own;
-        VersionSpeed wanted;
+        TrackSpeed own;
+        TrackSpeed wanted;
         synchronized (lock) {
             base = player.get();
             retimed = alreadyRetimed;
             // Ads and the like are not tracks and keep their speed.
             boolean track = urn != null && (urn.contains(":tracks:") || LocalAdditions.importedFileOf(urn) != null);
             own = track ? TrackSpeeds.of(urn) : null;
-            wanted = own != null ? own : TrackVersions.speed();
+            wanted = own != null ? own : TrackSpeed.of(TrackVersions.speed());
             // The track's own speed holds whatever its title says; the common choice leaves a retimed track alone.
-            slowed = track && wanted != VersionSpeed.NORMAL && (own != null || Boolean.FALSE.equals(retimed));
-            ownSpeedNow = own != null && own != VersionSpeed.NORMAL;
+            slowed = track && !wanted.isNormal() && (own != null || Boolean.FALSE.equals(retimed));
+            ownSpeedNow = own != null && !own.isNormal();
         }
         // The title is still being read: the apply that follows it decides. A speed of the track's own needs no title.
         if (base == null || (retimed == null && own == null)) return;
         // A speed SoundCloud set itself is not reset: only a slowdown made here is undone.
         if (!slowed && !slowedHere) return;
-        float factor = slowed ? TrackVersions.factorOf(wanted) : 1f;
+        float factor = slowed ? wanted.factor() : 1f;
         try {
             Object exo = exoPlayer(base);
             if (exo == null) return;
@@ -231,7 +231,7 @@ public final class SlowedPlayback {
             }
             setParameters.invoke(exo, speedAndPitch);
             slowedHere = slowed;
-            Logger.printInfo(() -> "Slowed playback: " + (again ? "the speed was lost, set again: " : "") + (slowed ? wanted.key + " at " : "normal speed, ") + factor + " for " + urn
+            Logger.printInfo(() -> "Slowed playback: " + (again ? "the speed was lost, set again: " : "") + (slowed ? wanted.key() + " at " : "normal speed, ") + factor + " for " + urn
                     + (own != null ? " (the track's own speed)"
                     : Boolean.TRUE.equals(retimed) ? " (its title says it is at another speed already)" : ""));
         } catch (Throwable ex) {

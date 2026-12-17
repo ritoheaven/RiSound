@@ -21,19 +21,16 @@
  * <p>Main classes:
  * <ul>
  * <li>{@code LyricsLayer} - the view of one player page (between cover and title); {@code LyricsListView} - the column
- * of lines; {@code LyricsManager} - state shared by up to three pages; {@code LyricsAi}/{@code AiPanel}/
- * {@code SongLanguageDialog} - the offer for the neural network.</li>
+ * of lines; {@code LyricsManager} - state shared by up to three pages.</li>
  * <li>{@code LyricsRepository} - memory, then {@code LyricsCache} (one JSON file per track, with the source), then
  * LRCLIB, then NetEase when LRCLIB has nothing or fails; one thread does lookups one at a time. {@code LyricsFinder}
  * (LRCLIB) and {@code NeteaseFinder} with {@code TrackQuery}, {@code QueryVariants}, {@code TitleCleaner},
  * {@code TextMatch}, {@code RecordScorer}, {@code RecordPick} pick the right record; {@code LrclibClient}/
  * {@code NeteaseClient}/{@code LyricsHttp}/{@code LrcParser} talk to the services.</li>
- * <li>{@code AiTranscripts} - turns a recognised {@code Transcript} into {@code Lyrics}.</li>
  * </ul>
  *
- * <p>Settings: {@code lyrics_enabled} (button shown, default on), {@code lyrics_visible} (off until the first tap),
- * {@code lyrics_ai_enabled}, {@code lyrics_ai_separate}; the language answered per artist is in the preferences
- * {@code risound_song_languages}. The settings screen is {@code settings.LyricsAiRows}.
+ * <p>Settings: {@code lyrics_enabled} (button shown, default on), {@code lyrics_visible} (off until the first tap);
+ * the language answered per artist is in the preferences {@code risound_song_languages}.
  *
  * <p>Gotchas: the title cleaning, matching and scoring classes are pure Java and covered by JUnit tests; keep them free
  * of Android. LRCLIB asks for few requests and an honest User-Agent ({@code LyricsHttp} spaces them). State of a page is

@@ -53,12 +53,6 @@ final class EqualizerPanel {
     }
 
     void build() {
-        // A preset of the phone chosen in an older version becomes the user's own band levels.
-        long legacy = Settings.getLong(AudioEqualizer.PRESET,
-                AudioEqualizer.CUSTOM);
-        if (legacy >= 0 && legacy < info.presetLevels.length) {
-            AudioEqualizer.setLevels(info.presetLevels[(int) legacy], "");
-        }
         levels = AudioEqualizer.levels(bands);
 
         // The card: the chosen preset on top, the list of presets unfolds under it.

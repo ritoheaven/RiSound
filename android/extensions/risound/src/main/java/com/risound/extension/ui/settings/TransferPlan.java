@@ -124,20 +124,6 @@ final class TransferPlan {
             "lyrics_ai_heavy_notice_seen")));
 
     /**
-     * The preferences files that hold sign-ins. They are not in {@link #SOURCES}, so nothing of them is ever written, and
-     * a settings file that names one is ignored when read:
-     * <ul>
-     * <li>{@code risound_yandex} / {@code arsound_yandex}: the Yandex Music token of the transfer.</li>
-     * <li>{@code risound_youtube_account} / {@code arsound_youtube_account}: the cookies of the YouTube Music sign-in.</li>
-     * <li>{@code risound_vk} / {@code arsound_vk}: who is signed in to VK for the transfer (the session itself is in the WebView's cookies).</li>
-     * </ul>
-     * SoundCloud's own account lives in Android's account manager and in files of SoundCloud's, which are not read at all.
-     */
-    static final Set<String> CREDENTIAL_FILES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "risound_yandex", "risound_youtube_account", "risound_vk", "risound_scrobble",
-            "arsound_yandex", "arsound_youtube_account", "arsound_vk", "arsound_scrobble")));
-
-    /**
      * The files that travel, in the order they stand in the settings file.
      * <ul>
      * <li>{@code revanced_soundcloud}: every setting of the app, minus {@link #SETTINGS_NEVER}.</li>
@@ -161,7 +147,8 @@ final class TransferPlan {
      * {@code arsound_playlist_tracks}, {@code arsound_removed_tracks}, {@code arsound_watch_folder} (imported music and
      * folders of this phone), {@code arsound_music_access}, {@code arsound_welcome}, {@code arsound_vivo_music_card},
      * {@code arsound_app_icon} (permissions, hints and the launcher icon, which Android keeps itself),
-     * {@code arsound_song_languages} (a cache), and the two files of {@link #CREDENTIAL_FILES}.
+     * {@code arsound_song_languages} (a cache), and the preferences files of the sign-ins (Yandex Music, YouTube Music,
+     * VK, scrobbling).
      */
     static final List<Source> SOURCES = Collections.unmodifiableList(new ArrayList<>(Arrays.asList(
             Source.except("revanced_soundcloud", SETTINGS_NEVER.toArray(new String[0])),

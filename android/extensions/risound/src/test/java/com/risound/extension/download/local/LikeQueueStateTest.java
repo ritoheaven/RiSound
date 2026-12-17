@@ -298,8 +298,32 @@ public class LikeQueueStateTest {
         LikeQueueState again = LikeQueueState.parse(state.serialize());
         again.add(urns(10), Collections.emptySet());
         assertEquals(0, again.allowance(NOW + H));
-        // A day later it is still kept: the stamps are never dropped by age, a clock that jumped would find the file gone.
-        assertTrue(state.worthKeeping(NOW + 25 * H));
+        // A day later the stamps are out of the window: the file is not kept for them.
+        assertFalse(state.worthKeeping(NOW + 25 * H));
+    }
+
+    @Test
+    public void aQueueDoneLongAgoIsNotKeptForItsTotal() {
+        LikeQueueState state = new LikeQueueState();
+        state.add(urns(2), Collections.emptySet());
+        give(state, 2, NOW);
+        assertTrue(state.total() > 0);
+        // The two likes are in the window: kept.
+        assertTrue(state.worthKeeping(NOW + H));
+        // Nothing waits and the window is empty: the total alone does not keep the file forever.
+        assertFalse(state.worthKeeping(NOW + 25 * H));
+    }
+
+    @Test
+    public void aForwardJumpOfTheWallClockDoesNotAgeOutLikesOfTheSameStart() {
+        LikeQueueState state = new LikeQueueState();
+        // Exactly the fifty: nothing waits afterwards, so only the stamps decide whether the file is kept.
+        state.add(urns(50), Collections.emptySet());
+        giveAt(state, 50, at(NOW, 1_000, "7"));
+        // The wall clock jumped 30 hours forward, but an hour of the phone's own time passed: still in the window.
+        assertTrue(state.worthKeeping(at(NOW + 30 * H, 1_000 + H, "7")));
+        // 24 hours of the phone's own time later they are out.
+        assertFalse(state.worthKeeping(at(NOW + 30 * H, 1_000 + 24 * H + 100, "7")));
     }
 
     @Test
@@ -359,13 +383,15 @@ public class LikeQueueStateTest {
     }
 
     @Test
-    public void aClockForwardMoreThanADayThenASaveThenBackKeepsTheFifty() {
+    public void aClockForwardMoreThanADayAgesTheStampsOutOfTheFile() {
         LikeQueueState state = new LikeQueueState();
         state.add(urns(60), Collections.emptySet());
         give(state, 50, NOW);
         state.clear();
-        // The clock jumped forward 30 hours: the window looks empty, but the file is not deleted for it.
-        assertTrue(state.worthKeeping(NOW + 30 * H));
+        // The clock jumped forward 30 hours: every stamp is out of the window, so the file is not kept for them.
+        assertFalse(state.worthKeeping(NOW + 30 * H));
+        // An hour later they are still in the window, and the file is kept.
+        assertTrue(state.worthKeeping(NOW + H));
         LikeQueueState again = LikeQueueState.parse(state.serialize());
         // Back in real time: the fifty are all there.
         assertEquals(0, again.allowance(NOW + H));

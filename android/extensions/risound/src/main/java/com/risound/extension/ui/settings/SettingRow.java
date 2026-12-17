@@ -43,6 +43,8 @@ class SettingRow extends LinearLayout implements CardItem {
     private TextView valueView;
     /** True while a long value sits under the summary instead of at the end of the row. */
     private boolean valueBelow;
+    /** The row width the value was last placed for; 0 until the first layout. */
+    private int placedWidth;
     private String fullText;
     private boolean hasDetails;
     private Drawable tileIcon;
@@ -110,9 +112,15 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     @Override
-    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        placeValue(MeasureSpec.getSize(widthMeasureSpec));
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        // The row's width is known here: a value that no longer fits moves after the pass, not in the middle of
+        // measuring, which would change the hierarchy under the measure.
+        int width = right - left;
+        if (width != placedWidth) {
+            placedWidth = width;
+            placeValue(width);
+        }
     }
 
     /**
@@ -237,6 +245,9 @@ class SettingRow extends LinearLayout implements CardItem {
             trailing.setVisibility(VISIBLE);
         }
         valueView.setText(value);
+        // The row may already be laid out: a value that grew too long moves under the summary now, not at the next
+        // layout pass.
+        placeValue(getWidth());
         return valueView;
     }
 

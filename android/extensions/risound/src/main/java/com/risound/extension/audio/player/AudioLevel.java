@@ -95,27 +95,6 @@ public final class AudioLevel {
         return level;
     }
 
-    /** @return Harmonic level at band index [0..7], 0 to 1, or 0 when stale. */
-    public static float band(int index) {
-        if (SystemClock.uptimeMillis() - stamp > STALE_MS) return 0f;
-        if (index < 0 || index >= BANDS) return level;
-        synchronized (bandLevels) {
-            return bandLevels[index];
-        }
-    }
-
-    /** Copies the current 8 harmonic band levels into out. */
-    public static void getBands(float[] out) {
-        if (out == null || out.length < BANDS) return;
-        if (SystemClock.uptimeMillis() - stamp > STALE_MS) {
-            java.util.Arrays.fill(out, 0, BANDS, 0f);
-            return;
-        }
-        synchronized (bandLevels) {
-            System.arraycopy(bandLevels, 0, out, 0, BANDS);
-        }
-    }
-
     /** From a loudness (RMS, 0 to 1 of full scale) to the 0..1 the lines use. */
     static float scale(float rms) {
         return Math.max(0f, Math.min(1f, rms * GAIN));

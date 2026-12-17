@@ -24,16 +24,6 @@ public final class Settings {
     public static final String COVER_DOUBLE_TAP = "cover_double_tap_action";
     public static final String COVER_LONG_PRESS = "cover_long_press_action";
 
-    public static int getInt(String key, int fallback) {
-        SharedPreferences prefs = preferences();
-        return prefs == null ? fallback : prefs.getInt(key, fallback);
-    }
-
-    public static void putInt(String key, int value) {
-        SharedPreferences prefs = preferences();
-        if (prefs != null) prefs.edit().putInt(key, value).apply();
-    }
-
     /** The preferences file, or null while the app context is not available yet. */
     static SharedPreferences preferences() {
         Context context = Utils.getContext();
@@ -50,10 +40,6 @@ public final class Settings {
 
     public static boolean isHideSubscriptionOffersEnabled() {
         return BoolSettings.HIDE_SUBSCRIPTION_OFFERS.get();
-    }
-
-    public static void setHideSubscriptionOffersEnabled(boolean enabled) {
-        BoolSettings.HIDE_SUBSCRIPTION_OFFERS.set(enabled);
     }
 
     public static final String HIDE_UPGRADE_TAB = "hide_upgrade_tab";
@@ -85,19 +71,11 @@ public final class Settings {
         return BoolSettings.UPDATE_CHECK.get();
     }
 
-    public static void setUpdateCheckEnabled(boolean enabled) {
-        BoolSettings.UPDATE_CHECK.set(enabled);
-    }
-
     public static final String OFFLINE_FIRST = "offline_first";
 
     /** Shows stored playlists before the server answers. On by default. */
     public static boolean isOfflineFirstEnabled() {
         return BoolSettings.OFFLINE_FIRST.get();
-    }
-
-    public static void setOfflineFirstEnabled(boolean enabled) {
-        BoolSettings.OFFLINE_FIRST.set(enabled);
     }
 
     public static final String PLAYBACK_RETRY = "playback_retry";
@@ -107,19 +85,11 @@ public final class Settings {
         return BoolSettings.PLAYBACK_RETRY.get();
     }
 
-    public static void setPlaybackRetryEnabled(boolean enabled) {
-        BoolSettings.PLAYBACK_RETRY.set(enabled);
-    }
-
     public static final String POWER_SAVING = "power_saving";
 
     /** Reduces background polling. On by default. */
     public static boolean isPowerSavingEnabled() {
         return BoolSettings.POWER_SAVING.get();
-    }
-
-    public static void setPowerSavingEnabled(boolean enabled) {
-        BoolSettings.POWER_SAVING.set(enabled);
     }
 
     public static final String CUSTOM_DNS = "custom_dns";
@@ -475,15 +445,16 @@ public final class Settings {
         return BoolSettings.DEVELOPER_MODE.get();
     }
 
-    public static void setDeveloperModeEnabled(boolean enabled) {
-        BoolSettings.DEVELOPER_MODE.set(enabled);
-    }
-
     /** Delay added to every HTTP request. Only active while developer mode is on. */
     public static int getDeveloperNetworkDelaySeconds() {
+        if (!getBoolean(DEVELOPER_MODE, false)) return 0;
         SharedPreferences preferences = preferences();
-        if (preferences == null || !preferences.getBoolean(DEVELOPER_MODE, false)) return 0;
-        return preferences.getInt(DEVELOPER_NETWORK_DELAY, 0);
+        if (preferences == null) return 0;
+        try {
+            return preferences.getInt(DEVELOPER_NETWORK_DELAY, 0);
+        } catch (ClassCastException ex) {
+            return 0;
+        }
     }
 
     public static void setDeveloperNetworkDelaySeconds(int seconds) {
@@ -503,10 +474,6 @@ public final class Settings {
         return BoolSettings.BLOCK_PLAYBACK_ADS.get();
     }
 
-    public static void setBlockPlaybackAdsEnabled(boolean enabled) {
-        BoolSettings.BLOCK_PLAYBACK_ADS.set(enabled);
-    }
-
     public static final String HIDE_IMPORT_BANNER = "hide_import_banner";
 
     /**
@@ -515,10 +482,6 @@ public final class Settings {
      */
     public static boolean isHideImportBannerEnabled() {
         return BoolSettings.HIDE_IMPORT_BANNER.get();
-    }
-
-    public static void setHideImportBannerEnabled(boolean enabled) {
-        BoolSettings.HIDE_IMPORT_BANNER.set(enabled);
     }
 
     /** Writes the debug log to a file, so a rare problem can be caught over several days. Off by default. */
@@ -530,21 +493,9 @@ public final class Settings {
         app.revanced.extension.shared.debug.LogFile.setEnabled(enabled);
     }
 
-    public static void setTelemetryEnabled(boolean enabled) {
-        BoolSettings.TELEMETRY_ENABLED.set(enabled);
-    }
-
     public static final String PLAYER_SHOW_SPEED_BUTTON = "player_show_speed_button";
     public static final String PLAYER_SHOW_SHUFFLE_BUTTON = "player_show_shuffle_button";
     public static final String PLAYER_DISLIKE_BUTTON = "player_dislike_button";
     public static final String PLAYER_REPEAT_BUTTON = "player_repeat_button";
     public static final String PLAYER_BUTTON_OUTLINE = "player_button_outline";
-
-    public static boolean isPlayerShowSpeedButton() {
-        return BoolSettings.PLAYER_SHOW_SPEED_BUTTON.get();
-    }
-
-    public static boolean isPlayerShowShuffleButton() {
-        return BoolSettings.PLAYER_SHOW_SHUFFLE_BUTTON.get();
-    }
 }

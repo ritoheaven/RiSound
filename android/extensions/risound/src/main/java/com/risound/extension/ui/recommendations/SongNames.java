@@ -29,10 +29,4 @@ public final class SongNames {
         // the whole name is the key then, instead of an empty one that matches every such artist.
         return key.isEmpty() ? value.replaceAll("[^\\p{L}\\p{N}]+", "") : key;
     }
-
-    static String songKey(String artist, String title) {
-        // Remixes and other speeds are other songs here, whatever the user chose for the lists: with them merged,
-        // a remix found on Last.fm took the cached match of the original.
-        return artistKey(artist) + "|" + SongKeys.key(title, false);
-    }
 }

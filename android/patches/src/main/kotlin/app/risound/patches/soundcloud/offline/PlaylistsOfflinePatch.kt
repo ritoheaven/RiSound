@@ -4,6 +4,7 @@ import app.risound.patches.soundcloud.misc.hooks.GuardExit
 import app.risound.patches.soundcloud.misc.hooks.hookConstructorEnd
 import app.risound.patches.soundcloud.misc.hooks.insertGuard
 import app.risound.patches.soundcloud.playlist.playlistScreenMethod
+import app.risound.util.findFreeRegister
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
 import app.revanced.patcher.definingClass
@@ -55,12 +56,13 @@ private fun MutableMethod.detachPlaylistSync() {
     // new-instance v6, CompletableFromSingle; invoke-direct {v6, v5}; goto :goto_0
     val waitRegister = getInstruction<OneRegisterInstruction>(syncIndex).registerA
     val gotoIndex = syncIndex + 2
+    val resultRegister = findFreeRegister(gotoIndex, waitRegister)
     addInstructionsWithLabels(
         gotoIndex,
         """
             invoke-static { v$waitRegister }, $OFFLINE_FIRST_DESCRIPTOR->detachPlaylistSync(Ljava/lang/Object;)Z
-            move-result v9
-            if-eqz v9, :wait
+            move-result v$resultRegister
+            if-eqz v$resultRegister, :wait
             sget-object v$waitRegister, Lio/reactivex/rxjava3/internal/operators/completable/CompletableEmpty;->a:Lio/reactivex/rxjava3/internal/operators/completable/CompletableEmpty;
         """,
         ExternalLabel("wait", getInstruction(gotoIndex)),

@@ -8,7 +8,6 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.ColorDrawable;
@@ -231,20 +230,6 @@ final class SettingsUi {
     int error() {
         int color = RiSoundTheme.palette(activity, "error");
         return color == 0 ? 0xFFE5484D : color;
-    }
-
-    Context materialContext() {
-        if (!BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            return activity;
-        }
-        int themeId = Utils.getResourceIdentifier(ResourceType.STYLE, "Theme.Material3.DynamicColors.DayNight");
-        if (themeId == 0) {
-            themeId = Utils.getResourceIdentifier(ResourceType.STYLE, "Theme_Material3_DynamicColors_DayNight");
-        }
-        if (themeId == 0) {
-            themeId = Utils.getResourceIdentifier(ResourceType.STYLE, "Theme.Material3.DayNight.NoActionBar");
-        }
-        return themeId != 0 ? new android.view.ContextThemeWrapper(activity, themeId) : activity;
     }
 
     /** The fill of a card: the colour of the search field, a little see-through over a wallpaper. */
@@ -563,58 +548,6 @@ final class SettingsUi {
         row.addTrailing(box, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         row.bind(box, checked, listener);
         return row;
-    }
-
-    /**
-     * A pill-shaped choice of a few labels; the chosen one is filled with the accent.
-     *
-     * @param select Gets (as its first item) a function that picks a label from outside, without telling {@code onSelect}; or null.
-     */
-    View createSegmented(String[] labels, int selected, IntConsumer onSelect, IntConsumer[] select) {
-        int accent = RiSoundTheme.palette(activity, "special");
-        LinearLayout track = new LinearLayout(activity);
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        GradientDrawable trackShape = new GradientDrawable();
-        trackShape.setColor(RiSoundTheme.palette(activity, "highlight"));
-        trackShape.setCornerRadius(dp(100));
-        track.setBackground(trackShape);
-        track.setPadding(dp(3), dp(3), dp(3), dp(3));
-        TextView[] items = new TextView[labels.length];
-        Runnable[] draw = new Runnable[1];
-        int[] chosen = {selected};
-        draw[0] = () -> {
-            for (int i = 0; i < items.length; i++) {
-                GradientDrawable pill = new GradientDrawable();
-                pill.setCornerRadius(dp(100));
-                pill.setColor(i == chosen[0] ? accent : Color.TRANSPARENT);
-                items[i].setBackground(pill);
-                items[i].setTextColor(i == chosen[0] ? Colors.contrast(accent) : RiSoundTheme.palette(activity, "secondary"));
-            }
-        };
-        for (int i = 0; i < labels.length; i++) {
-            TextView item = createText("H4.Primary", labels[i]);
-            item.setGravity(Gravity.CENTER);
-            item.setSingleLine(true);
-            item.setEllipsize(TextUtils.TruncateAt.END);
-            item.setPadding(dp(6), 0, dp(6), 0);
-            int index = i;
-            item.setOnClickListener(v -> {
-                if (chosen[0] == index) return;
-                chosen[0] = index;
-                draw[0].run();
-                onSelect.accept(index);
-            });
-            items[i] = item;
-            track.addView(item, new LinearLayout.LayoutParams(0, dp(38), 1f));
-        }
-        draw[0].run();
-        if (select != null) {
-            select[0] = index -> {
-                chosen[0] = index;
-                draw[0].run();
-            };
-        }
-        return track;
     }
 
     /**

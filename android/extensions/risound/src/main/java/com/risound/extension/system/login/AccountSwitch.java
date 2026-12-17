@@ -146,7 +146,6 @@ public final class AccountSwitch {
                     manager.getUserData(account, EXPIRES_IN),
                     manager.getUserData(account, EMAIL),
                     System.currentTimeMillis());
-            AccountVault.setLastCurrent(context, account.name);
             if (!saved.usable()) {
                 Logger.printInfo(() -> "Accounts: the signed-in account has no tokens yet, not kept");
                 return new Kept(null, false);
@@ -196,7 +195,6 @@ public final class AccountSwitch {
                 ContentResolver.setSyncAutomatically(account, name, true);
                 ContentResolver.addPeriodicSync(account, name, new Bundle(), SYNC_EVERY_SECONDS);
             }
-            AccountVault.setLastCurrent(context, saved.name);
             Logger.printInfo(() -> "Accounts: signed in as " + saved.shownName());
             return true;
         } catch (Exception ex) {

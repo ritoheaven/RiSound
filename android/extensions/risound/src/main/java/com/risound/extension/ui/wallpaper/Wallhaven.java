@@ -18,7 +18,7 @@ import com.risound.extension.system.shared.Lang;
 
 /**
  * The client of Wallhaven's open API (wallhaven.cc/help/api): searching wallpapers and checking an API key. It is also the
- * first {@link WallpaperSource} ({@link #SOURCE}); the second is {@link CommonsSource}. Downloads and picture reads go through
+ * {@link WallpaperSource} ({@link #SOURCE}); downloads and picture reads go through
  * {@link WallpaperHttp}, which checks the host of every address against the source that owns it.
  * <p>
  * No key is needed for safe pictures. A key, if the user has one, goes only in the {@code X-API-Key} header of calls
@@ -146,12 +146,7 @@ public final class Wallhaven {
         public int adultPurity = SKETCHY | NSFW;
         /** For a random sorting: the same seed gives the following pages without repeats. */
         public String seed = "";
-        /**
-         * Commons only: the set searched ({@link CommonsRules#FEATURED} or {@link CommonsRules#QUALITY}). Saved with the
-         * last search. The words, the shape and the widening are shared by every source; the rest of this class is Wallhaven's.
-         */
-        public String commonsSet = "";
-        /** Wallhaven only; set by the browser, not saved: the user chose to search without the key the service refused. */
+        /** Set by the browser, not saved: the user chose to search without the key the service refused. */
         public boolean withoutKey;
 
         public Query copy() {
@@ -165,7 +160,6 @@ public final class Wallhaven {
             copy.widened = widened;
             copy.adultPurity = adultPurity;
             copy.seed = seed;
-            copy.commonsSet = commonsSet;
             copy.withoutKey = withoutKey;
             return copy;
         }
@@ -201,7 +195,7 @@ public final class Wallhaven {
             try {
                 return new JSONObject().put("v", JSON_VERSION).put("q", text).put("sorting", sorting)
                         .put("chosen", sortingChosen).put("range", range).put("categories", categories)
-                        .put("portrait", portrait).put("adult", adultPurity).put("set", commonsSet).toString();
+                        .put("portrait", portrait).put("adult", adultPurity).toString();
             } catch (Exception ex) {
                 return "{}";
             }
@@ -225,7 +219,6 @@ public final class Wallhaven {
                 if (categories != 0) query.categories = categories;
                 query.portrait = object.optBoolean("portrait", true);
                 query.adultPurity = object.optInt("adult", SKETCHY | NSFW) & (SKETCHY | NSFW);
-                query.commonsSet = object.optString("set", "");
             } catch (Exception ex) {
                 // A damaged note of the last search starts the browser from its defaults.
             }

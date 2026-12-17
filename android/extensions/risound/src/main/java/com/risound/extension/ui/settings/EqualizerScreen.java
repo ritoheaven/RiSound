@@ -132,12 +132,9 @@ final class EqualizerScreen extends SectionScreen {
         list.addView(row);
     }
 
-    /** Whether the read got every preset; a failed read is not kept, the next visit tries again. */
+    /** Whether the read is usable; a failed read is not kept, the next visit tries again. */
     private static boolean isComplete(AudioEqualizer.Info info) {
-        if (info.centerFrequenciesHz.length == 0 || info.maxLevel <= info.minLevel) return false;
-        if (info.presets.length != info.presetLevels.length) return false;
-        for (short[] levels : info.presetLevels) if (levels == null) return false;
-        return true;
+        return info.centerFrequenciesHz.length != 0 && info.maxLevel > info.minLevel;
     }
 
     private void showEqualizerPanel(AudioEqualizer.Info info, LinearLayout options) {

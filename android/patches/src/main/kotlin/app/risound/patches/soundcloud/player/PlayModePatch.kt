@@ -2,7 +2,6 @@ package app.risound.patches.soundcloud.player
 
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.hookConstructorEnd
-import app.risound.patches.soundcloud.misc.hooks.requireResolved
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
 import app.risound.util.ResourceGroup
 import app.risound.util.copyResources
@@ -119,13 +118,12 @@ val playModePatch = bytecodePatch {
     compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
 
     apply {
-        requireResolved(
-            queueManagerSetRepeatMethod,
-            queueManagerSetQueueMethod,
-            queueManagerUnshuffleMethod,
-            queueManagerQueueMethod,
-            queueManagerPositionMethod,
-        )
+        // Looked up only so that a renamed method fails the patch, not the queue handling in the app.
+        queueManagerSetRepeatMethod
+        queueManagerSetQueueMethod
+        queueManagerUnshuffleMethod
+        queueManagerQueueMethod
+        queueManagerPositionMethod
         reflectedMethods.forEach { reflected ->
             val found = firstClassDef(reflected.type).methods.any { method ->
                 method.name == reflected.name && method.parameterTypes.map { it.toString() } == reflected.parameters

@@ -5,6 +5,7 @@ import static com.risound.extension.system.shared.Lang.text;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.os.SystemClock;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
@@ -111,7 +112,7 @@ public final class WatchFolder {
 
     /** Injection point through the activity callbacks. */
     public static void onActivityResumed(Activity activity) {
-        if (!isEnabled() || System.currentTimeMillis() - lastCheck < CHECK_INTERVAL_MS) return;
+        if (!isEnabled() || SystemClock.elapsedRealtime() - lastCheck < CHECK_INTERVAL_MS) return;
         check(activity.getApplicationContext(), false);
     }
 
@@ -123,7 +124,7 @@ public final class WatchFolder {
     public static void check(Context context, boolean report) {
         Uri folder = getFolder();
         if (folder == null || !CHECKING.compareAndSet(false, true)) return;
-        lastCheck = System.currentTimeMillis();
+        lastCheck = SystemClock.elapsedRealtime();
         Utils.runOnBackgroundThread(() -> {
             try {
                 SharedPreferences preferences = preferences();

@@ -2,6 +2,7 @@ package app.risound.patches.all.misc.packagename
 
 import app.revanced.patcher.patch.*
 import app.risound.util.asSequence
+import app.risound.util.ensureGlanceAttrs
 import app.risound.util.getNode
 import org.w3c.dom.Element
 import java.util.logging.Logger
@@ -119,17 +120,7 @@ val changePackageNamePatch = resourcePatch(
                 }
             }
 
-            val glanceAttrs = get("res/values/glance_attrs.xml")
-            if (!glanceAttrs.exists()) {
-                glanceAttrs.parentFile.mkdirs()
-                glanceAttrs.writeText(
-                    """<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <attr name="glance_isTopLevelLayout" format="boolean" />
-</resources>
-"""
-                )
-            }
+            ensureGlanceAttrs()
         }
     }
 }

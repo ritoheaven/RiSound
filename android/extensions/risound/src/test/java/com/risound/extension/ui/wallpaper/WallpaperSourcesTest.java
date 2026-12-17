@@ -47,6 +47,5 @@ public class WallpaperSourcesTest {
         assertEquals("wallhaven", source.id());
         assertEquals("Wallhaven", source.name());
         assertFalse(source.curatedOnly());
-        assertNull(source.imageGate());
     }
 }

@@ -134,13 +134,6 @@ public final class MediaForegroundGuard {
         }
     }
 
-    /** Current {@link Service#getForegroundServiceType()} of {@code MediaService}, or {@code -1} if unavailable. */
-    static int foregroundServiceType() {
-        if (Build.VERSION.SDK_INT < 29) return -1;
-        Service service = mediaService.get();
-        return service == null ? -1 : readForegroundServiceType(service);
-    }
-
     private static int readForegroundServiceType(Service service) {
         try {
             return service.getForegroundServiceType();

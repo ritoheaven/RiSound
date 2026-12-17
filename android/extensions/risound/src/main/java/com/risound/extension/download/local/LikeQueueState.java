@@ -554,12 +554,17 @@ final class LikeQueueState {
     }
 
     /**
-     * Whether the file is still needed: tracks wait, or this day's likes are counted. A queue that was stopped keeps its
-     * day's count, or a new queue the same day would give another {@link #PER_DAY} likes and risk the account's block.
+     * Whether the file is still needed: tracks wait, or a like of the window is counted. A queue that was stopped keeps
+     * its day's count while it counts, or a new queue the same day would give another {@link #PER_DAY} likes and risk the
+     * account's block.
      */
+    boolean worthKeeping(Moment now) {
+        // A stamp out of the window counts nothing: keeping the file for it would keep it forever.
+        return !pending.isEmpty() || countIn(now) > 0;
+    }
+
     boolean worthKeeping(long now) {
-        // Never while any like is counted: a clock that jumped would find the file gone and the window empty.
-        return !pending.isEmpty() || total > 0 || !given.isEmpty();
+        return worthKeeping(Moment.wall(now));
     }
 
     void clear() {

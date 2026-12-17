@@ -138,9 +138,9 @@ public final class LyricsRepository {
                 try {
                     result = lookUp(info, request);
                 } catch (Throwable ex) {
-                    Logger.printInfo(() -> "Lyrics: the search failed: " + ex.getMessage());
+                    Logger.printException(() -> "Lyrics: the search failed", ex);
                     // Words the network recognised are on the phone: they stand in for the failed search too.
-                    result = orRecognised(info, LyricsResult.error());
+                    result = LyricsResult.error();
                 }
                 final LyricsResult answer = result;
                 // LRCLIB never answers with recognised words: such an answer stands in for "no lyrics" or "no connection".
@@ -161,11 +161,11 @@ public final class LyricsRepository {
     private static LyricsResult lookUp(TrackInfo info, Request request) throws IOException {
         TrackQuery query = info.query();
         LyricsResult stored = cache().read(info.urn, query.signature);
-        if (stored != null) return orRecognised(info, stored);
+        if (stored != null) return stored;
         if (query.durationMs > LyricsFinder.MAX_TRACK_MS || query.variants.isEmpty()) {
-            return orRecognised(info, LyricsResult.missing());
+            return LyricsResult.missing();
         }
-        if (!isOnline()) return orRecognised(info, LyricsResult.offline());
+        if (!isOnline()) return LyricsResult.offline();
 
         // Wait out a quick skip; stop at once if the track is not wanted any more.
         Pause.cancellable(DEBOUNCE_MS, request);
@@ -185,7 +185,7 @@ public final class LyricsRepository {
                 + (result.lyrics == null ? "" : (result.lyrics.isTimed() ? ", synced" : ", plain") + ", " + result.lyrics.source)
                 + (result.stopgap ? ", not kept" : ""));
         cache().write(info.urn, query.signature, result);
-        return orRecognised(info, result);
+        return result;
     }
 
     /**
@@ -263,14 +263,10 @@ public final class LyricsRepository {
                 if (answer.status != LyricsResult.Status.MISSING) return answer;
             } catch (IOException ex) {
                 if (request.isCancelled()) throw ex;
-                Logger.printInfo(() -> "Lyrics: " + name + " failed: " + ex.getMessage());
+                Logger.printException(() -> "Lyrics: " + name + " failed", ex);
             }
         }
         return null;
-    }
-
-    private static LyricsResult orRecognised(TrackInfo info, LyricsResult result) {
-        return result;
     }
 
     private static boolean isOnline() {

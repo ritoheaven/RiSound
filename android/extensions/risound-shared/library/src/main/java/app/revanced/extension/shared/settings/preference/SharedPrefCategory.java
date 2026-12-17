@@ -105,7 +105,7 @@ public class SharedPrefCategory {
             if (enumName != null) {
                 try {
                     // noinspection unchecked
-                    return (T) Enum.valueOf(_default.getClass(), enumName);
+                    return (T) Enum.valueOf(_default.getDeclaringClass(), enumName);
                 } catch (IllegalArgumentException ex) {
                     // Info level to allow removing enum values in the future without showing any user errors.
                     Logger.printInfo(() -> "Using default, and ignoring unknown enum value: "  + enumName);

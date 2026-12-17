@@ -77,21 +77,18 @@ public final class RecoveryActivity extends Activity {
     }
 
     private boolean openPlayer() {
-        try {
-            RecoveryStartup.launching(this);
-            if (exitTimestamp > 0) getSharedPreferences("risound_recovery", MODE_PRIVATE)
-                    .edit().putLong("exit", exitTimestamp).commit();
-        } catch (IOException ignored) {
-            // A full disk should still allow an attempt to open the player.
-        }
+        RecoveryStartup.launching(this);
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .setClassName(getPackageName(), "com.soundcloud.android.launcher.LauncherActivity"));
-            finish();
-            return true;
         } catch (RuntimeException ignored) {
             return false;
         }
+        // Acknowledged only after the player opened: a failed launch keeps the record for the next start.
+        if (exitTimestamp > 0) getSharedPreferences("risound_recovery", MODE_PRIVATE)
+                .edit().putLong("exit", exitTimestamp).commit();
+        finish();
+        return true;
     }
 
     @Override

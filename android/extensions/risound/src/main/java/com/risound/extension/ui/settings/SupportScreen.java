@@ -2,13 +2,7 @@ package com.risound.extension.ui.settings;
 
 import static com.risound.extension.system.shared.Lang.text;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 
 import com.risound.extension.system.update.UpdateChecker;
 
@@ -18,10 +12,6 @@ import com.risound.extension.system.update.UpdateChecker;
  */
 final class SupportScreen extends SectionScreen {
     static final String ID = "support";
-
-    private static final String TELEGRAM_CHANNEL = "https://t.me/ritoheaven";
-    private static final String TELEGRAM_CHAT = "https://t.me/ritoheaven";
-    private static final String ORIGINAL_PROJECT_URL = "https://github.com/Allvoid/arsound";
 
     SupportScreen(SettingsUi ui) {
         super(ui);
@@ -62,47 +52,21 @@ final class SupportScreen extends SectionScreen {
     @Override
     void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Разработчик", "Developer")));
-        list.addView(ui.createActionRow(
-                text("Heaven Rito", "Heaven Rito"),
-                text("Developer / Artist • Создатель RiSound Expressive Edition",
-                        "Developer / Artist • Creator of RiSound Expressive Edition"),
-                v -> openUrl(TELEGRAM_CHANNEL)
-        ).icon("music").chevron());
-
-        list.addView(ui.createActionRow(
-                text("Telegram-канал", "Telegram Channel"),
+        list.addView(SupportLinks.developerRow(ui));
+        list.addView(SupportLinks.channelRow(ui,
                 text("@ritoheaven — обновления, музыка, анонсы и релизы",
-                        "@ritoheaven — updates, music, announcements, and releases"),
-                v -> openUrl(TELEGRAM_CHANNEL)
-        ).icon("link").chevron());
+                        "@ritoheaven — updates, music, announcements, and releases")));
 
         list.addView(ui.createSubHeading(text("Обратная связь", "Feedback & Community")));
-        list.addView(ui.createActionRow(
-                text("Связаться с автором / Предложить идею", "Contact Author / Suggest Feature"),
-                text("Написать в Telegram @ritoheaven (вопросы, багрепорты, пожелания)",
-                        "Write in Telegram @ritoheaven (questions, bug reports, requests)"),
-                v -> openUrl(TELEGRAM_CHAT)
-        ).icon("chat").chevron());
-
-        list.addView(ui.createActionRow(
-                text("Скопировать ссылку на канал", "Copy Channel Link"),
-                text("t.me/ritoheaven", "t.me/ritoheaven"),
-                v -> {
-                    ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("Telegram", TELEGRAM_CHANNEL));
-                        Toast.makeText(activity, text("Ссылка скопирована в буфер обмена", "Link copied to clipboard"),
-                                Toast.LENGTH_SHORT).show();
-                    }
-                }
-        ).icon("link"));
+        list.addView(SupportLinks.contactRow(ui));
+        list.addView(SupportLinks.copyChannelRow(ui));
 
         list.addView(ui.createSubHeading(text("Поддержать проект", "Support the Project")));
         list.addView(ui.createActionRow(
                 text("Поддержать автора", "Support the Developer"),
                 text("Если вам нравится RiSound, вы можете поддержать разработку и музыкальные релизы Heaven Rito напрямую через Telegram: @ritoheaven",
                         "If you enjoy RiSound, you can support development and music releases by Heaven Rito directly via Telegram: @ritoheaven"),
-                v -> openUrl(TELEGRAM_CHANNEL)
+                v -> SupportLinks.open(ui, SupportLinks.TELEGRAM)
         ).icon("favorite").chevron());
 
         list.addView(ui.createSubHeading(text("Частые вопросы (FAQ)", "FAQ & Guide")));
@@ -132,22 +96,13 @@ final class SupportScreen extends SectionScreen {
                 text("Allvoid / Arsound", "Allvoid / Arsound"),
                 text("Оригинальный создатель модификации Arsound\nGitHub: github.com/Allvoid/arsound",
                         "Original creator of the Arsound modification\nGitHub: github.com/Allvoid/arsound"),
-                v -> openUrl(ORIGINAL_PROJECT_URL)
+                v -> SupportLinks.open(ui, SupportLinks.ORIGINAL_PROJECT)
         ).icon("link").chevron());
         list.addView(ui.createActionRow(
                 text("ReVanced", "ReVanced"),
                 text("Модульная база патчей для Android-приложений (revanced.app)",
                         "Modular patcher foundation for Android apps (revanced.app)"),
-                v -> openUrl("https://revanced.app")
+                v -> SupportLinks.open(ui, SupportLinks.REVANCED)
         ).icon("link").chevron());
-    }
-
-    private void openUrl(String url) {
-        try {
-            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (Exception ex) {
-            Toast.makeText(activity, text("Не удалось открыть ссылку", "Could not open link"),
-                    Toast.LENGTH_SHORT).show();
-        }
     }
 }

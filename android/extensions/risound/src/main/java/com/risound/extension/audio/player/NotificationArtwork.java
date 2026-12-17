@@ -49,6 +49,8 @@ public final class NotificationArtwork {
     private static volatile Bitmap currentArtwork;
     private static volatile String currentArtworkKey;
     private static volatile WeakReference<Bitmap> lastPublished = new WeakReference<>(null);
+    /** The fallback cover, drawn once: the settings previews ask for it on every frame of their animation. */
+    private static volatile Bitmap fallbackArtwork;
 
     private NotificationArtwork() {
     }
@@ -159,7 +161,12 @@ public final class NotificationArtwork {
         if (widgetCover != null && !widgetCover.isRecycled()) {
             return widgetCover;
         }
-        return generateFallbackArtwork(Utils.getContext());
+        Bitmap fallback = fallbackArtwork;
+        if (fallback == null || fallback.isRecycled()) {
+            fallback = generateFallbackArtwork(Utils.getContext());
+            fallbackArtwork = fallback;
+        }
+        return fallback;
     }
 
     /** Synthesizes a clean 512x512 fallback artwork with dark obsidian background and centered calligraphic "R". */

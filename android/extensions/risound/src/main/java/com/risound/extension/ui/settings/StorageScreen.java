@@ -85,6 +85,8 @@ final class StorageScreen extends SectionScreen {
     private static final int REQUEST_DELETE_DOWNLOADS = 2;
     /** The system's folder picker, opened for the folder new downloads are saved to. */
     private static final int REQUEST_DOWNLOAD_FOLDER = 3;
+    /** Access to music files, asked for when the downloads of an earlier install are not visible without it. */
+    private static final int REQUEST_MUSIC_ACCESS = 0x4152;
 
     /** The description of the "delete all downloads" row: shows the space once it is counted. */
     private TextView downloadsDescription;
@@ -527,7 +529,7 @@ final class StorageScreen extends SectionScreen {
                                             + "Allow access to find the files downloaded before a reinstall too."))
                             .setNegativeButton(text("Не сейчас", "Not now"), null)
                             .setPositiveButton(text("Разрешить", "Allow"), (dialog, which) -> activity.requestPermissions(
-                                    new String[]{MusicAccess.permission()}, 0x4152))
+                                    new String[]{MusicAccess.permission()}, REQUEST_MUSIC_ACCESS))
                             .show();
                 }
             });
@@ -680,6 +682,15 @@ final class StorageScreen extends SectionScreen {
             forgetRemovedDownloads();
         } else if (requestCode == REQUEST_DOWNLOAD_FOLDER) {
             if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) downloadFolderPicked(data.getData());
+        }
+    }
+
+    @Override
+    void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == REQUEST_MUSIC_ACCESS && grantResults.length > 0
+                && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            // The search stopped for the missing access: run it again now that the files are visible.
+            findDownloads();
         }
     }
 }

@@ -463,6 +463,8 @@ public final class LocalCovers {
             }
             String found = address;
             preferences.edit().putString(FIRST_TRACK_PREFIX + playlistUrn, entry + '\n' + address).apply();
+            // Found: a later loss of the cover file (or a changed entry) asks again instead of keeping the key.
+            firstTrackRequests.remove(playlistUrn + '\n' + entry);
             Logger.printInfo(() -> "Playlist " + playlistUrn + " takes the cover of its first track: " + found);
             Utils.runOnMainThread(() -> LocalAdditions.notifyPlaylistChanged(playlistUrn));
         } catch (IOException ex) {

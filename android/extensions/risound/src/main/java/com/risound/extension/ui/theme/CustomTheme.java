@@ -75,17 +75,27 @@ public final class CustomTheme {
         return !Settings.getString(Settings.CUSTOM_THEME, "").isEmpty();
     }
 
-    private static volatile String cachedJson;
-    private static volatile CustomTheme cachedTheme;
+    /** One JSON text and the theme parsed from it, kept together so a racing load cannot mix the two. */
+    private static final class Cached {
+        final String json;
+        final CustomTheme theme;
+
+        Cached(String json, CustomTheme theme) {
+            this.json = json;
+            this.theme = theme;
+        }
+    }
+
+    private static volatile Cached cached;
 
     public static CustomTheme load() {
         String text = Settings.getString(Settings.CUSTOM_THEME, "");
         if (text.isEmpty()) return DEFAULTS;
-        if (text.equals(cachedJson) && cachedTheme != null) return cachedTheme;
+        Cached cache = cached;
+        if (cache != null && text.equals(cache.json)) return cache.theme;
         CustomTheme saved = fromJson(text);
         CustomTheme result = saved == null ? DEFAULTS : saved;
-        cachedJson = text;
-        cachedTheme = result;
+        cached = new Cached(text, result);
         return result;
     }
 

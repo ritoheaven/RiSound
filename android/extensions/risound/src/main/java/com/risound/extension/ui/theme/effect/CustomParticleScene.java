@@ -17,7 +17,7 @@ import com.risound.extension.ui.theme.CustomTheme;
  */
 public final class CustomParticleScene implements EffectScene {
     private static final class Particle {
-        float x, y, size, duration, delay, dx, dy, rotSpeed;
+        float x, y, size, duration, delay, dx, dy;
         int color;
     }
 
@@ -65,7 +65,6 @@ public final class CustomParticleScene implements EffectScene {
             p.delay = -random.next() * p.duration;
             p.dx = random.next() * 50f - 25f;
             p.dy = random.next() * 50f - 25f;
-            p.rotSpeed = random.next() * 120f - 60f;
             p.color = customColor != 0 ? customColor : brush.accent;
         }
     }
@@ -110,11 +109,11 @@ public final class CustomParticleScene implements EffectScene {
             if (x < 0) x += w;
             if (y < 0) y += h;
 
-            drawParticle(canvas, x, y, p, t, dp, opacity);
+            drawParticle(canvas, x, y, p, dp, opacity);
         }
     }
 
-    private void drawParticle(Canvas canvas, float x, float y, Particle p, float t, float dp, float opacity) {
+    private void drawParticle(Canvas canvas, float x, float y, Particle p, float dp, float opacity) {
         int color = p.color;
         float r = p.size * dp / 2f;
 
@@ -129,7 +128,7 @@ public final class CustomParticleScene implements EffectScene {
                 drawNote(canvas, x, y, r, color, opacity);
                 break;
             case CustomTheme.SHAPE_VINYL:
-                drawVinyl(canvas, x, y, r * 1.8f, color, opacity, t * p.rotSpeed);
+                drawVinyl(canvas, x, y, r * 1.8f, color, opacity);
                 break;
             case CustomTheme.SHAPE_SPARKS:
                 brush.halo(canvas, x, y, r + 4f * dp, color, opacity * 0.7f);
@@ -183,7 +182,7 @@ public final class CustomParticleScene implements EffectScene {
         canvas.drawLine(cx, cy - r, cx + r * 0.5f, cy - r * 0.8f, paint);
     }
 
-    private void drawVinyl(Canvas canvas, float cx, float cy, float r, int color, float opacity, float rotation) {
+    private void drawVinyl(Canvas canvas, float cx, float cy, float r, int color, float opacity) {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xFF161616);
         paint.setAlpha(brush.paintAlpha(opacity));

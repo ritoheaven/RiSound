@@ -2,13 +2,7 @@ package com.risound.extension.ui.settings;
 
 import static com.risound.extension.system.shared.Lang.text;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.system.update.UpdateChecker;
@@ -23,9 +17,6 @@ import com.risound.extension.system.update.UpdateChecker;
  */
 final class AboutScreen extends SectionScreen {
     static final String ID = "about";
-
-    private static final String AUTHOR_TELEGRAM = "https://t.me/ritoheaven";
-    private static final String ORIGINAL_PROJECT_URL = "https://github.com/Allvoid/arsound";
 
     AboutScreen(SettingsUi ui) {
         super(ui);
@@ -100,45 +91,18 @@ final class AboutScreen extends SectionScreen {
         ).icon("theme"));
 
         list.addView(ui.createSubHeading(text("Разработка и авторство", "Development & Authorship")));
-        list.addView(ui.createActionRow(
-                text("Heaven Rito", "Heaven Rito"),
-                text("Developer / Artist • Создатель RiSound Expressive Edition",
-                        "Developer / Artist • Creator of RiSound Expressive Edition"),
-                v -> openUrl(AUTHOR_TELEGRAM)
-        ).icon("music").chevron());
-
-        list.addView(ui.createActionRow(
-                text("Telegram-канал", "Telegram Channel"),
+        list.addView(SupportLinks.developerRow(ui));
+        list.addView(SupportLinks.channelRow(ui,
                 text("@ritoheaven — релизы, анонсы, музыка и новости проекта",
-                        "@ritoheaven — releases, announcements, music, and project news"),
-                v -> openUrl(AUTHOR_TELEGRAM)
-        ).icon("link").chevron());
-
-        list.addView(ui.createActionRow(
-                text("Связаться с автором / Предложить идею", "Contact Author / Suggest Feature"),
-                text("Написать в Telegram @ritoheaven (вопросы, багрепорты, пожелания)",
-                        "Write in Telegram @ritoheaven (questions, bug reports, requests)"),
-                v -> openUrl(AUTHOR_TELEGRAM)
-        ).icon("chat").chevron());
-
-        list.addView(ui.createActionRow(
-                text("Скопировать ссылку на канал", "Copy Channel Link"),
-                text("t.me/ritoheaven", "t.me/ritoheaven"),
-                v -> {
-                    ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("Telegram", AUTHOR_TELEGRAM));
-                        Toast.makeText(activity, text("Ссылка скопирована в буфер обмена", "Link copied to clipboard"),
-                                Toast.LENGTH_SHORT).show();
-                    }
-                }
-        ).icon("link"));
+                        "@ritoheaven — releases, announcements, music, and project news")));
+        list.addView(SupportLinks.contactRow(ui));
+        list.addView(SupportLinks.copyChannelRow(ui));
 
         list.addView(ui.createActionRow(
                 text("Поддержать автора", "Support the Developer"),
                 text("Поддержать разработку и музыкальные релизы Heaven Rito напрямую через Telegram: @ritoheaven",
                         "Support development and music releases by Heaven Rito directly via Telegram: @ritoheaven"),
-                v -> openUrl(AUTHOR_TELEGRAM)
+                v -> SupportLinks.open(ui, SupportLinks.TELEGRAM)
         ).icon("favorite").chevron());
 
         list.addView(ui.createSubHeading(text("Благодарности (Credits)", "Credits & Attribution")));
@@ -146,49 +110,49 @@ final class AboutScreen extends SectionScreen {
                 text("Heaven Rito (@ritoheaven)", "Heaven Rito (@ritoheaven)"),
                 text("Автор ребрендинга, UI Material 3 Expressive, векторных иконок и QoL-фич",
                         "Creator of rebranding, Material 3 Expressive UI, vector icons, and QoL features"),
-                v -> openUrl(AUTHOR_TELEGRAM)
+                v -> SupportLinks.open(ui, SupportLinks.TELEGRAM)
         ).icon("music").chevron());
 
         list.addView(ui.createActionRow(
                 text("Allvoid (Arsound)", "Allvoid (Arsound)"),
                 text("Оригинальный создатель модификации Arsound\nGitHub: github.com/Allvoid/arsound",
                         "Original creator of the Arsound modification\nGitHub: github.com/Allvoid/arsound"),
-                v -> openUrl(ORIGINAL_PROJECT_URL)
+                v -> SupportLinks.open(ui, SupportLinks.ORIGINAL_PROJECT)
         ).icon("link").chevron());
 
         list.addView(ui.createActionRow(
                 text("ReVanced Team", "ReVanced Team"),
                 text("Модульная платформа и архитектура патчей для Android (revanced.app)",
                         "Modular patcher platform and architecture for Android (revanced.app)"),
-                v -> openUrl("https://revanced.app")
+                v -> SupportLinks.open(ui, SupportLinks.REVANCED)
         ).icon("link").chevron());
 
         list.addView(ui.createActionRow(
                 text("Wallhaven API", "Wallhaven API"),
                 text("Каталог качественных обоев высокой четкости (wallhaven.cc)",
                         "High definition wallpaper catalog API (wallhaven.cc)"),
-                v -> openUrl("https://wallhaven.cc")
+                v -> SupportLinks.open(ui, "https://wallhaven.cc")
         ).icon("link").chevron());
 
         list.addView(ui.createActionRow(
                 text("LRCLIB", "LRCLIB"),
                 text("Открытая база синхронизированных текстов песен (lrclib.net)",
                         "Open source synchronized lyrics provider (lrclib.net)"),
-                v -> openUrl("https://lrclib.net")
+                v -> SupportLinks.open(ui, "https://lrclib.net")
         ).icon("link").chevron());
 
         list.addView(ui.createActionRow(
                 text("Last.fm & Deezer", "Last.fm & Deezer"),
                 text("Скробблинг, метаданные треков и поиск дискографии",
                         "Scrobbling, track metadata, and discography search"),
-                v -> openUrl("https://www.last.fm")
+                v -> SupportLinks.open(ui, "https://www.last.fm")
         ).icon("link").chevron());
 
         list.addView(ui.createActionRow(
                 text("AndroidX & Material Design", "AndroidX & Material Design"),
                 text("Компоненты Material 3 Expressive и библиотеки Android Jetpack",
                         "Material 3 Expressive guidelines and Android Jetpack libraries"),
-                v -> openUrl("https://m3.material.io")
+                v -> SupportLinks.open(ui, "https://m3.material.io")
         ).icon("link").chevron());
 
         list.addView(ui.createSubHeading(text("Частые вопросы (FAQ)", "FAQ & Guide")));
@@ -212,14 +176,5 @@ final class AboutScreen extends SectionScreen {
                         "Sleep timer with smooth volume fade, smart personal recommendation feed, and clean sharing links without trackers."),
                 null
         ).icon("settings"));
-    }
-
-    private void openUrl(String url) {
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            activity.startActivity(intent);
-        } catch (Exception ex) {
-            Toast.makeText(activity, text("Не удалось открыть ссылку", "Could not open link"), Toast.LENGTH_SHORT).show();
-        }
     }
 }

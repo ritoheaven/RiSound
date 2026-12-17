@@ -7,9 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.Locale;
-import java.util.concurrent.Semaphore;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.risound.extension.network.network.RegionGuard;
@@ -22,12 +19,10 @@ import com.risound.extension.system.update.UpdateChecker;
  * <p>
  * Redirects are not followed by the system: every one is checked against the hosts of the source
  * ({@link WallpaperSource#ownsHost}), so an address a service hands out can never lead the app to fetch from anywhere
- * else. The region guard is asked before every call, and a source that limits its parallel reads
- * ({@link WallpaperSource#imageGate}) is waited for.
+ * else. The region guard is asked before every call.
  */
 final class WallpaperHttp {
     private static final int MAX_REDIRECTS = 4;
-    private static final long GATE_WAIT_SECONDS = 60;
     private static final int MAX_DOWNLOAD_BYTES = 80 * 1024 * 1024;
 
     private WallpaperHttp() {
@@ -99,16 +94,6 @@ final class WallpaperHttp {
         throw new IOException("Too many redirects");
     }
 
-    /** True when the address is on the same host as the other one, over https. */
-    static boolean sameHost(String address, String other) {
-        try {
-            URL a = new URL(address), b = new URL(other);
-            return "https".equals(b.getProtocol()) && a.getHost().toLowerCase(Locale.ROOT).equals(b.getHost().toLowerCase(Locale.ROOT));
-        } catch (Exception ex) {
-            return false;
-        }
-    }
-
     /** The seconds an answer 429 asks to wait, or 0. */
     static int retryAfter(HttpURLConnection connection) {
         try {
@@ -121,46 +106,21 @@ final class WallpaperHttp {
     // region Reading
 
     /**
-     * Reads the answer of a service's API as text, from the address and from redirects on the same host.
-     *
-     * @param service The name for the failure that is thrown.
-     * @throws WallpaperSource.Failure For an answer that is not 200.
-     */
-    static String readText(String service, String address, int limit) throws IOException {
-        HttpURLConnection connection = openFollowing(address, 10_000, 20_000, next -> sameHost(address, next));
-        try {
-            int code = connection.getResponseCode();
-            if (code != 200) throw new WallpaperSource.Failure(service, code, code == 429 ? retryAfter(connection) : 0);
-            try (InputStream input = connection.getInputStream()) {
-                return new String(readAll(input, limit), "UTF-8");
-            }
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    /**
      * Reads a picture of a source into memory, up to {@code limit} bytes: a bigger one is refused, from its announced
      * size or when it grows over the limit. Blocks.
      */
     static byte[] readPicture(WallpaperSource source, String address, int limit) throws IOException {
         if (!source.ownsHost(address)) throw new IOException("Not an address of " + source.name());
         RegionGuard.throwIfBlockedAnyHost();
-        Semaphore gate = source.imageGate();
-        boolean held = acquire(gate);
+        HttpURLConnection connection = openFollowing(address, 10_000, 15_000, source::ownsHost);
         try {
-            HttpURLConnection connection = openFollowing(address, 10_000, 15_000, source::ownsHost);
-            try {
-                if (connection.getResponseCode() != 200) throw new IOException("HTTP " + connection.getResponseCode());
-                if (connection.getContentLength() > limit) throw new IOException("The picture is too big");
-                try (InputStream input = connection.getInputStream()) {
-                    return readAll(input, limit);
-                }
-            } finally {
-                connection.disconnect();
+            if (connection.getResponseCode() != 200) throw new IOException("HTTP " + connection.getResponseCode());
+            if (connection.getContentLength() > limit) throw new IOException("The picture is too big");
+            try (InputStream input = connection.getInputStream()) {
+                return readAll(input, limit);
             }
         } finally {
-            if (held) gate.release();
+            connection.disconnect();
         }
     }
 
@@ -173,8 +133,6 @@ final class WallpaperHttp {
             throws IOException {
         if (!source.ownsHost(address)) throw new IOException("Not an address of " + source.name());
         RegionGuard.throwIfBlockedAnyHost();
-        Semaphore gate = source.imageGate();
-        boolean held = acquire(gate);
         boolean done = false;
         try {
             if (cancelled.get()) throw new IOException("Cancelled");
@@ -200,20 +158,7 @@ final class WallpaperHttp {
                 connection.disconnect();
             }
         } finally {
-            if (held) gate.release();
             if (!done) target.delete();
-        }
-    }
-
-    /** Waits for a permit of the source's gate, if it has one. Returns true when a permit is held and must be released. */
-    private static boolean acquire(Semaphore gate) throws IOException {
-        if (gate == null) return false;
-        try {
-            if (!gate.tryAcquire(GATE_WAIT_SECONDS, TimeUnit.SECONDS)) throw new IOException("Too many pictures are being read");
-            return true;
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Interrupted");
         }
     }
 

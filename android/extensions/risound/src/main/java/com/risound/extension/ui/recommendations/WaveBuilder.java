@@ -1,5 +1,9 @@
 package com.risound.extension.ui.recommendations;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -17,9 +21,11 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.ClientProfiles;
 import com.risound.extension.download.download.DownloadTrackPatch;
 import com.risound.extension.download.local.BatchActivity;
+import com.risound.extension.system.shared.AppResources;
 
 /**
  * Makes one batch of "My Wave": reads the taste (the playing track, the likes, the tracks heard to a good length),
@@ -39,7 +45,8 @@ final class WaveBuilder {
     private static final long LIKES_FRESH_MS = 10 * 60 * 1000L;
     private static List<String> cachedLikes;
     private static long likesReadAt;
-    private static final String TRACKS = "soundcloud:tracks:";
+    /** The account {@link #cachedLikes} was read for: another account's likes are never used. */
+    private static String cachedLikesAccount;
 
     private final Random random = new Random();
     private final Set<String> alreadyQueued;
@@ -79,7 +86,7 @@ final class WaveBuilder {
 
         // The playing track weighs most, then the likes, then what was heard to a good length.
         Map<String, Integer> pool = new LinkedHashMap<>();
-        if (playing != null && !ledger.isSkipped(playing) && !disliked.contains(playing)) pool.put(playing, 4);
+        if (playing != null && !ledger.isResting(playing, System.currentTimeMillis()) && !disliked.contains(playing)) pool.put(playing, 4);
         for (String urn : ledger.heardNewestFirst()) if (!never.contains(urn) && !pool.containsKey(urn)) pool.put(urn, 2);
         for (String urn : likes) if (!never.contains(urn)) pool.put(urn, 3);
         if (pool.isEmpty()) return new ArrayList<>();
@@ -162,7 +169,7 @@ final class WaveBuilder {
         JSONArray tracks = new JSONObject(response[1]).optJSONArray("collection");
         for (int i = 0; tracks != null && i < tracks.length(); i++) {
             long related = tracks.getJSONObject(i).optLong("id", 0);
-            if (related != 0) urns.add(TRACKS + related);
+            if (related != 0) urns.add(TrackUrn.TRACKS + related);
         }
         return urns;
     }
@@ -189,7 +196,7 @@ final class WaveBuilder {
                 try {
                     ClientProfiles.FoundTrack track = future.get(30, TimeUnit.SECONDS);
                     if (track != null && !"BLOCK".equals(track.policy) && !"SNIP".equals(track.policy)) {
-                        offers.add(new WaveMixer.Offer(TRACKS + track.id, score));
+                        offers.add(new WaveMixer.Offer(TrackUrn.TRACKS + track.id, score));
                     }
                 } catch (InterruptedException ex) {
                     // The batch went out without this source: stop waiting, the look-ups are ended below.
@@ -221,7 +228,7 @@ final class WaveBuilder {
             JSONArray items = new JSONObject(response[1]).optJSONArray("collection");
             for (int i = 0; items != null && i < items.length(); i++) {
                 JSONObject track = items.getJSONObject(i).optJSONObject("track");
-                if (track != null && track.optLong("id", 0) != 0) liked.add(TRACKS + track.getLong("id"));
+                if (track != null && track.optLong("id", 0) != 0) liked.add(TrackUrn.TRACKS + track.getLong("id"));
             }
         } catch (Exception ex) {
             Logger.printInfo(() -> "My Wave: could not read the likes: " + ex);
@@ -230,15 +237,35 @@ final class WaveBuilder {
     }
 
     private static synchronized List<String> freshLikes() {
-        return cachedLikes != null && System.currentTimeMillis() - likesReadAt < LIKES_FRESH_MS ? cachedLikes : null;
+        return cachedLikes != null && account().equals(cachedLikesAccount)
+                && System.currentTimeMillis() - likesReadAt < LIKES_FRESH_MS ? cachedLikes : null;
     }
 
     /** Keeps the likes read; an empty answer (no network) is not kept, so the next wave asks again. */
     private static synchronized List<String> keep(List<String> liked) {
         if (!liked.isEmpty()) {
             cachedLikes = liked;
+            cachedLikesAccount = account();
             likesReadAt = System.currentTimeMillis();
         }
         return liked;
+    }
+
+    /**
+     * The SoundCloud account signed in on this phone ("username-user id"), or "" when it cannot be read: the likes are
+     * kept per account, so a switch does not seed the wave with another account's taste.
+     */
+    private static String account() {
+        Context context = Utils.getContext();
+        if (context == null) return "";
+        try {
+            int id = AppResources.identifier(context, "account_type", "string");
+            String type = id != 0 ? context.getString(id) : context.getPackageName() + ".account";
+            Account[] accounts = AccountManager.get(context).getAccountsByType(type);
+            return accounts.length == 0 ? "" : accounts[0].name;
+        } catch (RuntimeException ex) {
+            Logger.printInfo(() -> "My Wave: could not read the account: " + ex);
+            return "";
+        }
     }
 }

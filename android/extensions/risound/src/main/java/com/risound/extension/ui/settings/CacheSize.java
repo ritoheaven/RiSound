@@ -12,6 +12,8 @@ final class CacheSize {
     private static final long FRESH_MS = 60_000;
     private static volatile long bytes = -1;
     private static long countedAt;
+    /** Bumped by {@link #forget}: a count that started before it is stale and not kept. */
+    private static volatile long generation;
 
     private CacheSize() {
     }
@@ -21,9 +23,13 @@ final class CacheSize {
         long now = SystemClock.elapsedRealtime();
         long known = bytes;
         if (known < 0 || now - countedAt > FRESH_MS) {
+            long countGeneration = generation;
             known = StreamCache.usedBytes() + StreamCache.otherCachesBytes();
-            bytes = known;
-            countedAt = now;
+            // The caches were emptied while this counted: its size is of the old files, the next ask counts again.
+            if (countGeneration == generation) {
+                bytes = known;
+                countedAt = now;
+            }
         }
         return known;
     }
@@ -33,6 +39,7 @@ final class CacheSize {
      * thread (the "Clear cache" row), which would wait there for a count under way to walk the whole cache folder.
      */
     static void forget() {
+        generation++;
         bytes = -1;
     }
 }

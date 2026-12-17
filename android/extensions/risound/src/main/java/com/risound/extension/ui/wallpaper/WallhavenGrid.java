@@ -86,7 +86,7 @@ public final class WallhavenGrid extends BaseAdapter {
     }
 
     public void add(List<WallpaperItem> more) {
-        // The service can repeat a picture on the next page when the list changes meanwhile (Commons: a random order does).
+        // The service can repeat a picture on the next page when the list changes meanwhile.
         Set<String> known = new HashSet<>();
         for (WallpaperItem item : items) known.add(item.id);
         for (WallpaperItem item : more) if (known.add(item.id)) items.add(item);

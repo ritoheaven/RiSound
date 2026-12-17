@@ -153,8 +153,9 @@ final class NetworkScreen extends SectionScreen {
     private void checkNetwork(TextView view) {
         ui.fillInBackground(() -> {
             String result;
+            HttpURLConnection connection = null;
             try {
-                HttpURLConnection connection = (HttpURLConnection)
+                connection = (HttpURLConnection)
                         new URL("https://www.cloudflare.com/cdn-cgi/trace").openConnection();
                 connection.setConnectTimeout(8_000);
                 connection.setReadTimeout(8_000);
@@ -172,6 +173,8 @@ final class NetworkScreen extends SectionScreen {
                 result = text("IP приложения: " + ip + ", страна: " + country, "App IP: " + ip + ", country: " + country);
             } catch (Exception ex) {
                 result = text("Не удалось проверить сеть", "Could not check the network");
+            } finally {
+                if (connection != null) connection.disconnect();
             }
 
             String text = result;

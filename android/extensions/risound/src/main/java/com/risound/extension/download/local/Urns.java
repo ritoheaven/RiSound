@@ -21,9 +21,10 @@ final class Urns {
         return com.risound.extension.system.shared.Getters.get(item, "getUrn");
     }
 
-    /** The urn of an item as text, e.g. {@code soundcloud:playlists:123}. */
+    /** The urn of an item as text, e.g. {@code soundcloud:playlists:123}, or null if it has none. */
     static String textOf(Object item) throws Exception {
-        return String.valueOf(of(item));
+        Object urn = of(item);
+        return urn == null ? null : String.valueOf(urn);
     }
 
     /** The same, or null if the item has no readable urn. */

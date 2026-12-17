@@ -44,15 +44,17 @@ final class CacheRows {
                 null).icon("clock"));
         TextView[] used = new TextView[1];
         ActionRow clearRow = ui.createActionRow(
-                text("Что нового в RiSound", "What's new in RiSound"),
-                text("Список изменений последнего обновления", "Changelog of the latest update"),
+                text("Очистить кэш треков", "Clear the stream cache"),
+                text("Части треков из сети удалятся при следующем запуске SoundCloud.",
+                        "Parts of streamed tracks are removed the next time SoundCloud starts."),
                 v -> {
-                    if (v.getContext() instanceof android.app.Activity) {
-                        WhatsNewDialog.show((android.app.Activity) v.getContext());
-                    }
+                    Settings.putBoolean(StreamCache.CLEAR_REQUESTED, true);
+                    CacheSize.forget();
+                    used[0].setText(text("Кэш очистится при следующем запуске SoundCloud.",
+                            "The cache is cleared the next time SoundCloud starts."));
                 }
         );
-        clearRow.icon("info").keywords(text("что нового обновления список изменений", "whats new changelog updates"));
+        clearRow.icon("cache").keywords(text("кэш очистить удалить", "cache clear delete"));
         used[0] = clearRow.description();
         used[0].setText(text("Считаю…", "Counting…"));
         ui.fillInBackground(() -> {

@@ -29,7 +29,10 @@ final class SignInOffer {
     static void offer(boolean botCheck) {
         Activity current = SearchSourceSwitch.resumedActivity();
         // A dialog closed together with its screen never calls its dismiss listener: whether it is up is asked of it.
-        if (shown && (dialog == null || !dialog.isShowing())) shown = false;
+        if (shown && (dialog == null || !dialog.isShowing())) {
+            shown = false;
+            dialog = null;
+        }
         if (current == null || current.isFinishing() || shown) return;
         // Turned down once: not asked again in this run of the app, so a batch of failures does not ask for each.
         if (declined) return;

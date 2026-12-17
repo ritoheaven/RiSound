@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.TreeMap;
 
 /**
@@ -91,7 +92,7 @@ final class ArscWriter {
     /** Type id to type name. */
     private final Map<Integer, String> typeNames = new TreeMap<>();
     /** Type id to (entry index to entry). */
-    private final Map<Integer, TreeMap<Integer, Entry>> types = new TreeMap<>();
+    private final NavigableMap<Integer, TreeMap<Integer, Entry>> types = new TreeMap<>();
 
     ArscWriter(int packageId, String packageName) {
         this.packageId = packageId;
@@ -134,7 +135,7 @@ final class ArscWriter {
         byte[] globalPool = stringPool(strings);
 
         // Type names: every id up to the highest one used needs a name.
-        int maxType = types.isEmpty() ? 0 : ((TreeMap<Integer, ?>) types).lastKey();
+        int maxType = types.isEmpty() ? 0 : types.lastKey();
         List<String> typeStrings = new ArrayList<>();
         for (int i = 1; i <= maxType; i++) typeStrings.add(typeNames.containsKey(i) ? typeNames.get(i) : "unused" + i);
 

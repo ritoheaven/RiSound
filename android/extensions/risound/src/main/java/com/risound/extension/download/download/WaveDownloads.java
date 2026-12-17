@@ -6,7 +6,9 @@ import android.content.Context;
 import android.os.SystemClock;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
@@ -71,6 +73,8 @@ public final class WaveDownloads {
     private static void run(Context context, List<String> ids) throws InterruptedException {
         int already = 0, offline = 0, unavailable = 0, failed = 0;
         List<String> watched = new ArrayList<>();
+        // Tracks handed to SoundCloud's own offline library: counted as offline only once they are really there.
+        Set<String> handedOver = new HashSet<>();
         for (String id : ids) {
             DownloadTrackPatch.DownloadState state = DownloadTrackPatch.getDownloadState(context, id);
             if (state == DownloadTrackPatch.DownloadState.DOWNLOADED) {
@@ -89,7 +93,7 @@ public final class WaveDownloads {
                     finished++;
                     continue;
                 }
-                if (DownloadTrackPatch.goesToNativeOffline(source.status)) offline++;
+                if (DownloadTrackPatch.goesToNativeOffline(source.status)) handedOver.add(id);
                 if (DownloadTrackPatch.downloadSilently(context, id, source, null)) watched.add(id);
                 else {
                     unavailable++;
@@ -107,18 +111,21 @@ public final class WaveDownloads {
         int done = 0;
         while (!waiting.isEmpty() && SystemClock.elapsedRealtime() < until) {
             for (int i = waiting.size() - 1; i >= 0; i--) {
-                DownloadTrackPatch.DownloadState state = DownloadTrackPatch.getDownloadState(context, waiting.get(i));
+                String id = waiting.get(i);
+                DownloadTrackPatch.DownloadState state = DownloadTrackPatch.getDownloadState(context, id);
                 if (state == DownloadTrackPatch.DownloadState.IN_PROGRESS) continue;
-                if (state == DownloadTrackPatch.DownloadState.DOWNLOADED) done++;
-                else failed++;
+                if (state == DownloadTrackPatch.DownloadState.DOWNLOADED) {
+                    done++;
+                    // A protected track that reached the offline library is offline; one that failed is only failed.
+                    if (handedOver.contains(id)) offline++;
+                } else failed++;
                 waiting.remove(i);
                 finished++;
             }
             if (!waiting.isEmpty()) Thread.sleep(WATCH_STEP_MS);
         }
         failed += waiting.size();
-        String summary = WaveBatch.downloadSummary(done - offline < 0 ? 0 : done - offline, already, offline, unavailable, failed,
-                ids.size());
+        String summary = WaveBatch.downloadSummary(done - offline, already, offline, unavailable, failed, ids.size());
         Logger.printInfo(() -> "My Wave: download of the list: " + summary);
         DownloadTrackPatch.showToast(context, summary);
     }

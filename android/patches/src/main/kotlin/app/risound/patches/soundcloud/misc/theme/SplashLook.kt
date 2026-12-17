@@ -3,8 +3,8 @@ package app.risound.patches.soundcloud.misc.theme
 /** A colour resource of the start screen: its name and the value, #rrggbb or a framework reference. */
 internal class SplashColor(val name: String, val value: String)
 
-/** The letter animation (white frames, see the branding patch) tinted with the colour resource [tint]. */
-internal class SplashAnimation(val name: String, val tint: String)
+/** The letter animation (white frames, see the branding patch), named for the style that uses it. */
+internal class SplashAnimation(val name: String)
 
 /** A style the app can hand to SplashScreen.setSplashScreenTheme: the animation and the background it shows. */
 internal class SplashStyle(val name: String, val animation: String, val background: String)
@@ -29,7 +29,7 @@ internal sealed interface SplashLook {
             SplashColor("risound_theme_${id}_surface", surface),
             SplashColor("risound_theme_${id}_accent", accent),
         )
-        override val animations = listOf(SplashAnimation("risound_splash_$id", "risound_theme_${id}_accent"))
+        override val animations = listOf(SplashAnimation("risound_splash_$id"))
         override val styles = listOf(SplashStyle("RiSound.Splash.$id", "risound_splash_$id", "risound_theme_${id}_surface"))
     }
 
@@ -68,7 +68,7 @@ internal sealed interface SplashLook {
             inks.mapIndexed { index, color -> SplashColor("risound_splash_ink_${number(index)}", color) }
 
         override val animations = seed.animations +
-            inks.indices.map { SplashAnimation("risound_splash_a${number(it)}", "risound_splash_ink_${number(it)}") }
+            inks.indices.map { SplashAnimation("risound_splash_a${number(it)}") }
 
         override val styles = seed.styles + backgrounds.indices.flatMap { background ->
             inks.indices.map { ink ->

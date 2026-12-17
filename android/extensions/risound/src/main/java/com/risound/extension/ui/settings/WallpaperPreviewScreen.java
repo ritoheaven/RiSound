@@ -125,11 +125,6 @@ final class WallpaperPreviewScreen {
         return preview;
     }
 
-    /** Whether the picture is being kept as the wallpaper just now. */
-    boolean isInstalling() {
-        return installing;
-    }
-
     /** The browser is closed: gives up what is still downloading and closes the preview. */
     void release() {
         open = false;
@@ -477,7 +472,12 @@ final class WallpaperPreviewScreen {
             }
             Bitmap ready = result;
             Utils.runOnMainThread(() -> {
-                if (ready == null || !open || token != renderToken) return;
+                if (ready == null) return;
+                if (!open || token != renderToken) {
+                    // A newer request won: the picture is not shown, so its memory goes back now.
+                    ready.recycle();
+                    return;
+                }
                 boolean first = picture.getDrawable() == null;
                 picture.setImageBitmap(ready);
                 spinner.setVisibility(View.GONE);

@@ -304,31 +304,6 @@ public final class QueueSwipe {
             }
         }
 
-        private static void removeFromQueue(Context context, Object uiItem) throws Exception {
-            Object target = playQueueItemOf(uiItem);
-            Object manager = PlayModeButton.queueManager();
-            if (manager == null || target == null) return;
-            Object queue = Reflect.findMethod(manager.getClass(), "k", candidate -> candidate.getParameterCount() == 0 && candidate.getReturnType().getSimpleName().equals("PlayQueue")).invoke(manager);
-            @SuppressWarnings("unchecked")
-            List<Object> entries = (List<Object>) Reflect.findMethod(queue.getClass(), "getEntries", candidate -> candidate.getParameterCount() == 0 && List.class.isAssignableFrom(candidate.getReturnType())).invoke(queue);
-            boolean removed = false;
-            synchronized (entries) {
-                for (int i = entries.size() - 1; i >= 0; i--) {
-                    Object entry = entries.get(i);
-                    Object qItem = com.risound.extension.system.shared.Getters.get(entry, "getPlayQueueItem");
-                    if (target.equals(qItem)) {
-                        entries.remove(i);
-                        removed = true;
-                        break;
-                    }
-                }
-            }
-            if (removed) {
-                androidx.recyclerview.widget.RecyclerView rv = activeRecyclerView == null ? null : activeRecyclerView.get();
-                if (rv != null && rv.getAdapter() != null) rv.getAdapter().notifyDataSetChanged();
-                Toast.makeText(context, text("Удалено из очереди", "Removed from queue"), Toast.LENGTH_SHORT).show();
-            }
-        }
     }
 
     /** The {@code PlayQueueItem} a queue row shows: a field of the row's item, found by its type. */
@@ -530,12 +505,14 @@ public final class QueueSwipe {
     }
 
     public static void showItemMenu(Context context, Object uiItem, View.OnClickListener originalOverflow) {
-        String[] options = new String[]{
+        String[] all = new String[]{
                 text("Включить следующим", "Play next"),
                 text("В конец очереди", "Move to end of queue"),
                 text("Удалить из очереди", "Remove from queue"),
                 text("О треке", "About track")
         };
+        // "About track" only works with the row's own overflow listener: no listener, no option.
+        String[] options = originalOverflow == null ? new String[]{all[0], all[1], all[2]} : all;
         new com.risound.extension.system.shared.RiSoundDialog(context)
                 .setTitle(text("Действия с треком", "Track actions"))
                 .setItems(options, (dialog, which) -> {

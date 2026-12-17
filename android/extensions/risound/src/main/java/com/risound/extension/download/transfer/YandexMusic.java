@@ -6,16 +6,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import com.risound.extension.network.network.StreamText;
 import com.risound.extension.download.transfer.TransferSource.NotAvailableException;
 import com.risound.extension.download.transfer.TransferSource.SignInExpiredException;
 
@@ -240,64 +236,20 @@ final class YandexMusic {
 
     /** The body of a 200 answer. @param form A form to post, null for a GET. */
     private static String request(String path, String token, String form) throws IOException {
-        IOException failure = null;
-        for (int attempt = 0; attempt < 3; attempt++) {
-            // "Stop" works between the requests: a long list is read in dozens of them, and a request ignores it.
-            if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException("Transfer stopped");
-            if (attempt > 0) pause(attempt * 1_500L);
-            HttpURLConnection connection = (HttpURLConnection) new URL(API + path).openConnection();
-            try {
-                connection.setConnectTimeout(10_000);
-                connection.setReadTimeout(20_000);
-                connection.setRequestProperty("Accept", "application/json");
-                connection.setRequestProperty("Accept-Language", text("ru", "en"));
-                if (token != null) connection.setRequestProperty("Authorization", "OAuth " + token);
-                if (form != null) {
-                    connection.setRequestMethod("POST");
-                    connection.setDoOutput(true);
-                    connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                    try (OutputStream out = connection.getOutputStream()) {
-                        out.write(form.getBytes(StandardCharsets.UTF_8));
-                    }
-                }
-                int code = connection.getResponseCode();
-                if (code == 200) {
-                    try (InputStream in = connection.getInputStream()) {
-                        return StreamText.readUtf8(in);
-                    }
-                }
-                drain(connection);
-                if (code == 401 && token != null) throw new SignInExpiredException("Yandex token expired");
-                if (code == 400 || code == 403 || code == 404 || code == 401) {
-                    throw new NotAvailableException("Yandex Music answered HTTP " + code + " for " + path);
-                }
-                failure = new IOException("Yandex Music answered HTTP " + code + " for " + path);
-            } catch (NotAvailableException | SignInExpiredException ex) {
-                throw ex;
-            } catch (IOException ex) {
-                failure = ex;
-            } finally {
-                connection.disconnect();
-            }
-        }
-        throw failure;
-    }
-
-    private static void drain(HttpURLConnection connection) {
-        try (InputStream error = connection.getErrorStream()) {
-            if (error != null) while (error.read() != -1) {
-                // Nothing to keep.
-            }
-        } catch (IOException ignored) {
-        }
-    }
-
-    private static void pause(long ms) throws IOException {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Accept", "application/json");
+        headers.put("Accept-Language", text("ru", "en"));
+        if (token != null) headers.put("Authorization", "OAuth " + token);
+        String url = API + path;
         try {
-            Thread.sleep(ms);
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new java.io.InterruptedIOException("Stopped");
+            return form == null ? SourceHttp.get(url, headers)
+                    : SourceHttp.post(url, headers, "application/x-www-form-urlencoded", form);
+        } catch (SourceHttp.StatusException ex) {
+            if (ex.code == 401 && token != null) throw new SignInExpiredException("Yandex token expired");
+            if (ex.code == 400 || ex.code == 403 || ex.code == 404 || ex.code == 401) {
+                throw new NotAvailableException("Yandex Music answered HTTP " + ex.code + " for " + path);
+            }
+            throw ex;
         }
     }
 

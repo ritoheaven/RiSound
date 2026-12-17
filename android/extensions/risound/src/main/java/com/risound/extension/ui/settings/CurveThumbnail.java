@@ -17,6 +17,9 @@ final class CurveThumbnail extends Drawable {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tile = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float unit;
+    /** The own translucency of the fill and the tile, kept when the drawable's alpha changes. */
+    private final int fillAlpha;
+    private final int tileAlpha;
     private final Path path = new Path();
     private final Path clip = new Path();
     private final RectF rect = new RectF();
@@ -32,7 +35,9 @@ final class CurveThumbnail extends Drawable {
         line.setStrokeJoin(Paint.Join.ROUND);
         line.setColor(accent);
         fill.setColor((accent & 0x00FFFFFF) | 0x33000000);
+        fillAlpha = 0x33;
         tile.setColor(tileColor);
+        tileAlpha = tileColor >>> 24;
     }
 
     @Override
@@ -72,6 +77,9 @@ final class CurveThumbnail extends Drawable {
     @Override
     public void setAlpha(int alpha) {
         line.setAlpha(alpha);
+        // The fill and the tile are faint on purpose: their own alpha is scaled, not replaced.
+        fill.setAlpha(fillAlpha * alpha / 255);
+        tile.setAlpha(tileAlpha * alpha / 255);
     }
 
     @Override

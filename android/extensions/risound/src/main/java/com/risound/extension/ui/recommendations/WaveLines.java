@@ -53,7 +53,6 @@ public final class WaveLines extends View {
     private final int viewHeight;
     private final float dp;
     private final AudioManager audio;
-    private final Runnable frame = this::invalidate;
 
     private boolean playing;
     private boolean loading;
@@ -138,7 +137,6 @@ public final class WaveLines extends View {
         lastFrame = 0;
         still = running && ThemeEffect.isStill(getContext());
         if (running && viewVisible) invalidate();
-        else removeCallbacks(frame);
     }
 
     @Override
@@ -177,12 +175,6 @@ public final class WaveLines extends View {
     }
 
     @Override
-    protected void onDetachedFromWindow() {
-        removeCallbacks(frame);
-        super.onDetachedFromWindow();
-    }
-
-    @Override
     protected void onVisibilityChanged(View changedView, int visibility) {
         super.onVisibilityChanged(changedView, visibility);
         updateVisibility();
@@ -198,9 +190,7 @@ public final class WaveLines extends View {
         boolean visible = isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown();
         if (viewVisible == visible) return;
         viewVisible = visible;
-        if (!visible) {
-            removeCallbacks(frame);
-        } else if (running) {
+        if (visible && running) {
             lastFrame = 0;
             invalidate();
         }
@@ -375,7 +365,6 @@ public final class WaveLines extends View {
     }
 
     private void scheduleNext() {
-        removeCallbacks(frame);
         if (!running || !viewVisible || still) return;
         boolean raysMoving = false;
         for (int i = 0; i < RAYS; i++) {

@@ -50,17 +50,16 @@ final class SearchRecorder {
 
     /**
      * On the main screen the row that opens a section is a section of its own in the search; elsewhere it is a row
-     * like the others. Returns true if it was taken as a section: the row about to be made must then not be recorded
-     * again, which {@link #endSectionRow} lifts.
+     * like the others. If it was taken as a section, the row about to be made must not be recorded again, which
+     * {@link #endSectionRow} lifts.
      */
-    boolean beginSectionRow(String screenId, String title, String description) {
+    void beginSectionRow(String screenId, String title, String description) {
         boolean sectionRow = collector != null && section == null;
         if (sectionRow) {
             sectionEntry = new SearchEntry(screenId, title, title, description, true);
             collector.add(sectionEntry);
         }
         skipRecord = sectionRow;
-        return sectionRow;
     }
 
     void endSectionRow() {

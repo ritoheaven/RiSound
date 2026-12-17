@@ -58,6 +58,9 @@ public final class AboveBottomBar implements ViewTreeObserver.OnPreDrawListener 
             @Override
             public void onViewDetachedFromWindow(View v) {
                 content.getViewTreeObserver().removeOnPreDrawListener(placement);
+                // The layout listeners hold the placement and its views: they go with the holder.
+                placement.player.stopListening();
+                placement.navigation.stopListening();
             }
         });
     }
@@ -135,6 +138,8 @@ public final class AboveBottomBar implements ViewTreeObserver.OnPreDrawListener 
          */
         private boolean missed;
         private boolean listening;
+        private ViewTreeObserver observed;
+        private final ViewTreeObserver.OnGlobalLayoutListener onLayout = () -> missed = false;
 
         Lookup(int id) {
             this.id = id;
@@ -148,7 +153,8 @@ public final class AboveBottomBar implements ViewTreeObserver.OnPreDrawListener 
             if (!listening) {
                 // A view that appears comes with a layout of the window, which comes before the frame is drawn: a
                 // player that has just appeared is found in time, so the element is not put in the wrong place first.
-                content.getViewTreeObserver().addOnGlobalLayoutListener(() -> missed = false);
+                observed = content.getViewTreeObserver();
+                observed.addOnGlobalLayoutListener(onLayout);
                 listening = true;
             } else if (missed && found == null) {
                 return null;
@@ -157,6 +163,14 @@ public final class AboveBottomBar implements ViewTreeObserver.OnPreDrawListener 
             view = new WeakReference<>(found);
             missed = found == null;
             return found;
+        }
+
+        /** Removes the layout listener: the holder is gone and nothing would call it any more. */
+        void stopListening() {
+            if (!listening) return;
+            listening = false;
+            if (observed != null && observed.isAlive()) observed.removeOnGlobalLayoutListener(onLayout);
+            observed = null;
         }
     }
 }

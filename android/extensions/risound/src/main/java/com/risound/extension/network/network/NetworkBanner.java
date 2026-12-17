@@ -65,15 +65,16 @@ public final class NetworkBanner {
     /** Called when an activity comes to the screen. Only the main screen gets the icon. */
     public static void onActivityResumed(Activity resumed) {
         if (!resumed.getClass().getName().endsWith(".MainActivity")) return;
+        handler.removeCallbacks(PERIODIC);
+        // A new screen has no icon yet: the state is asked again instead of trusting what the last one showed.
+        shown = State.ONLINE;
         if (!Settings.isNetworkBannerEnabled()) {
             Holder holder = find(resumed);
             if (holder != null) holder.root.setVisibility(View.GONE);
-            shown = State.ONLINE;
             return;
         }
         activity = new WeakReference<>(resumed);
         registerCallback(resumed);
-        handler.removeCallbacks(PERIODIC);
         handler.post(PERIODIC);
     }
 
@@ -126,17 +127,14 @@ public final class NetworkBanner {
     private static String explanation(State state) {
         return state == State.OFFLINE
                 ? text("Нет сети — играют скачанные треки", "No network — downloaded tracks play")
-                : text(capitalize(blockedIp(true)) + " — SoundCloud отключён", capitalize(blockedIp(false)) + " — SoundCloud is off");
+                : text(blockedIp(true, true) + " — SoundCloud отключён", blockedIp(false, true) + " — SoundCloud is off");
     }
 
     /** The country of the blocked address in words: "российский IP", "Ukrainian IP". */
-    private static String blockedIp(boolean russian) {
+    private static String blockedIp(boolean russian, boolean capitalized) {
         String country = RegionGuard.lastCountry();
-        return country == null ? "IP" : IpCountry.describe(country, russian);
-    }
-
-    private static String capitalize(String value) {
-        return value.isEmpty() ? value : Character.toUpperCase(value.charAt(0)) + value.substring(1);
+        if (country == null) return "IP";
+        return capitalized ? IpCountry.describeCapitalized(country, russian) : IpCountry.describe(country, russian);
     }
 
     /** "a Russian IP", "a Ukrainian IP", "an IP from DE": by the sound, so a "U" said as "you" takes "a". */
@@ -171,7 +169,7 @@ public final class NetworkBanner {
             holder.show();
             String message = explanation(state);
             if (answer && previous == state) message = state == State.BLOCKED
-                    ? text("Всё ещё " + blockedIp(true), "Still " + article(blockedIp(false))) : text("Сети всё ещё нет", "Still no network");
+                    ? text("Всё ещё " + blockedIp(true, false), "Still " + article(blockedIp(false, false))) : text("Сети всё ещё нет", "Still no network");
             holder.say(message, MESSAGE_MS, null);
         } catch (Exception ex) {
             Logger.printException(() -> "Network icon: could not update", ex);

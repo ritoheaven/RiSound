@@ -1,7 +1,6 @@
 package app.risound.patches.soundcloud.player
 
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
-import app.risound.patches.soundcloud.misc.hooks.requireResolved
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.patcher.definingClass
@@ -92,7 +91,8 @@ val trackTransitionsPatch = bytecodePatch {
 
     apply {
         // Looked up only so that a renamed method fails the patch, not the fades in the app.
-        requireResolved(playerSetVolumeMethod, playerGetVolumeMethod)
+        playerSetVolumeMethod
+        playerGetVolumeMethod
 
         playerPlayMethod.addInstruction(0, "invoke-static { p0, p1 }, $EXTENSION_CLASS_DESCRIPTOR->onPlay(Ljava/lang/Object;Ljava/lang/Object;)V")
         // Register early so a play request can promote the service before media preparation and before Home/lock.

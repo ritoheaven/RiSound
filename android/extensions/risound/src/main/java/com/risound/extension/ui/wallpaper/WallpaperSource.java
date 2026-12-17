@@ -3,27 +3,26 @@ package com.risound.extension.ui.wallpaper;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Semaphore;
 
 /**
- * A place wallpapers can be browsed on: Wallhaven ({@link Wallhaven#SOURCE}) or Wikimedia Commons
- * ({@link CommonsSource#INSTANCE}). The catalogue screen, the grid, the download and the preview talk only to this
- * interface and to the pictures it hands out ({@link WallpaperItem}, which carries the source it came from), so a new
- * source is one class that implements this, with nothing copied from the others.
+ * A place wallpapers can be browsed on: Wallhaven ({@link Wallhaven#SOURCE}). The catalogue screen, the grid, the
+ * download and the preview talk only to this interface and to the pictures it hands out ({@link WallpaperItem}, which
+ * carries the source it came from), so a new source is one class that implements this, with nothing copied from the
+ * others.
  * <p>
  * What a source must guarantee: it fetches only from its own hosts over https ({@link #ownsHost}), it keeps its pace
  * under the limit of its service, and nothing it does throws into SoundCloud.
  */
 public interface WallpaperSource {
-    /** A short name that never changes, saved in the settings: {@code wallhaven} or {@code commons}. */
+    /** A short name that never changes, saved in the settings: {@code wallhaven}. */
     String id();
 
     /** The name the user reads, also on the chip of the source switch. */
     String name();
 
     /**
-     * True when this source offers only chosen sets of pictures (Commons: featured, quality) and has none of Wallhaven's
-     * extras: no categories, no 18+ mode, no API key, no choice of sorting. The screen then shows the sets instead.
+     * True when this source offers only chosen sets of pictures and has none of Wallhaven's extras: no categories,
+     * no 18+ mode, no API key, no choice of sorting. The screen then shows the sets instead.
      */
     boolean curatedOnly();
 
@@ -44,18 +43,9 @@ public interface WallpaperSource {
 
     /**
      * The lines the preview shows under the size of a picture: what is known of it and where it came from, with the
-     * address a tap on the line opens (Wallhaven: the picture's page; Commons: the author and the licence, which open
-     * the file's description page). Main thread.
+     * address a tap on the line opens (the picture's page). Main thread.
      */
     List<Line> lines(WallpaperItem item);
-
-    /**
-     * Limits how many pictures are read from this source at once, or null for no limit. Every read takes a permit
-     * for as long as it runs.
-     */
-    default Semaphore imageGate() {
-        return null;
-    }
 
     /** One page of the results. */
     final class Page {

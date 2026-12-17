@@ -33,6 +33,7 @@ import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.system.shared.BatchedPreferences;
 import com.risound.extension.system.shared.Getters;
+import com.risound.extension.system.shared.Lang;
 import com.risound.extension.system.shared.SerialWork;
 
 /**
@@ -86,18 +87,13 @@ public final class DownloadTrackPatch {
     private static final Pattern TRACK_ID = Pattern.compile("(\\d+)$");
     private static final String API_ROOT = "https://api-v2.soundcloud.com";
 
-    /** Read each time: the app language can change while the app runs (the welcome switch). */
-    private static boolean russian() {
-        return "ru".equals(Locale.getDefault().getLanguage());
-    }
-
     /**
      * The SoundCloud OAuth helper, used to authorize the download request like the app does.
      */
     private static volatile Object oAuth;
 
     public static String text(String russian, String english) {
-        return russian() ? russian : english;
+        return Lang.text(russian, english);
     }
 
     /**
@@ -498,6 +494,10 @@ public final class DownloadTrackPatch {
                 Logger.printInfo(() -> "No network answer for " + url + " (" + ex.getClass().getSimpleName()
                         + "), every request waits and tries again");
                 waitForApiSlot();
+            } catch (Exception ex) {
+                // Any other failure (a TLS error, a reset socket) is not retried, but its connection is let go too.
+                connection.disconnect();
+                throw ex;
             }
         }
     }
@@ -548,31 +548,6 @@ public final class DownloadTrackPatch {
             while ((line = reader.readLine()) != null) body.append(line);
         }
         return new String[]{String.valueOf(code), body.toString()};
-    }
-
-    /**
-     * Starts a download through the author-provided file URL or the public progressive stream.
-     * Subscription-only and preview-only tracks never pass this method.
-     *
-     * @return True if the download started.
-     */
-    static boolean downloadSilently(Context context, String trackId) throws Exception {
-        return downloadSilently(context, trackId, null);
-    }
-
-    /**
-     * @param resolvedUrl A file URL resolved moments ago, or null to resolve it now.
-     */
-    static boolean downloadSilently(Context context, String trackId, String resolvedUrl) throws Exception {
-        return downloadSilently(context, trackId, resolvedUrl, null);
-    }
-
-    /**
-     * @param playlistId The playlist the download was started from, which then shows the download icon.
-     */
-    static boolean downloadSilently(Context context, String trackId, String resolvedUrl, String playlistId) throws Exception {
-        TrackSource source = resolvedUrl != null ? TrackSource.progressive(resolvedUrl) : resolveSource(trackId);
-        return downloadSilently(context, trackId, source, playlistId);
     }
 
     /**
@@ -999,22 +974,6 @@ public final class DownloadTrackPatch {
         if (response[1] != null) return false;
         String code = response[0];
         return "429".equals(code) || "401".equals(code) || code.startsWith("5");
-    }
-
-    /** Sends a JSON body with the given method. Returns the response code. */
-    public static int apiSend(String method, String url, String json) throws Exception {
-        HttpURLConnection connection = openApiConnection(url);
-        try {
-            connection.setRequestMethod(method);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            try (java.io.OutputStream output = connection.getOutputStream()) {
-                output.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            }
-            return connection.getResponseCode();
-        } finally {
-            connection.disconnect();
-        }
     }
 
     /** @return The response code of an authorized DELETE request to the SoundCloud API. */
@@ -1616,18 +1575,9 @@ public final class DownloadTrackPatch {
     }
 
     /**
-     * Forgets a downloaded track without touching its files: for a track in a folder that is gone for good, where the
-     * files cannot be removed and the record would stay for ever.
-     *
-     * @return True if the record was dropped.
-     */
-    static boolean forgetDownload(String trackId) {
-        return trackId != null && forgetDownloads(java.util.Collections.singletonList(trackId)) == 1;
-    }
-
-    /**
-     * The same for many tracks at once, in one change of the records: one at a time copied the whole set of downloads
-     * for each track.
+     * Forgets downloaded tracks without touching their files: for tracks in a folder that is gone for good, where the
+     * files cannot be removed and the record would stay for ever. Many at once, in one change of the records: one at a
+     * time copied the whole set of downloads for each track.
      *
      * @return How many records were dropped.
      */
