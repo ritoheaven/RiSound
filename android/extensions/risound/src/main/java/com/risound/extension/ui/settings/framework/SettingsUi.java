@@ -156,6 +156,8 @@ public final class SettingsUi {
 
         ImageButton back = new ImageButton(activity);
         back.setImageResource(Utils.getResourceIdentifier(ResourceType.DRAWABLE, "ic_actions_back_primary"));
+        // The arrow is SoundCloud's white one: in the light look it is tinted with the palette's ink.
+        if (DesignTokens.isLight(activity)) back.setImageTintList(ColorStateList.valueOf(DesignTokens.ink(activity)));
         back.setBackground(ripple(pillRadius()));
         back.setPadding(dp(8), dp(8), dp(8), dp(8));
         back.setContentDescription(text("Назад", "Back"));
@@ -223,6 +225,16 @@ public final class SettingsUi {
         return RiSoundTheme.palette(activity, "special");
     }
 
+    /** The main ink: the palette's primary in the light look, SoundCloud's own primary otherwise. */
+    public int ink() {
+        return DesignTokens.ink(activity, themeColor("themeColorPrimary"));
+    }
+
+    /** The dimmer ink: the palette's secondary in the light look, SoundCloud's own secondary otherwise. */
+    public int inkMuted() {
+        return DesignTokens.inkMuted(activity, themeColor("themeColorSecondary"));
+    }
+
     /** The colour of secondary text and icons. */
     public int secondary() {
         return RiSoundTheme.palette(activity, "secondary");
@@ -251,7 +263,7 @@ public final class SettingsUi {
 
     /** The colour of the lines between rows of a card. */
     int dividerColor() {
-        return Colors.withAlpha(themeColor("themeColorPrimary"), 0x1A);
+        return Colors.withAlpha(ink(), 0x1A);
     }
 
     /** The one divider of the settings: a hairline in the divider colour. */
@@ -286,8 +298,13 @@ public final class SettingsUi {
         int style = Utils.getResourceIdentifier(ResourceType.STYLE, styleName);
         if (style != 0) {
             view.setTextAppearance(style);
+            // SoundCloud's text styles carry the dark look's ink; the light look takes its ink from the palette.
+            if (DesignTokens.isLight(activity)) {
+                if (styleName.endsWith(".Secondary")) view.setTextColor(DesignTokens.inkMuted(activity));
+                else if (styleName.endsWith(".Primary")) view.setTextColor(DesignTokens.ink(activity));
+            }
         } else {
-            view.setTextColor(themeColor("themeColorPrimary"));
+            view.setTextColor(ink());
         }
     }
 

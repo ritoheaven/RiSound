@@ -87,7 +87,7 @@ public final class ThemeDropdown {
 
         View header = createThemeOption(chosen, false, accent);
         ImageView chevron = new ImageView(activity);
-        chevron.setImageDrawable(ui.lineIcon(new float[]{.22f, .4f, .5f, .64f, .78f, .4f}, ui.themeColor("themeColorPrimary")));
+        chevron.setImageDrawable(ui.lineIcon(new float[]{.22f, .4f, .5f, .64f, .78f, .4f}, ui.ink()));
         ((LinearLayout) header).addView(chevron, new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)));
         header.setContentDescription(text("Тема: ", "Theme: ") + chosen.name);
         card.addView(header);

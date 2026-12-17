@@ -1,6 +1,7 @@
 package com.risound.extension.ui.navbar;
 
 import android.app.Activity;
+import android.graphics.drawable.Drawable;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -11,6 +12,7 @@ import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.settings.BoolSettings;
 import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.system.update.UpdateChecker;
 
 /**
@@ -37,6 +39,7 @@ public final class LibrarySearchButton {
             MenuItem item = menu.add(Menu.NONE, ITEM_ID, Menu.NONE, Lang.text("Поиск", "Search"));
             int icon = Utils.getResourceIdentifier(ResourceType.DRAWABLE, "ic_actions_search");
             if (icon != 0) item.setIcon(icon);
+            tintForLightMode(item);
             item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
             item.setOnMenuItemClickListener(clicked -> {
                 openSearch();
@@ -45,6 +48,17 @@ public final class LibrarySearchButton {
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not add the search button to the Library", ex);
         }
+    }
+
+    /** The search icon is SoundCloud's white one: in the light look it takes the palette's ink. */
+    private static void tintForLightMode(MenuItem item) {
+        android.content.Context context = Utils.getContext();
+        if (context == null || !DesignTokens.isLight(context)) return;
+        Drawable icon = item.getIcon();
+        if (icon == null) return;
+        icon = icon.mutate();
+        icon.setTint(DesignTokens.ink(context));
+        item.setIcon(icon);
     }
 
     /** Picks the Search tab of the bottom bar, found as the view that has a menu with the Search tab in it. */

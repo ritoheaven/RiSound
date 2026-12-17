@@ -232,7 +232,7 @@ public final class SettingsSearch {
         mask.setColor(0xFFFFFFFF);
         button.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x1F)), disc, mask));
-        button.setImageDrawable(new SearchGlyph(SearchGlyph.MAGNIFIER, ui.themeColor("themeColorPrimary")));
+        button.setImageDrawable(new SearchGlyph(SearchGlyph.MAGNIFIER, ui.ink()));
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
         button.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
         button.setContentDescription(text("Поиск по настройкам", "Search settings"));
@@ -262,7 +262,7 @@ public final class SettingsSearch {
         int hintColor = RiSoundTheme.palette(activity, "secondary");
         if (hintColor == 0) hintColor = ui.secondary();
         searchField.setHintTextColor(hintColor);
-        searchField.setTextColor(ui.themeColor("themeColorPrimary"));
+        searchField.setTextColor(ui.ink());
         searchField.setHighlightColor((accent & 0x00FFFFFF) | 0x55000000);
         searchField.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -289,7 +289,7 @@ public final class SettingsSearch {
         bar.addView(searchField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
         ImageButton clear = new ImageButton(activity);
-        clear.setImageDrawable(new SearchGlyph(SearchGlyph.CROSS, ui.themeColor("themeColorPrimary")));
+        clear.setImageDrawable(new SearchGlyph(SearchGlyph.CROSS, ui.ink()));
         clear.setScaleType(ImageView.ScaleType.FIT_CENTER);
         clear.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         clear.setBackground(ui.ripple(ui.dp(20)));

@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.risound.extension.system.shared.ui.AppResources;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.settings.BoolSettings;
@@ -77,7 +78,7 @@ public final class PlayerButtonsPreviewBar extends FrameLayout {
         sub.setText(text("Нижняя строка действий: Дизлайк, Скорость/DSP, Перемешивание, Повтор",
                 "Bottom action row: Dislike, Speed/DSP, Shuffle, Repeat"));
         sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextColor(0x99FFFFFF);
+        sub.setTextColor(DesignTokens.inkMuted(context, 0x99FFFFFF));
         sub.setPadding(0, ui.dp(2), 0, ui.dp(12));
         rootCol.addView(sub);
 

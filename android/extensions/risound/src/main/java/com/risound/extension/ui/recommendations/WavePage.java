@@ -46,6 +46,7 @@ import com.risound.extension.wave.WaveSession;
 import com.risound.extension.wave.WaveSource;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.settings.framework.CardSurface;
 import com.risound.extension.ui.theme.RiSoundTheme;
@@ -540,11 +541,13 @@ public final class WavePage extends Fragment {
             activeBg.setColor(Colors.withAlpha(accent, 0x26));
             activeBg.setCornerRadius(Dimens.dp(context, 16));
             activeBg.setStroke(Math.max(1, Dimens.dp(context, 1)), Colors.withAlpha(accent, 0x44));
-            row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), activeBg,
+            row.setBackground(new RippleDrawable(ColorStateList.valueOf(
+                    Colors.withAlpha(DesignTokens.ink(context), 0x22)), activeBg,
                     rounded(0xFFFFFFFF, Dimens.dp(context, 16))));
             row.setPadding(Dimens.dp(context, 10), Dimens.dp(context, 8), Dimens.dp(context, 6), Dimens.dp(context, 8));
         } else {
-            row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), null,
+            row.setBackground(new RippleDrawable(ColorStateList.valueOf(
+                    Colors.withAlpha(DesignTokens.ink(context), 0x22)), null,
                     rounded(0xFFFFFFFF, Dimens.dp(context, 12))));
             row.setPadding(Dimens.dp(context, 2), Dimens.dp(context, 7), Dimens.dp(context, 2), Dimens.dp(context, 7));
         }
@@ -715,7 +718,8 @@ public final class WavePage extends Fragment {
         mark.setBackground(circle);
         int size = Dimens.dp(context, 22);
         row.addView(mark, new LinearLayout.LayoutParams(size, size));
-        row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22FFFFFF), null,
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(
+                Colors.withAlpha(DesignTokens.ink(context), 0x22)), null,
                 rounded(0xFFFFFFFF, Dimens.dp(context, 10))));
         row.setContentDescription(text("Как волна подбирает треки, подробнее", "How the wave picks tracks, more"));
         row.setOnClickListener(v -> explain(context, row));
@@ -790,7 +794,14 @@ public final class WavePage extends Fragment {
     private static TextView label(Context context, String style, String value) {
         TextView view = new TextView(context);
         int id = Utils.getResourceIdentifier(ResourceType.STYLE, style);
-        if (id != 0) view.setTextAppearance(id);
+        if (id != 0) {
+            view.setTextAppearance(id);
+            // The app's styles carry the dark look's ink; the light look takes its ink from the palette.
+            if (DesignTokens.isLight(context)) {
+                if (style.endsWith(".Secondary")) view.setTextColor(DesignTokens.inkMuted(context));
+                else if (style.endsWith(".Primary")) view.setTextColor(DesignTokens.ink(context));
+            }
+        }
         view.setText(value);
         return view;
     }

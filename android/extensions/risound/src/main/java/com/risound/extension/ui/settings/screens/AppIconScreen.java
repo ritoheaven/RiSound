@@ -21,10 +21,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.revanced.extension.shared.Utils;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.ui.branding.AppIcons;
 import com.risound.extension.ui.settings.framework.SectionScreen;
 import com.risound.extension.ui.settings.framework.SettingsUi;
 import com.risound.extension.ui.settings.preview.AppIconPreviewCard;
+import com.risound.extension.ui.theme.RiSoundTheme;
 
 /** The app icon variants as a grid, grouped; tapping one switches the launcher icon. */
 public final class AppIconScreen extends SectionScreen {
@@ -222,7 +224,9 @@ public final class AppIconScreen extends SectionScreen {
         // The selected icon gets a ring in the accent colour.
         GradientDrawable ring = new GradientDrawable();
         ring.setCornerRadius(ui.nestedRadius());
-        ring.setStroke(ui.dp(2), ui.themeColor("themeColorHighlight"));
+        // SoundCloud's highlight is a shade of the dark look; on the light one the accent is the visible ring.
+        ring.setStroke(ui.dp(2), DesignTokens.isLight(activity)
+                ? RiSoundTheme.palette(activity, "special") : ui.themeColor("themeColorHighlight"));
         StateListDrawable background = new StateListDrawable();
         background.addState(new int[]{android.R.attr.state_selected}, ring);
         background.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));

@@ -16,6 +16,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 
 import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.system.shared.ui.Dimens;
 
 /**
@@ -150,7 +151,9 @@ final class WaveChip extends View {
         float w = getWidth(), h = getHeight();
         bounds.set(0, 0, w, h);
         // A quiet tint of the text colour over the page; lit a little by the pointer or the keyboard focus.
-        fill.setColor(Colors.withAlpha(textColor, Math.round(0x0A + 0x14 * glow)));
+        // On the light look a tint of dark ink needs a little more of itself to be seen.
+        boolean light = DesignTokens.isLight(getContext());
+        fill.setColor(Colors.withAlpha(textColor, Math.round((light ? 0x14 : 0x0A) + 0x14 * glow)));
         canvas.drawRoundRect(bounds, corner, corner, fill);
 
         if (progress > 0f) {
@@ -165,7 +168,7 @@ final class WaveChip extends View {
             canvas.restore();
         }
         bounds.inset(outline.getStrokeWidth() / 2f, outline.getStrokeWidth() / 2f);
-        outline.setColor(Colors.blend(Colors.withAlpha(textColor, Math.round(0x29 + 0x30 * glow)), accent, progress));
+        outline.setColor(Colors.blend(Colors.withAlpha(textColor, Math.round((light ? 0x38 : 0x29) + 0x30 * glow)), accent, progress));
         canvas.drawRoundRect(bounds, corner, corner, outline);
 
         int ink = Colors.blend(Colors.withAlpha(textColor, 0xB8), textColor, progress);

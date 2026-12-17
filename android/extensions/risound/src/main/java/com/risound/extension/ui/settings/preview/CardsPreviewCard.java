@@ -17,6 +17,7 @@ import android.widget.TextView;
 
 import com.risound.extension.audio.player.NotificationArtwork;
 import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CardLook;
@@ -106,7 +107,7 @@ public final class CardsPreviewCard extends PreviewCard {
             titleView = new TextView(context);
             titleView.setText("LAZZY2WICE - тело из стали");
             titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-            titleView.setTextColor(0xFFFFFFFF);
+            titleView.setTextColor(DesignTokens.ink(context));
             titleView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             titleView.setSingleLine(true);
             titleView.setMaxLines(1);
@@ -116,7 +117,7 @@ public final class CardsPreviewCard extends PreviewCard {
             artistView = new TextView(context);
             artistView.setText("violence • 02:27");
             artistView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-            artistView.setTextColor(0xAAFFFFFF);
+            artistView.setTextColor(DesignTokens.inkMuted(context, 0xAAFFFFFF));
             artistView.setSingleLine(true);
             artistView.setMaxLines(1);
             artistView.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -129,7 +130,7 @@ public final class CardsPreviewCard extends PreviewCard {
             playIcon.setColorFilter(accent != 0 ? accent : 0xFF4C7BFE);
             GradientDrawable playBg = new GradientDrawable();
             playBg.setShape(GradientDrawable.OVAL);
-            playBg.setColor(0x22FFFFFF);
+            playBg.setColor(Colors.withAlpha(DesignTokens.ink(context), 0x22));
             playIcon.setBackground(playBg);
             int btnSize = Dimens.dp(context, 34);
             int btnPad = Dimens.dp(context, 8);

@@ -23,8 +23,8 @@
  *
  * <p>Settings: {@code RiSoundDialog} follows the "Material Expressive" look.
  *
- * <p>Gotchas: a few look outward: {@code RiSoundDialog} and {@code DonateDialog} to {@code ui.theme},
- * {@code HelpBadge} to {@code permissions}, {@code AboveBottomBar} to {@code player.ui.PlayerSheet}. The pure
- * {@code Colors} has JUnit tests.
+ * <p>Gotchas: a few look outward: {@code DesignTokens}, {@code RiSoundDialog} and {@code DonateDialog} to
+ * {@code ui.theme}, {@code HelpBadge} to {@code permissions}, {@code AboveBottomBar} to {@code player.ui.PlayerSheet}.
+ * The pure {@code Colors} has JUnit tests.
  */
 package com.risound.extension.system.shared.ui;

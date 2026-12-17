@@ -45,7 +45,7 @@ final class EqualizerPanel {
         this.ui = ui;
         this.activity = ui.activity;
         this.accent = RiSoundTheme.palette(activity, "special");
-        this.primary = ui.themeColor("themeColorPrimary");
+        this.primary = ui.ink();
         this.card = RiSoundTheme.palette(activity, "highlight");
         this.info = info;
         this.options = options;

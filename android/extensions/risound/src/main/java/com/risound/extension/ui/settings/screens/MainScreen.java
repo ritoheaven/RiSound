@@ -170,7 +170,7 @@ public final class MainScreen extends ScrollingScreen {
         android.widget.TextView chevron = new android.widget.TextView(activity);
         chevron.setText("›");
         chevron.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, DesignTokens.TYPE_ROW_TITLE);
-        chevron.setTextColor(ui.themeColor("themeColorSecondary"));
+        chevron.setTextColor(ui.inkMuted());
         topRow.addView(chevron);
 
         tile.addView(topRow);
@@ -179,7 +179,7 @@ public final class MainScreen extends ScrollingScreen {
         android.widget.TextView titleView = new android.widget.TextView(activity);
         titleView.setText(section != null ? section.title() : title);
         DesignTokens.rowTitle(titleView);
-        titleView.setTextColor(ui.themeColor("themeColorPrimary"));
+        titleView.setTextColor(ui.ink());
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleView.setPadding(0, ui.dp(6), 0, 0);

@@ -22,6 +22,7 @@ import app.revanced.extension.shared.Utils;
 import com.risound.extension.settings.Settings;
 import com.risound.extension.system.shared.ui.AppResources;
 import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 
@@ -58,9 +59,9 @@ public final class UpgradeTabPage {
     }
 
     private static View build(Context context) {
-        int primary = themeColor(context, "themeColorPrimary", 0xffffffff);
-        int secondary = themeColor(context, "themeColorSecondary", 0xff999999);
-        int surface = themeColor(context, "themeColorSurface", 0xff121212);
+        int primary = DesignTokens.ink(context, themeColor(context, "themeColorPrimary", 0xffffffff));
+        int secondary = DesignTokens.inkMuted(context, themeColor(context, "themeColorSecondary", 0xff999999));
+        int surface = DesignTokens.surface(context, themeColor(context, "themeColorSurface", 0xff121212));
         int accent = RiSoundTheme.palette(context, "special");
 
         ScrollView scroll = new ScrollView(context);

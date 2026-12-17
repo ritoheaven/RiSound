@@ -1,5 +1,6 @@
 package com.risound.extension.system.shared.ui;
 
+import android.content.Context;
 import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.MotionEvent;
@@ -9,10 +10,13 @@ import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.TextView;
 
+import com.risound.extension.ui.theme.RiSoundTheme;
+
 /**
- * The design tokens of RiSound's own screens: the spacing, the type scale, the corner radii, the motion and the one
- * accent to fall back on. Pure values and small helpers, so every screen draws the same rhythm. Sizes in dp are
- * converted by the caller with {@link Dimens}; the type is in sp and applied to a text view directly.
+ * The design tokens of RiSound's own screens: the spacing, the type scale, the corner radii, the motion, the one
+ * accent to fall back on and the ink of the chosen look. Pure values and small helpers, so every screen draws the same
+ * rhythm. Sizes in dp are converted by the caller with {@link Dimens}; the type is in sp and applied to a text view
+ * directly. The ink helpers read the theme's palette for the light look and keep the dark look's own colours exactly.
  */
 public final class DesignTokens {
     private DesignTokens() {
@@ -175,6 +179,69 @@ public final class DesignTokens {
             }
             return false;
         });
+    }
+
+    // endregion
+
+    // region Palette ink
+
+    /** True when the light look is drawn now: the ink of the palette, not the dark look's. */
+    public static boolean isLight(Context context) {
+        return !RiSoundTheme.isNight(context);
+    }
+
+    /** The main ink on RiSound's surfaces: white on the dark look, the palette's primary on the light one. */
+    public static int ink(Context context) {
+        return ink(context, 0xFFFFFFFF);
+    }
+
+    /** As above, but the dark look keeps {@code dark}, the colour the screen already had. */
+    public static int ink(Context context, int dark) {
+        if (RiSoundTheme.isNight(context)) return dark;
+        return or(RiSoundTheme.palette(context, "primary"), dark);
+    }
+
+    /** The dimmer ink: summaries, hints, unselected labels. */
+    public static int inkMuted(Context context) {
+        return inkMuted(context, 0xB3FFFFFF);
+    }
+
+    /** As above, but the dark look keeps {@code dark}. */
+    public static int inkMuted(Context context, int dark) {
+        if (RiSoundTheme.isNight(context)) return dark;
+        return or(RiSoundTheme.palette(context, "secondary"), dark);
+    }
+
+    /** The faintest ink: captions, placeholders, quiet marks. */
+    public static int inkFaint(Context context) {
+        return inkFaint(context, 0x99FFFFFF);
+    }
+
+    /** As above, but the dark look keeps {@code dark}. */
+    public static int inkFaint(Context context, int dark) {
+        if (RiSoundTheme.isNight(context)) return dark;
+        return Colors.withAlpha(inkMuted(context), 0xCC);
+    }
+
+    /** The fill of a card, tile or chip: the palette's highlight. */
+    public static int cardFill(Context context) {
+        return cardFill(context, 0xFF141418);
+    }
+
+    /** As above, but the dark look keeps {@code dark}. */
+    public static int cardFill(Context context, int dark) {
+        if (RiSoundTheme.isNight(context)) return dark;
+        return or(RiSoundTheme.palette(context, "highlight"), dark);
+    }
+
+    /** The surface of a page or a bar: the palette's surface. */
+    public static int surface(Context context, int dark) {
+        if (RiSoundTheme.isNight(context)) return dark;
+        return or(RiSoundTheme.palette(context, "surface"), dark);
+    }
+
+    private static int or(int color, int fallback) {
+        return color == 0 ? fallback : color;
     }
 
     // endregion

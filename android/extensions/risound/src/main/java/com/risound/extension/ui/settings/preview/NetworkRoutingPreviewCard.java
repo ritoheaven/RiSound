@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import com.risound.extension.network.network.RegionGuard;
 import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.settings.BoolSettings;
@@ -187,7 +188,7 @@ public final class NetworkRoutingPreviewCard extends PreviewCard {
             dnsValView.setTextColor(accent);
         } else {
             dnsValView.setText(text("Системный", "System"));
-            dnsValView.setTextColor(0x88FFFFFF);
+            dnsValView.setTextColor(DesignTokens.inkMuted(ui.activity, 0x88FFFFFF));
         }
 
         boolean regionGuard = BoolSettings.REGION_GUARD.get();
@@ -196,7 +197,7 @@ public final class NetworkRoutingPreviewCard extends PreviewCard {
             shieldValView.setTextColor(0xFF81C784);
         } else {
             shieldValView.setText(text("Выключен", "Off"));
-            shieldValView.setTextColor(0x66FFFFFF);
+            shieldValView.setTextColor(DesignTokens.inkFaint(ui.activity, 0x66FFFFFF));
         }
     }
 }

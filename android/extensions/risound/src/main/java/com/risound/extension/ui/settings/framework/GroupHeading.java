@@ -13,6 +13,8 @@ final class GroupHeading extends TextView {
     GroupHeading(SettingsUi ui, String label) {
         super(ui.activity);
         DesignTokens.eyebrow(this, ui.secondary());
+        // The eyebrow keeps a share of the secondary colour for the dark look; on the light one it is too faint.
+        if (DesignTokens.isLight(ui.activity)) setTextColor(DesignTokens.inkMuted(ui.activity));
         setGravity(Gravity.CENTER_VERTICAL);
         setText(label);
         // 20 above, 8 below, in line with the text of the cards (16 for the card's margin + 4).

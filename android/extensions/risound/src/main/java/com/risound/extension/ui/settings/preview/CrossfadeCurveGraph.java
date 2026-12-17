@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.settings.framework.SettingsUi;
@@ -73,7 +74,7 @@ public final class CrossfadeCurveGraph extends FrameLayout {
         durationBadge = new TextView(context);
         durationBadge.setText(initialSeconds + text(" с", " s"));
         durationBadge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        durationBadge.setTextColor(0xFFFFFFFF);
+        durationBadge.setTextColor(DesignTokens.ink(context));
         durationBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         GradientDrawable tagBg = new GradientDrawable();
         tagBg.setColor(accent != 0 ? (accent & 0x4DFFFFFF) : 0x334C7BFE);
@@ -87,7 +88,7 @@ public final class CrossfadeCurveGraph extends FrameLayout {
         TextView sub = new TextView(context);
         sub.setText(text("Затухание уходящего трека и нарастание входящего", "Outgoing fade-out & incoming fade-in curves"));
         sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextColor(0x99FFFFFF);
+        sub.setTextColor(DesignTokens.inkMuted(context, 0x99FFFFFF));
         sub.setPadding(0, ui.dp(2), 0, ui.dp(10));
         rootCol.addView(sub);
 

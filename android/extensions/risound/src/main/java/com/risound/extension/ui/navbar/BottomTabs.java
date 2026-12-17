@@ -131,8 +131,35 @@ public final class BottomTabs {
             }
             restoreSelection(navigationBar, menu);
             openStartTab(navigationBar, menu, places);
+            paintForLightMode(navigationBar);
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not hide the buttons of the bottom bar", ex);
+        }
+    }
+
+    /**
+     * In the light look the bar takes the palette's surface, its labels and icons the palette's ink (the accent for
+     * the open tab). The dark look is left exactly as SoundCloud draws it.
+     */
+    private static void paintForLightMode(View navigationBar) {
+        android.content.Context context = navigationBar.getContext();
+        if (!com.risound.extension.system.shared.ui.DesignTokens.isLight(context)) return;
+        try {
+            int surface = com.risound.extension.ui.theme.RiSoundTheme.palette(context, "surface");
+            int accent = com.risound.extension.ui.theme.RiSoundTheme.palette(context, "special");
+            int muted = com.risound.extension.system.shared.ui.DesignTokens.inkMuted(context);
+            navigationBar.setBackgroundColor(surface);
+            android.content.res.ColorStateList labels = new android.content.res.ColorStateList(
+                    new int[][]{{android.R.attr.state_checked}, {}},
+                    new int[]{accent, muted});
+            Class<?> type = navigationBar.getClass();
+            type.getMethod("setItemTextColor", android.content.res.ColorStateList.class).invoke(navigationBar, labels);
+            type.getMethod("setItemIconTintList", android.content.res.ColorStateList.class).invoke(navigationBar, labels);
+            type.getMethod("setItemRippleColor", android.content.res.ColorStateList.class)
+                    .invoke(navigationBar, android.content.res.ColorStateList.valueOf(
+                            com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x33)));
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Could not paint the bottom bar for the light look", ex);
         }
     }
 

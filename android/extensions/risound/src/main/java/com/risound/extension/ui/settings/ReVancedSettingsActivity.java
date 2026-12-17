@@ -182,13 +182,15 @@ public final class ReVancedSettingsActivity extends Activity {
             TextView button = new TextView(activity);
             button.setId(RESTART_BUTTON_ID);
             button.setText(com.risound.extension.system.shared.text.Lang.text("↻ Перезапустить", "↻ Restart"));
-            button.setTextColor(0xFFFFFFFF);
+            int accent = RiSoundTheme.palette(activity, "special");
+            if (accent == 0) accent = 0xFF4C7BFE;
+            // On the accent pill: white on the dark look, whatever reads on the accent in the light one.
+            button.setTextColor(com.risound.extension.system.shared.ui.DesignTokens.isLight(activity)
+                    ? com.risound.extension.system.shared.ui.Colors.contrast(accent) : 0xFFFFFFFF);
             button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             button.setGravity(Gravity.CENTER);
 
-            int accent = RiSoundTheme.palette(activity, "special");
-            if (accent == 0) accent = 0xFF4C7BFE;
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0xEE));
             shape.setCornerRadius(1000);
