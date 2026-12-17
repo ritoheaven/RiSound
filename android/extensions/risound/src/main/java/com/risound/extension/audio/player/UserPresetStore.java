@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.audio.player.dsp.EqualizerChoice;
 import com.risound.extension.ui.settings.Settings;
 
 /**

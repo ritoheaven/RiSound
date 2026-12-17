@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import com.risound.extension.audio.player.dsp.EqualizerChoice;
+
 public class GraphicCurveTest {
     private static final float[] FLAT = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     private static final float[] SLOPE = {6, 5, 4, 3, 2, 1, 0, -1, -2, -3};

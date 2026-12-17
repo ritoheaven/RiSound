@@ -15,7 +15,7 @@
  * <li>Finding SoundCloud's obfuscated parts: {@code Reflect} (a field or method by type and shape, never by name),
  * {@code Rx} (reflective access to SoundCloud's RxJava 3 copy), {@code CallSlot} (carries a value from one hook to
  * another on the same thread), {@code Screens.isMainActivity}, {@code PlaybackStreams.isFileStream}, {@code Urns} (urn
- * strings; the reflection version is {@code local.Urns}).</li>
+ * strings; the reflection version is {@code local.LocalUrns}).</li>
  * <li>Resources and files: {@code AppResources.identifier} (a resource by name, with the fallback package
  * {@code com.soundcloud.android}), {@code AtomicFiles} (write through a temporary file), {@code StrictJson} (the one
  * strict JSON reader and quoting, for the settings file and the answers of the picture services; pure Java, because

@@ -180,11 +180,16 @@ fn download_bytes(url: &str) -> Result<Vec<u8>, String> {
     Ok(buf)
 }
 
-fn music_output_dir() -> Result<PathBuf, String> {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .ok_or_else(|| "USERPROFILE directory is unavailable".to_string())?;
-    let dir = PathBuf::from(home).join("Music").join("RiSound");
+fn music_output_dir(custom: &str) -> Result<PathBuf, String> {
+    let dir = if !custom.trim().is_empty() {
+        PathBuf::from(custom.trim())
+    } else {
+        let default = crate::system::config::default_download_dir();
+        if default.is_empty() {
+            return Err("Music directory is unavailable".to_string());
+        }
+        PathBuf::from(default)
+    };
     fs::create_dir_all(&dir).map_err(|e| format!("Failed to create output dir: {e}"))?;
     Ok(dir)
 }
@@ -196,6 +201,7 @@ fn download_track_blocking(
     client_id: String,
     mut track_authorization: String,
     transcodings_json: String,
+    download_dir: String,
 ) -> Result<String, String> {
     let mut transcodings: Vec<Transcoding> = if transcodings_json.trim().is_empty() {
         Vec::new()
@@ -260,7 +266,7 @@ fn download_track_blocking(
         .into_json()
         .map_err(|e| format!("Failed to parse stream URL JSON: {e}"))?;
 
-    let out_dir = music_output_dir()?;
+    let out_dir = music_output_dir(&download_dir)?;
     let safe_artist = sanitize_filename(&artist, false);
     let safe_title = sanitize_filename(&title, true);
     let base_name = if artist.trim().is_empty() {
@@ -344,6 +350,7 @@ fn download_track_blocking(
 
 #[tauri::command]
 pub async fn download_track(
+    config: tauri::State<'_, crate::system::config::ConfigState>,
     title: String,
     artist: String,
     track_url: String,
@@ -351,6 +358,11 @@ pub async fn download_track(
     track_authorization: String,
     transcodings_json: String,
 ) -> Result<String, String> {
+    let download_dir = config
+        .0
+        .lock()
+        .map(|g| g.download_dir.clone())
+        .unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
         download_track_blocking(
             title,
@@ -359,6 +371,7 @@ pub async fn download_track(
             client_id,
             track_authorization,
             transcodings_json,
+            download_dir,
         )
     })
     .await

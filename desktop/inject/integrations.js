@@ -29,6 +29,38 @@
     });
   }
 
+  function toast(message) {
+    if (rs.showToast) rs.showToast(message);
+  }
+
+  function findLikeButton() {
+    return (
+      document.querySelector(
+        ".playbackSoundBadge .sc-button-like, .playbackSoundBadge__actions .sc-button-like"
+      ) ||
+      document.querySelector(
+        ".playControls .sc-button-like, .playControls__elements .sc-button-like"
+      ) ||
+      document.querySelector(".sc-button-like")
+    );
+  }
+
+  function toggleLike() {
+    const btn = findLikeButton();
+    if (!btn) {
+      toast("Like button not found");
+      return;
+    }
+    const wasLiked =
+      btn.classList.contains("sc-button-selected") ||
+      btn.getAttribute("aria-pressed") === "true" ||
+      btn.getAttribute("title") === "Unlike";
+    btn.click();
+    toast(wasLiked ? "Unliked" : "Liked");
+  }
+
+  window.__risoundToggleLike = toggleLike;
+
   rs.on("track:change", (track) => {
     if (!("mediaSession" in navigator) || !track || !track.title) return;
     setupMediaSessionHandlers();

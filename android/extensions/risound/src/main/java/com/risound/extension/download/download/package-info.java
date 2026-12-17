@@ -19,7 +19,7 @@
  *
  * <p>Main classes: {@code DownloadIndex} (where the file of a track is and whether the app can use it; the only place
  * to ask), {@code DownloadLocation}/{@code DownloadFolder}/{@code TreeFolder} (default, media store or a picked
- * folder), {@code ProgressiveDownloader} and {@code DownloadHttp}, {@code FileTags}/{@code MediaTags}/
+ * folder), {@code ProgressiveDownloader} and {@code DownloadHttp}, {@code TagWriter}/{@code MediaTags}/
  * {@code AudioFormat}/{@code FileNames}, {@code DownloadOffer} (what a subscription button wanted),
  * {@code DownloadAdoption}/{@code DuplicateFiles} (files after a reinstall, duplicate copies),
  * {@code UnplayedDownloads} (optional clean-up), {@code MusicAccess}.

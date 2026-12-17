@@ -47,8 +47,8 @@
  * <ul>
  * <li>Methods named in patches must not be renamed. Local urns (a {@code LocalTrackUrn} made from a file path) must
  * never reach the {@code Likes} table or the server; the hooks above filter them out.</li>
- * <li>SoundCloud's classes are reached by reflection ({@code Urns}, {@code PlaylistOps}, {@code Rx}); 
- * {@code local.Urns} finds and makes SoundCloud's {@code Urn} objects by reflection, while {@code shared.Urns} only
+ * <li>SoundCloud's classes are reached by reflection ({@code LocalUrns}, {@code PlaylistOps}, {@code Rx}); 
+ * {@code local.LocalUrns} finds and makes SoundCloud's {@code Urn} objects by reflection, while {@code shared.Urns} only
  * parses urn strings such as {@code soundcloud:tracks:123}.</li>
  * <li>Pure rules without Android ({@code MergePlan}, {@code LikesPaging}, {@code LikeChoices}, {@code LikedFiles},
  * {@code TrackMatcher}, {@code SongChoice}, {@code Debounced}) are covered by JUnit tests; keep them Android-free.

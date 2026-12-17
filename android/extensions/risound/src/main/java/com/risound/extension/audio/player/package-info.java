@@ -34,7 +34,7 @@
  * </ul>
  *
  * <p>Main classes: sound - {@code AudioEqualizer}, {@code SoftEqualizer}, {@code SoftEqualizerProcessor}, {@code GraphicCurve}, {@code UserPresetStore},
- * {@code EqualizerChoice}; timer - {@code SleepTimer}, {@code SleepTimerScheduler}, {@code SleepTimerDialog} and the
+ * {@code dsp.EqualizerChoice}; timer - {@code SleepTimer}, {@code SleepTimerScheduler}, {@code SleepTimerDialog} and the
  * {@code TimerMode} implementations {@code InTimeMode}/{@code AtClockMode}; queue - {@code PlayQueueApi} (the one place
  * that knows the obfuscated queue methods), {@code PlayMode}; stats - {@code ListeningStats}, {@code ListenSession},
  * {@code ListenRecord}, {@code HistoryFile}, {@code TrackTitleResolver}; focus - {@code MixWithOtherApps},

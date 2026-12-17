@@ -1,3 +1,5 @@
+// Used by the Windows WebView2 request filter below; on Linux ad blocking happens in inject/adblock.js.
+#[allow(dead_code)]
 const BLOCKED_PATTERNS: &[&str] = &[
     "doubleclick.net",
     "googlesyndication.com",
@@ -31,6 +33,7 @@ const BLOCKED_PATTERNS: &[&str] = &[
     "midroll",
 ];
 
+#[allow(dead_code)]
 pub fn is_blocked_url(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();
     BLOCKED_PATTERNS.iter().any(|p| lower.contains(p))
@@ -43,8 +46,7 @@ pub fn attach_webview2_adblock(window: &tauri::WebviewWindow, enabled: bool) {
     }
 
     use webview2_com::{
-        take_pwstr,
-        Microsoft::Web::WebView2::Win32::COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+        take_pwstr, Microsoft::Web::WebView2::Win32::COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
         WebResourceRequestedEventHandler,
     };
     use windows_core::{w, PWSTR};
@@ -64,12 +66,9 @@ pub fn attach_webview2_adblock(window: &tauri::WebviewWindow, enabled: bool) {
                     if req.Uri(&mut uri_ptr).is_ok() {
                         let uri = take_pwstr(uri_ptr);
                         if is_blocked_url(&uri) {
-                            if let Ok(resp) = env.CreateWebResourceResponse(
-                                None,
-                                403,
-                                w!("Blocked"),
-                                w!(""),
-                            ) {
+                            if let Ok(resp) =
+                                env.CreateWebResourceResponse(None, 403, w!("Blocked"), w!(""))
+                            {
                                 let _ = args.SetResponse(Some(&resp));
                             }
                         }
@@ -84,5 +83,7 @@ pub fn attach_webview2_adblock(window: &tauri::WebviewWindow, enabled: bool) {
     });
 }
 
+/// WebView2 request filtering is a Windows-only hook. On Linux (WebKitGTK) the
+/// injected `inject/adblock.js` performs the filtering inside the webview.
 #[cfg(not(windows))]
 pub fn attach_webview2_adblock(_window: &tauri::WebviewWindow, _enabled: bool) {}

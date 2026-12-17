@@ -190,7 +190,7 @@ abstract class DownloadLocation {
      *
      * @param mimeType The type has to match the extension, otherwise the media store appends an extension of its own.
      * @param title    The title and artist of the track. A location whose files have no row to tag writes them into the
-     *                 file itself, see {@link FileTags}; the others ignore them, the row is tagged by {@link MediaTags}.
+     *                 file itself, see {@link TagWriter}; the others ignore them, the row is tagged by {@link MediaTags}.
      */
     abstract Saved save(Context context, File source, String fileName, String mimeType, String title, String artist)
             throws IOException;

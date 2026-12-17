@@ -3035,10 +3035,12 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-single-instance",
  "ureq",
+ "webkit2gtk",
  "webview2-com",
  "windows",
  "windows-core",
  "winreg",
+ "zbus",
 ]
 
 [[package]]

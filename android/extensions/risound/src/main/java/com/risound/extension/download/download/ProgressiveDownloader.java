@@ -209,7 +209,7 @@ final class ProgressiveDownloader {
      */
     private static long writeTag(InputStream input, OutputStream output, String fileName, TrackSource track) throws IOException {
         if (AudioFormat.ofNameIgnoringCase(fileName) != AudioFormat.MP3) return 0;
-        byte[] header = FileTags.id3Header(track.title, track.artist);
+        byte[] header = TagWriter.id3Header(track.title, track.artist);
         if (header == null) return 0;
         // A tag the uploader wrote is theirs: it stays.
         input.mark(3);

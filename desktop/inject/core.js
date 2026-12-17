@@ -72,6 +72,64 @@
 
   window.__RISOUND__ = bus;
 
+  function clampRate(value) {
+    const rate = Number(value);
+    if (!Number.isFinite(rate)) return 1.0;
+    return Math.min(1.3, Math.max(0.7, Math.round(rate * 100) / 100));
+  }
+
+  function applyAudioRate(el) {
+    if (!el) return;
+    if (el.__rsAdSkipping) return;
+    let rate = clampRate(bus.config.playback_rate);
+    let pitch = bus.config.preserves_pitch !== false;
+    try {
+      if (el.playbackRate !== rate) el.playbackRate = rate;
+      if ("preservesPitch" in el) el.preservesPitch = pitch;
+      if ("mozPreservesPitch" in el) el.mozPreservesPitch = pitch;
+      if ("webkitPreservesPitch" in el) el.webkitPreservesPitch = pitch;
+    } catch (_) {}
+  }
+
+  function applyAllAudioRates() {
+    document.querySelectorAll("audio, video").forEach(applyAudioRate);
+  }
+
+  const origApplyPlay = HTMLMediaElement.prototype.play;
+  if (typeof origApplyPlay === "function") {
+    HTMLMediaElement.prototype.play = function () {
+      const ret = origApplyPlay.apply(this, arguments);
+      applyAudioRate(this);
+      return ret;
+    };
+  }
+
+  const origApplyRateDescriptor = Object.getOwnPropertyDescriptor(
+    HTMLMediaElement.prototype,
+    "playbackRate"
+  );
+  if (origApplyRateDescriptor && origApplyRateDescriptor.set) {
+    const origSet = origApplyRateDescriptor.set;
+    Object.defineProperty(HTMLMediaElement.prototype, "playbackRate", {
+      configurable: true,
+      enumerable: origApplyRateDescriptor.enumerable,
+      get: origApplyRateDescriptor.get,
+      set(value) {
+        if (this.__rsAdSkipping) {
+          return origSet.call(this, value);
+        }
+        return origSet.call(this, clampRate(bus.config.playback_rate));
+      }
+    });
+  }
+
+  bus.applyPlaybackRate = function () {
+    applyAllAudioRates();
+  };
+
+  bus.on("track:change", applyAllAudioRates);
+  setInterval(applyAllAudioRates, 1500);
+
   function captureClientId(url) {
     if (!url || typeof url !== "string" || !url.includes("api-v2.soundcloud.com")) return;
     const match = url.match(/[?&]client_id=([^&]+)/i);

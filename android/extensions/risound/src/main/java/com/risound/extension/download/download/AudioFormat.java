@@ -7,26 +7,26 @@ import java.util.Locale;
 /**
  * The kinds of audio file a download can be, told apart by the extension of the name. Each knows its extension, the
  * type the storage needs to be told (it has to match the extension), and how the title and artist are put into a
- * file of its kind, see {@link FileTags}.
+ * file of its kind, see {@link TagWriter}.
  */
 enum AudioFormat {
     MP3(".mp3", "audio/mpeg") {
         @Override
-        FileTags.Tagged tagged(File source, String title, String artist) throws IOException {
-            return FileTags.planId3(source, title, artist);
+        TagWriter.Tagged tagged(File source, String title, String artist) throws IOException {
+            return TagWriter.planId3(source, title, artist);
         }
     },
     M4A(".m4a", "audio/mp4") {
         @Override
-        FileTags.Tagged tagged(File source, String title, String artist) throws IOException {
-            return FileTags.planMp4(source, title, artist);
+        TagWriter.Tagged tagged(File source, String title, String artist) throws IOException {
+            return TagWriter.planMp4(source, title, artist);
         }
     },
     /** The system names the type of an mp4 file itself, so no type is fixed here. */
     MP4(".mp4", null) {
         @Override
-        FileTags.Tagged tagged(File source, String title, String artist) throws IOException {
-            return FileTags.planMp4(source, title, artist);
+        TagWriter.Tagged tagged(File source, String title, String artist) throws IOException {
+            return TagWriter.planMp4(source, title, artist);
         }
     },
     AAC(".aac", "audio/aac"),
@@ -50,7 +50,7 @@ enum AudioFormat {
      *
      * @return The tagged copy, or null for a file that is not tagged here (the caller copies it as it is).
      */
-    FileTags.Tagged tagged(File source, String title, String artist) throws IOException {
+    TagWriter.Tagged tagged(File source, String title, String artist) throws IOException {
         return null;
     }
 

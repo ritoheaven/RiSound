@@ -10,7 +10,7 @@ import app.revanced.extension.shared.Logger;
 /**
  * Gives the rows of saved files in the media store the title and artist of the track, so music players list a
  * track by them instead of by the file name. The files themselves carry no tags. A file in a folder the user picked has
- * no such row, and gets its tags written into the file by {@link FileTags}.
+ * no such row, and gets its tags written into the file by {@link TagWriter}.
  * <p>
  * Everything here is best effort: a failure is logged, and the file stays saved and playable.
  */

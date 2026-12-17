@@ -6,6 +6,8 @@ mod ui;
 
 use download::downloader;
 use network::{adblock, injector};
+#[cfg(target_os = "linux")]
+use system::mpris;
 use system::{autostart, config, discord_rpc, media_keys};
 use ui::titlebar;
 
@@ -16,19 +18,49 @@ use std::{
         Mutex,
     },
 };
+#[cfg(not(target_os = "linux"))]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    tray::TrayIconBuilder,
     webview::{NewWindowResponse, PageLoadEvent},
     AppHandle, Manager, Theme, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 
+#[cfg(windows)]
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+// Linux runs WebKitGTK, so spoof a WebKit (Safari-style) UA instead of Edge/Chromium.
+#[cfg(target_os = "linux")]
+const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+#[cfg(not(any(windows, target_os = "linux")))]
+const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
+#[cfg(windows)]
 fn webview_data_dir() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA")
         .map(|local| PathBuf::from(local).join("RiSoundDesktop").join("webview"))
 }
+
+#[cfg(not(windows))]
+fn webview_data_dir() -> Option<PathBuf> {
+    // Let WebKitGTK's WebsiteDataManager persist under the XDG data dirs.
+    None
+}
+
+// `additional_browser_args` only reaches WebView2; WebKitGTK needs the setting directly.
+#[cfg(target_os = "linux")]
+fn configure_webview_autoplay(window: &tauri::WebviewWindow) {
+    use webkit2gtk::{SettingsExt, WebViewExt};
+
+    let _ = window.with_webview(|webview| {
+        if let Some(settings) = webview.inner().settings() {
+            settings.set_media_playback_requires_user_gesture(false);
+        }
+    });
+}
+
+#[cfg(not(target_os = "linux"))]
+fn configure_webview_autoplay(_window: &tauri::WebviewWindow) {}
 
 fn show_main_window(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
@@ -63,6 +95,8 @@ pub fn run() {
             discord_rpc::update_discord_rpc,
             config::get_config,
             config::save_config,
+            config::get_autostart,
+            config::set_autostart,
             downloader::download_track
         ])
         .setup(move |app| {
@@ -82,7 +116,7 @@ pub fn run() {
                 .decorations(false)
                 .shadow(true)
                 .theme(Some(Theme::Dark))
-                .visible(false)
+                .visible(!silent_start)
                 .user_agent(USER_AGENT)
                 .additional_browser_args("--autoplay-policy=no-user-gesture-required")
                 .initialization_script(&bundle_script)
@@ -133,7 +167,10 @@ pub fn run() {
                     }
 
                     match popup.build() {
-                        Ok(window) => NewWindowResponse::Create { window },
+                        Ok(window) => {
+                            configure_webview_autoplay(&window);
+                            NewWindowResponse::Create { window }
+                        }
                         Err(_) => NewWindowResponse::Allow,
                     }
                 })
@@ -156,8 +193,12 @@ pub fn run() {
                             let _ = window.eval("window.__risoundMountTitlebar && window.__risoundMountTitlebar()");
                         }
 
-                        if !silent_start && !shown_once.swap(true, Ordering::SeqCst) {
+                        if !silent_start {
                             let _ = window.show();
+                            let _ = window.unminimize();
+                            let _ = window.set_focus();
+                        } else if shown_once.swap(true, Ordering::SeqCst) {
+                            let _ = window.hide();
                         }
                     }
                 });
@@ -168,6 +209,7 @@ pub fn run() {
             }
 
             let main_win = builder.build()?;
+            configure_webview_autoplay(&main_win);
             adblock::attach_webview2_adblock(&main_win, initial_config.adblock_enabled);
 
             let open_item = MenuItem::with_id(app, "open", "Открыть RiSound", true, None::<&str>)?;
@@ -180,7 +222,7 @@ pub fn run() {
             let autostart_item = CheckMenuItem::with_id(
                 app,
                 "autostart",
-                "Автозапуск с Windows",
+                "Автозапуск с системой",
                 true,
                 autostart::is_enabled(),
                 None::<&str>,
@@ -204,37 +246,30 @@ pub fn run() {
                 ],
             )?;
 
+            // Linux trays go through libappindicator: they need a StatusNotifier host
+            // (e.g. the AppIndicator extension on GNOME), show only the menu, and never
+            // emit TrayIconEvent clicks, so the left-click toggle below is compiled out
+            // on Linux.
             let mut tray_builder = TrayIconBuilder::new()
                 .tooltip("RiSound Desktop")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(move |app, event| match event.id.as_ref() {
                     "open" => show_main_window(app),
-                    "play_pause" => {
-                        if let Some(win) = app.get_webview_window("main") {
-                            let _ = win.eval("document.querySelector('.playControl')?.click()");
-                        }
-                    }
-                    "next" => {
-                        if let Some(win) = app.get_webview_window("main") {
-                            let _ =
-                                win.eval("document.querySelector('.skipControl__next')?.click()");
-                        }
-                    }
-                    "prev" => {
-                        if let Some(win) = app.get_webview_window("main") {
-                            let _ = win
-                                .eval("document.querySelector('.skipControl__previous')?.click()");
-                        }
-                    }
+                    "play_pause" => media_keys::eval_in_main(app, media_keys::JS_PLAY_PAUSE),
+                    "next" => media_keys::eval_in_main(app, media_keys::JS_NEXT),
+                    "prev" => media_keys::eval_in_main(app, media_keys::JS_PREVIOUS),
                     "autostart" => {
                         let enabled = autostart::toggle();
                         let _ = autostart_item_handle.set_checked(enabled);
                     }
                     "quit" => app.exit(0),
                     _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
+                });
+
+            #[cfg(not(target_os = "linux"))]
+            {
+                tray_builder = tray_builder.on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click {
                         button: MouseButton::Left,
                         button_state: MouseButtonState::Up,
@@ -253,6 +288,7 @@ pub fn run() {
                         }
                     }
                 });
+            }
 
             if let Some(icon) = app.default_window_icon() {
                 tray_builder = tray_builder.icon(icon.clone());
@@ -260,13 +296,24 @@ pub fn run() {
 
             tray_builder.build(app)?;
             media_keys::register_shortcuts(app.handle());
+            #[cfg(target_os = "linux")]
+            mpris::start(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = window.hide();
+                    let close_to_tray = window
+                        .app_handle()
+                        .state::<config::ConfigState>()
+                        .0
+                        .lock()
+                        .map(|g| g.close_to_tray)
+                        .unwrap_or(true);
+                    if close_to_tray {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
                 }
             }
         })

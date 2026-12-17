@@ -1,4 +1,5 @@
-use tauri::WebviewWindow;
+use crate::system::config::ConfigState;
+use tauri::{Manager, WebviewWindow};
 
 #[tauri::command]
 pub fn win_minimize(window: WebviewWindow) {
@@ -16,5 +17,16 @@ pub fn win_toggle_maximize(window: WebviewWindow) {
 
 #[tauri::command]
 pub fn win_hide(window: WebviewWindow) {
-    let _ = window.hide();
+    let close_to_tray = window
+        .app_handle()
+        .state::<ConfigState>()
+        .0
+        .lock()
+        .map(|g| g.close_to_tray)
+        .unwrap_or(true);
+    if close_to_tray {
+        let _ = window.hide();
+    } else {
+        window.app_handle().exit(0);
+    }
 }

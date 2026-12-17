@@ -13,6 +13,15 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-hide",
     "core:window:allow-start-dragging",
-    "global-shortcut:default"
+    "global-shortcut:default",
+    "allow-win-minimize",
+    "allow-win-toggle-maximize",
+    "allow-win-hide",
+    "allow-update-discord-rpc",
+    "allow-get-config",
+    "allow-save-config",
+    "allow-get-autostart",
+    "allow-set-autostart",
+    "allow-download-track"
   ]
 }

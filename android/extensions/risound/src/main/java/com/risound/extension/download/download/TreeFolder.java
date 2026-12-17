@@ -37,7 +37,7 @@ import com.risound.extension.system.shared.Lang;
  * use: it is read, listed and removed by the address of its document, and the player is given that address.
  * <p>
  * A file in a picked folder has no row in the media store that the app may tag, so the title and artist of a track are
- * written into the file itself while it is copied in ({@link FileTags}).
+ * written into the file itself while it is copied in ({@link TagWriter}).
  * <p>
  * The access is kept by the system until the app lets it go ({@link DownloadFolder}), and it is lost when the folder
  * is removed, the card is taken out or the user revokes it. The location then stays known, so its tracks are not
@@ -245,9 +245,9 @@ final class TreeFolder extends DownloadLocation {
             throws IOException {
         // The tags go into the bytes that are copied: the file has no row to tag. A file whose layout is not
         // understood, or that cannot be read for planning, is copied as it is.
-        FileTags.Tagged tagged = null;
+        TagWriter.Tagged tagged = null;
         try {
-            tagged = FileTags.plan(source, fileName, title, artist);
+            tagged = TagWriter.plan(source, fileName, title, artist);
         } catch (Exception ex) {
             Logger.printInfo(() -> "Could not plan the tags of " + fileName + ": " + ex);
         }
