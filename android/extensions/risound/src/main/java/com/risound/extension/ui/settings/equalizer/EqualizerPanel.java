@@ -63,7 +63,7 @@ final class EqualizerPanel {
         LinearLayout dropdown = ui.createColumn();
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(card);
-        shape.setCornerRadius(ui.dp(18));
+        shape.setCornerRadius(ui.nestedRadius());
         shape.setStroke(ui.dp(1), (accent & 0x00FFFFFF) | 0x40000000);
         dropdown.setBackground(shape);
         dropdown.setClipToOutline(true);
@@ -180,9 +180,8 @@ final class EqualizerPanel {
     private void fillList() {
         list.removeAllViews();
         EqualizerChoice choice = choice();
-        View divider = new View(activity);
-        divider.setBackgroundColor((primary & 0x00FFFFFF) | 0x1A000000);
-        list.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, ui.dp(1) / 2)));
+        View divider = ui.createDivider();
+        list.addView(divider);
         for (AudioEqualizer.Preset preset : AudioEqualizer.PRESETS) {
             short[] shape = preset.levels(info);
             EqualizerChoice builtIn = EqualizerChoice.builtIn(preset.id);

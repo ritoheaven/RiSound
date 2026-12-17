@@ -66,7 +66,7 @@ final class WaveChip extends View {
         padH = Dimens.dp(context, 12);
         height = Dimens.dp(context, 32);
         dotSpace = Dimens.dp(context, 8 + 7);
-        corner = Dimens.dpExact(context, 16);
+        corner = Dimens.dpExact(context, com.risound.extension.system.shared.ui.DesignTokens.PILL_RADIUS_DP);
         text.setTextSize(Dimens.dpExact(context, 13f));
         text.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false));
         tick.setStyle(Paint.Style.STROKE);

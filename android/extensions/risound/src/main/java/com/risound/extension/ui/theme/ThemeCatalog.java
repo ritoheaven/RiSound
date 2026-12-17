@@ -49,7 +49,9 @@ final class ThemeCatalog {
     static Theme find(Context context, Resources resources, String id) {
         for (Theme theme : seeds(context)) {
             if (!theme.id.equals(id)) continue;
-            return theme.isRuntime() ? RuntimeThemes.resolve(resources, theme) : theme;
+            Theme resolved = theme.isRuntime() ? RuntimeThemes.resolve(resources, theme) : theme;
+            // The look is part of the key: the same colours in another mode are another resource table.
+            return resolved == null ? null : resolved.forLook(NightMode.lookKey(resources, resolved.darkOnly));
         }
         return null;
     }

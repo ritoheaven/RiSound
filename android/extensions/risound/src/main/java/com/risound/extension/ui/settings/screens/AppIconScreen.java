@@ -221,7 +221,7 @@ public final class AppIconScreen extends SectionScreen {
 
         // The selected icon gets a ring in the accent colour.
         GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(ui.dp(18));
+        ring.setCornerRadius(ui.nestedRadius());
         ring.setStroke(ui.dp(2), ui.themeColor("themeColorHighlight"));
         StateListDrawable background = new StateListDrawable();
         background.addState(new int[]{android.R.attr.state_selected}, ring);

@@ -165,6 +165,22 @@ public class RiSoundDialog {
         return Math.round(context.getResources().getDisplayMetrics().heightPixels * .62f);
     }
 
+    /**
+     * The corner radius of a card or a dialog, in pixels: the radius chosen in the settings for the cards, so every
+     * rounded surface of the app is cut the same way. The one rule; {@code SettingsUi.cardRadius} asks this.
+     */
+    public static int cardRadius(Context context) {
+        if (com.risound.extension.settings.BoolSettings.MATERIAL_EXPRESSIVE.get()) {
+            int radius = (int) Math.max(0, Math.min(36,
+                    com.risound.extension.settings.Settings.getLong(
+                            com.risound.extension.settings.Settings.CARDS_RADIUS, 28)));
+            return Dimens.dp(context, radius);
+        }
+        com.risound.extension.ui.theme.CardLook look = com.risound.extension.ui.theme.CardLook.of(context);
+        return Dimens.dp(context, com.risound.extension.ui.theme.CardLook.isOn()
+                ? look.radiusDp : com.risound.extension.ui.theme.CardLook.DEFAULT_RADIUS_DP);
+    }
+
     /** Builds the dialog and shows it with a slide and a fade; the dialog is returned also if it could not be shown. */
     public Dialog show() {
         Dialog dialog = new Dialog(context);
@@ -175,6 +191,7 @@ public class RiSoundDialog {
         LinearLayout card = createCard();
         if (title != null) {
             TextView titleView = text("H3.Primary", title, primary);
+            titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 20);
             titleView.setPadding(dp(24), 0, dp(24), dp(10));
             card.addView(titleView);
         }
@@ -212,15 +229,11 @@ public class RiSoundDialog {
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(surface);
-        boolean expressive = com.risound.extension.settings.BoolSettings.MATERIAL_EXPRESSIVE.get();
-        // Dialogs are short and content-sized: cap at half of a typical dialog height so the card never pills.
-        shape.setCornerRadius(dp(Math.min(com.risound.extension.ui.theme.CardLook.of(context).radiusDp, 28f)));
-        shape.setStroke(Math.max(1, dp(1)), (accent & 0x00FFFFFF) | 0x40000000);
+        shape.setCornerRadius(cardRadius(context));
+        shape.setStroke(Math.max(1, dp(1)), (accent & 0x00FFFFFF) | 0x1F000000);
         card.setBackground(shape);
-        card.setPadding(0, dp(expressive ? 24 : 22), 0, dp(expressive ? 18 : 14));
-        if (expressive) {
-            card.setElevation(dp(6));
-        }
+        card.setPadding(0, dp(24), 0, dp(24));
+        card.setElevation(dp(3));
         return card;
     }
 
@@ -230,6 +243,7 @@ public class RiSoundDialog {
         body.setOrientation(LinearLayout.VERTICAL);
         if (message != null) {
             TextView messageView = text("Body.Secondary", message, secondary);
+            messageView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             messageView.setPadding(dp(24), 0, dp(24), dp(8));
             body.addView(messageView);
         }
@@ -257,7 +271,7 @@ public class RiSoundDialog {
         LinearLayout buttons = new LinearLayout(context);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        buttons.setPadding(dp(14), dp(10), dp(16), 0);
+        buttons.setPadding(dp(24), dp(10), dp(24), 0);
         if (buttonsStart != null) {
             if (buttonsStart.getParent() instanceof ViewGroup) ((ViewGroup) buttonsStart.getParent()).removeView(buttonsStart);
             LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(
@@ -332,7 +346,7 @@ public class RiSoundDialog {
         button.setMinHeight(dp(40));
         button.setPadding(dp(18), dp(8), dp(18), dp(8));
         GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(dp(100));
+        shape.setCornerRadius(Dimens.dpExact(context, DesignTokens.PILL_RADIUS_DP));
         shape.setColor(main ? accent : Color.TRANSPARENT);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(main ? 0x33FFFFFF : (accent & 0x00FFFFFF) | 0x33000000),
                 shape, null));

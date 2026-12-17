@@ -58,7 +58,7 @@ public final class WhatsNewDialog {
         ScrollView scroll = new ScrollView(activity);
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        int padH = Math.round(20 * density);
+        int padH = Math.round(24 * density);
         int padV = Math.round(8 * density);
         content.setPadding(padH, padV, padH, padV);
 
@@ -160,7 +160,7 @@ public final class WhatsNewDialog {
         TextView body = new TextView(activity);
         body.setText(notes);
         body.setTextColor(primary);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         body.setLineSpacing(0f, 1.25f);
         body.setPadding(0, 0, 0, Math.round(10 * density));
         parent.addView(body);

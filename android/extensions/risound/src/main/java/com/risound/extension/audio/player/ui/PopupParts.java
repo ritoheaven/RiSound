@@ -53,7 +53,7 @@ final class PopupParts {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(3), dp(3), dp(3), dp(3));
-        row.setBackground(rounded(withAlpha(primary, 0x14), 14));
+        row.setBackground(rounded(withAlpha(primary, 0x14), com.risound.extension.system.shared.ui.DesignTokens.PILL_RADIUS_DP));
         return row;
     }
 
@@ -70,7 +70,7 @@ final class PopupParts {
     /** The chosen chip is filled with the accent, the others are plain. */
     void paint(TextView chip, boolean on) {
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        chip.setBackground(on ? rounded(accent, 11) : null);
+        chip.setBackground(on ? rounded(accent, com.risound.extension.system.shared.ui.DesignTokens.PILL_RADIUS_DP) : null);
         chip.setTextColor(on ? contrast(accent) : primary);
     }
 

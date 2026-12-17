@@ -7,7 +7,6 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,6 +19,7 @@ import com.risound.extension.audio.player.TrackVersions;
 import com.risound.extension.audio.player.VersionSpeed;
 import com.risound.extension.download.download.DownloadTrackPatch;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.ui.settings.controls.M3ExpressiveSlider;
 
 /**
  * "Set up playback…" in the menu of a track, and the small window it opens: the speed this one track always plays
@@ -35,7 +35,7 @@ public final class TrackSpeedPanel {
     private final PopupParts parts;
     private final Object urn;
     private final TextView[] chips = new TextView[VersionSpeed.values().length];
-    private SeekBar exactBar;
+    private M3ExpressiveSlider exactBar;
     private TextView exactLabel;
     private TextView note;
 
@@ -85,7 +85,7 @@ public final class TrackSpeedPanel {
         LinearLayout root = new LinearLayout(context);
         root.setTag(RiSoundDialog.KEEP_COLORS);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(parts.dp(20), 0, parts.dp(20), 0);
+        root.setPadding(parts.dp(24), 0, parts.dp(24), 0);
 
         root.addView(parts.heading(text("Этот трек всегда играет", "This track always plays")));
         LinearLayout row = parts.chipRow();
@@ -104,25 +104,11 @@ public final class TrackSpeedPanel {
         root.addView(parts.heading(text("Точная скорость", "Exact speed")));
         exactLabel = parts.label("", 14);
         root.addView(exactLabel);
-        exactBar = new SeekBar(context);
-        exactBar.setMax(TrackSpeed.MAX_PERCENT - TrackSpeed.MIN_PERCENT);
-        exactBar.getProgressDrawable().setTint(parts.accent);
-        if (exactBar.getThumb() != null) exactBar.getThumb().setTint(parts.accent);
-        exactBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                paintExact(progress + TrackSpeed.MIN_PERCENT);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar bar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar bar) {
-                choose(TrackSpeed.percent(bar.getProgress() + TrackSpeed.MIN_PERCENT));
-            }
-        });
+        exactBar = new M3ExpressiveSlider(context, parts.accent);
+        exactBar.setParams(TrackSpeed.MAX_PERCENT - TrackSpeed.MIN_PERCENT, 0,
+                percent -> (percent + TrackSpeed.MIN_PERCENT) + "%",
+                percent -> paintExact(percent + TrackSpeed.MIN_PERCENT),
+                percent -> choose(TrackSpeed.percent(percent + TrackSpeed.MIN_PERCENT)));
         root.addView(exactBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 

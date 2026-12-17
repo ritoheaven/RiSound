@@ -167,6 +167,41 @@ public final class PaletteEngine {
     }
 
     /**
+     * SoundCloud's grey scale for the light look, from the theme's light tokens: the ramp of the dark scale run from
+     * the white of the cards down to the text colour, so the levels that were the background are light and those that
+     * were the text are dark.
+     *
+     * @param ink The main text colour of the light look.
+     */
+    static Map<String, String> lightGreyScale(Map<String, String> tokens, String ink) {
+        List<Object[]> anchors = new ArrayList<>();
+        anchors.add(new Object[]{lightness("#121212"), tokens.get("surface")});
+        anchors.add(new Object[]{lightness("#272727"), tokens.get("bg")});
+        anchors.add(new Object[]{lightness("#454545"), tokens.get("surface2")});
+        anchors.add(new Object[]{lightness("#C6C6C6"), tokens.get("muted")});
+        anchors.add(new Object[]{lightness("#DDDDDD"), tokens.get("text2")});
+        anchors.add(new Object[]{1.0, ink});
+        anchors.sort((x, y) -> {
+            int byLevel = Double.compare((Double) x[0], (Double) y[0]);
+            return byLevel != 0 ? byLevel : ((String) x[1]).compareTo((String) y[1]);
+        });
+        Map<String, String> scale = new LinkedHashMap<>();
+        for (String[] grey : SC_GREYS) {
+            double level = lightness(grey[1]);
+            for (int i = 0; i + 1 < anchors.size(); i++) {
+                double low = (Double) anchors.get(i)[0], high = (Double) anchors.get(i + 1)[0];
+                if (low <= level && level <= high) {
+                    double amount = high > low ? (level - low) / (high - low) : 0;
+                    scale.put("extended_palette_grey_" + grey[0],
+                            mix((String) anchors.get(i)[1], (String) anchors.get(i + 1)[1], amount));
+                    break;
+                }
+            }
+        }
+        return scale;
+    }
+
+    /**
      * Design tokens for a theme that has only SoundCloud's palette: bg is the surface, cards are the dialog colour,
      * the rest is mixed from them, the text colours and the accent.
      */

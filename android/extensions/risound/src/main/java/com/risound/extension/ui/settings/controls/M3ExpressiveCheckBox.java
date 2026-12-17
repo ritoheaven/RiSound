@@ -31,17 +31,24 @@ public final class M3ExpressiveCheckBox extends CompoundButton {
     private final RectF boxRect = new RectF();
     private final Path checkPath = new Path();
 
+    /** How much of a colour a disabled control keeps. */
+    private static final float DISABLED_ALPHA = .38f;
+
     private final float density;
-    private int accentColor = 0xFF4C7BFE;
-    private int secondaryColor = 0xFF888888;
-    private int onAccentColor = 0xFFFFFFFF;
+    private final int accentColor;
+    private final int secondaryColor;
+    private final int onAccentColor;
 
     private float progress = 0f;
     private ValueAnimator animator;
 
-    public M3ExpressiveCheckBox(Context context) {
+    /** The colours are required: the control has no look of its own to fall back on. */
+    public M3ExpressiveCheckBox(Context context, int accent, int secondary) {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
+        accentColor = accent;
+        secondaryColor = secondary;
+        onAccentColor = Colors.contrast(accent);
 
         setSaveEnabled(false);
         setFocusable(true);
@@ -52,10 +59,9 @@ public final class M3ExpressiveCheckBox extends CompoundButton {
         checkPaint.setStrokeJoin(Paint.Join.ROUND);
     }
 
-    public void setColors(int accent, int secondary) {
-        this.accentColor = accent;
-        this.secondaryColor = secondary;
-        this.onAccentColor = Colors.contrast(accent);
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
         invalidate();
     }
 
@@ -105,6 +111,7 @@ public final class M3ExpressiveCheckBox extends CompoundButton {
         float width = getWidth();
         float height = getHeight();
         if (width <= 0 || height <= 0) return;
+        float state = isEnabled() ? 1f : DISABLED_ALPHA;
 
         float boxSize = BOX_SIZE_DP * density;
         float radius = CORNER_RADIUS_DP * density;
@@ -118,19 +125,20 @@ public final class M3ExpressiveCheckBox extends CompoundButton {
         if (progress > 0.01f) {
             boxPaint.setStyle(Paint.Style.FILL);
             boxPaint.setColor(accentColor);
-            boxPaint.setAlpha(Math.round(255 * progress));
+            boxPaint.setAlpha(Math.round(255 * progress * state));
             canvas.drawRoundRect(boxRect, radius, radius, boxPaint);
         }
 
         if (progress < 0.99f) {
             boxPaint.setStyle(Paint.Style.STROKE);
             boxPaint.setStrokeWidth(stroke);
-            int outlineColor = Colors.withAlpha(secondaryColor, Math.round(0x99 * (1f - progress)));
+            int outlineColor = Colors.withAlpha(secondaryColor, Math.round(0x99 * (1f - progress) * state));
             boxPaint.setColor(outlineColor);
             canvas.drawRoundRect(boxRect, radius, radius, boxPaint);
         }
 
-        // 2. Draw Checkmark ()
+        // 2. Draw Checkmark (); a disabled control has none.
+        if (!isEnabled()) return;
         if (progress > 0.15f) {
             float checkAlpha = Math.min(1f, (progress - 0.15f) / 0.85f);
             checkPaint.setColor(onAccentColor);

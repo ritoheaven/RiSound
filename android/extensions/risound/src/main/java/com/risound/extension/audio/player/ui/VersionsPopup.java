@@ -3,11 +3,8 @@ package com.risound.extension.audio.player.ui;
 import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -23,6 +20,7 @@ import java.util.function.Consumer;
 import com.risound.extension.audio.player.dsp.EqualizerChoice;
 import com.risound.extension.settings.Settings;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.ui.settings.controls.M3ExpressiveCheckBox;
 
 /**
  * The small window of the versions of a track, opened by {@link VersionsButton}: the speed (normal, slowed, sped up), and
@@ -49,7 +47,7 @@ final class VersionsPopup {
         LinearLayout root = new LinearLayout(context);
         root.setTag(RiSoundDialog.KEEP_COLORS);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(parts.dp(20), 0, parts.dp(20), 0);
+        root.setPadding(parts.dp(24), 0, parts.dp(24), 0);
 
         root.addView(parts.heading(text("Скорость и тон", "Speed and pitch")));
         root.addView(speedChips());
@@ -167,20 +165,31 @@ final class VersionsPopup {
     }
 
     private View pitchLockCheckbox() {
-        CheckBox box = new CheckBox(context);
-        box.setText(text("Сохранять тон (Pitch Lock)", "Keep pitch (Pitch Lock)"));
-        box.setTextColor(parts.primary);
-        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        box.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{parts.accent, parts.secondary}));
-        box.setMinHeight(parts.dp(40));
-        box.setChecked(TrackVersions.isPitchLocked());
-        box.setOnCheckedChangeListener((button, checked) -> {
-            TrackVersions.setPitchLocked(checked);
-            SlowedPlayback.onSettingChanged();
-            onChange.run();
-        });
-        return box;
+        LinearLayout row = checkRow(text("Сохранять тон (Pitch Lock)", "Keep pitch (Pitch Lock)"), 15,
+                TrackVersions.isPitchLocked(), (button, checked) -> {
+                    TrackVersions.setPitchLocked(checked);
+                    SlowedPlayback.onSettingChanged();
+                    onChange.run();
+                });
+        return row;
+    }
+
+    /** A labelled tick, the label taking the row and the box at its end. */
+    private LinearLayout checkRow(String label, int sp, boolean checked,
+                                  android.widget.CompoundButton.OnCheckedChangeListener listener) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(parts.dp(44));
+        TextView textView = parts.label(label, sp);
+        M3ExpressiveCheckBox box = new M3ExpressiveCheckBox(context, parts.accent, parts.secondary);
+        box.setChecked(checked);
+        box.setOnCheckedChangeListener(listener);
+        row.addView(textView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(box, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setOnClickListener(v -> box.toggle());
+        return row;
     }
 
     /** A tick with the name of the effect; with it on, the choice of the strength shows under it. */
@@ -191,13 +200,15 @@ final class VersionsPopup {
         LinearLayout strengths = parts.chipRow();
         VersionStrength[] last = {current.isOn() ? current : VersionStrength.MID};
         TextView[] chips = new TextView[VersionStrength.values().length];
-        CheckBox box = new CheckBox(context);
-        box.setText(name);
-        box.setTextColor(parts.primary);
-        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        box.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{parts.accent, parts.secondary}));
-        box.setMinHeight(parts.dp(44));
+        M3ExpressiveCheckBox box = new M3ExpressiveCheckBox(context, parts.accent, parts.secondary);
+        LinearLayout boxRow = new LinearLayout(context);
+        boxRow.setOrientation(LinearLayout.HORIZONTAL);
+        boxRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        boxRow.setMinimumHeight(parts.dp(44));
+        boxRow.addView(parts.label(name, 17), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        boxRow.addView(box, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        boxRow.setOnClickListener(v -> box.toggle());
         for (VersionStrength strength : VersionStrength.values()) {
             if (!strength.isOn()) continue;
             TextView chip = parts.chip(strength.label(), strength == last[0]);
@@ -221,7 +232,7 @@ final class VersionsPopup {
             AudioEqualizer.onVersionsChanged();
             onChange.run();
         });
-        column.addView(box, new LinearLayout.LayoutParams(
+        column.addView(boxRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         column.addView(strengths, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

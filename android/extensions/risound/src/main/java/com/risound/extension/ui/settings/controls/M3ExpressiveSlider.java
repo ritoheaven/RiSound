@@ -49,11 +49,13 @@ public final class M3ExpressiveSlider extends View {
     private final RectF pillRect = new RectF();
     private final Rect textBounds = new Rect();
 
+    /** How much of a colour a disabled control keeps. */
+    private static final float DISABLED_ALPHA = .38f;
+
     private final float density;
     private final int touchSlop;
-
-    private int accentColor = 0xFF4C7BFE;
-    private int onAccentColor = 0xFFFFFFFF;
+    private final int accentColor;
+    private final int onAccentColor;
     private int max = 100;
     private int progress = 0;
 
@@ -66,27 +68,30 @@ public final class M3ExpressiveSlider extends View {
     private ValueAnimator pillAnimator;
     private float touchDownX = 0f;
 
-    public M3ExpressiveSlider(Context context) {
+    /** The accent is required: the control has no look of its own to fall back on. */
+    public M3ExpressiveSlider(Context context, int accent) {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        accentColor = accent;
+        onAccentColor = Colors.contrast(accent);
 
         setSaveEnabled(false);
         setFocusable(true);
 
-        textPaint.setTextSize(12f * density);
-        textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setFakeBoldText(true);
-    }
-
-    public void setColors(int accent) {
-        this.accentColor = accent;
-        this.onAccentColor = Colors.contrast(accent);
         activeTrackPaint.setColor(accent);
         inactiveTrackPaint.setColor(Colors.withAlpha(accent, 0x38));
         thumbPaint.setColor(accent);
         pillPaint.setColor(accent);
+        textPaint.setTextSize(12f * density);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setFakeBoldText(true);
         textPaint.setColor(onAccentColor);
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
         invalidate();
     }
 
@@ -196,6 +201,11 @@ public final class M3ExpressiveSlider extends View {
         float height = getHeight();
         if (width <= 0 || height <= 0) return;
 
+        float state = isEnabled() ? 1f : DISABLED_ALPHA;
+        activeTrackPaint.setColor(scaleAlpha(accentColor, state));
+        inactiveTrackPaint.setColor(scaleAlpha(Colors.withAlpha(accentColor, 0x38), state));
+        thumbPaint.setColor(scaleAlpha(accentColor, state));
+
         float padding = PADDING_HORIZONTAL_DP * density;
         float trackWidth = width - (2f * padding);
         if (trackWidth <= 0) return;
@@ -238,7 +248,7 @@ public final class M3ExpressiveSlider extends View {
         canvas.drawRoundRect(thumbRect, thumbW / 2f, thumbW / 2f, thumbPaint);
 
         // 4. Floating Pill Indicator (Animated while dragging)
-        if (pillScale > 0.01f && valueFormatter != null) {
+        if (isEnabled() && pillScale > 0.01f && valueFormatter != null) {
             String label = valueFormatter.apply(progress);
             if (label != null && !label.isEmpty()) {
                 textPaint.getTextBounds(label, 0, label.length(), textBounds);
@@ -260,5 +270,11 @@ public final class M3ExpressiveSlider extends View {
                 canvas.restore();
             }
         }
+    }
+
+    /** The colour with its own alpha multiplied by {@code scale}. */
+    private static int scaleAlpha(int color, float scale) {
+        int alpha = Math.round(((color >>> 24) & 0xff) * scale);
+        return (color & 0x00FFFFFF) | (alpha << 24);
     }
 }

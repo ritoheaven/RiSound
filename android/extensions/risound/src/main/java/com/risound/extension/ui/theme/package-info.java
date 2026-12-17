@@ -7,6 +7,12 @@
  * applies after a restart of the app, which {@code RiSoundTheme.restartApp} does. Requires Android 11 (API 30) or newer;
  * on older phones nothing is applied.
  *
+ * <p>Look: the "Theme mode" setting ({@code Settings.THEME_MODE}: dark by default, light, or as the phone is) decides
+ * whether the app draws SoundCloud's and the theme's dark or light look ({@code NightMode}). The look is part of
+ * {@code Theme.key()}, so the resource table is built again when it changes. A theme flagged {@code darkOnly} in
+ * themes.json keeps its dark look in every mode. Always dark, whatever the mode: the player, RiSound's settings and
+ * import screens ({@code ReVancedSettingsActivity}, {@code LocalActivity} force it) and the start screen.
+ *
  * <p>How it works: the theme patch ({@code misc/theme/ThemePatch.kt}) puts {@code assets/risound/themes.json} and fonts
  * into the APK. At run time {@code ThemeTableBuilder} builds a small resource table ({@code ArscWriter}) that overrides
  * SoundCloud's colour tokens, and {@code ThemeLoader} adds it to the app's resources as one {@code ResourcesLoader}.

@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.risound.extension.network.network.RegionGuard;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.settings.BoolSettings;
@@ -27,62 +28,23 @@ import com.risound.extension.ui.settings.screens.NetworkScreen;
  * Renders an active pipeline diagram showing Client -> Encrypted DoH DNS -> Region Guard -> SoundCloud API,
  * reacting in real time to custom DNS presets and Region Guard state changes.
  */
-public final class NetworkRoutingPreviewCard extends FrameLayout {
-    private final SettingsUi ui;
+public final class NetworkRoutingPreviewCard extends PreviewCard {
     private final TextView dnsValView;
     private final TextView shieldValView;
     private final TextView pingValView;
 
     public NetworkRoutingPreviewCard(Context context, SettingsUi ui) {
-        super(context);
-        this.ui = ui;
-
-        int padH = ui.dimen("spacing_m");
-        int padV = ui.dp(8);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(padH, padV, padH, padV);
-        setLayoutParams(lp);
-
-        int surface = RiSoundTheme.palette(context, "surface");
-        if (surface == 0) surface = 0xFF141418;
-        int accent = RiSoundTheme.palette(context, "special");
-        if (accent == 0) accent = 0xFF4C7BFE;
-
-        GradientDrawable containerBg = new GradientDrawable();
-        containerBg.setShape(GradientDrawable.RECTANGLE);
-        containerBg.setColor(surface);
-        containerBg.setCornerRadius(Dimens.dp(context, 20));
-        containerBg.setStroke(Dimens.dp(context, 1), accent != 0 ? (accent & 0x33FFFFFF) : 0x22FFFFFF);
-        setBackground(containerBg);
-        setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(16));
-
-        LinearLayout rootCol = new LinearLayout(context);
-        rootCol.setOrientation(LinearLayout.VERTICAL);
-
-        // Header badge
-        TextView badge = new TextView(context);
-        badge.setText(text("СХЕМА МАРШРУТИЗАЦИИ И ЗАЩИТЫ СЕТИ", "NETWORK ROUTING & SECURITY DIAGRAM"));
-        badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-        badge.setTextColor(accent);
-        badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        rootCol.addView(badge);
-
-        TextView sub = new TextView(context);
-        sub.setText(text("Зашифрованный DoH DNS резолвер и безопасный обход геоблокировок",
-                "Encrypted DoH DNS resolver and secure geo-restriction bypass"));
-        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextColor(0x99FFFFFF);
-        sub.setPadding(0, ui.dp(2), 0, ui.dp(12));
-        rootCol.addView(sub);
+        super(context, ui, text("СХЕМА МАРШРУТИЗАЦИИ И ЗАЩИТЫ СЕТИ", "NETWORK ROUTING & SECURITY DIAGRAM"),
+                text("Зашифрованный DoH DNS резолвер и безопасный обход геоблокировок",
+                        "Encrypted DoH DNS resolver and secure geo-restriction bypass"));
 
         // Routing pipeline container
         LinearLayout pipelineBox = new LinearLayout(context);
         pipelineBox.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable boxBg = new GradientDrawable();
-        boxBg.setColor(0xFF0F1014);
+        boxBg.setColor(tile);
         boxBg.setCornerRadius(ui.dp(14));
-        boxBg.setStroke(ui.dp(1), 0x22FFFFFF);
+        boxBg.setStroke(ui.dp(1), Colors.withAlpha(primary, 0x22));
         pipelineBox.setBackground(boxBg);
         pipelineBox.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
 
@@ -92,7 +54,7 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
         nodesRow.setGravity(Gravity.CENTER_VERTICAL);
 
         // Node 1: Client
-        LinearLayout clientNode = createNode(context, "appicon", text("Клиент", "Client"), "Galaxy S25", 0x88FFFFFF);
+        LinearLayout clientNode = createNode(context, "appicon", text("Клиент", "Client"), "Galaxy S25", Colors.withAlpha(primary, 0x88));
         nodesRow.addView(clientNode, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         nodesRow.addView(createArrow(context));
@@ -120,12 +82,11 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
         pingValView = new TextView(context);
         pingValView.setText("• " + protocol());
         pingValView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-        pingValView.setTextColor(0x88FFFFFF);
+        pingValView.setTextColor(Colors.withAlpha(primary, 0x88));
         pingRow.addView(pingValView);
 
         pipelineBox.addView(pingRow);
-        rootCol.addView(pipelineBox);
-        addView(rootCol);
+        content.addView(pipelineBox);
 
         refresh();
     }
@@ -135,9 +96,9 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
         node.setOrientation(LinearLayout.VERTICAL);
         node.setGravity(Gravity.CENTER);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF181A22);
+        bg.setColor(Colors.blend(tile, primary, .04f));
         bg.setCornerRadius(ui.dp(10));
-        bg.setStroke(ui.dp(1), 0x1AFFFFFF);
+        bg.setStroke(ui.dp(1), Colors.withAlpha(primary, 0x1A));
         node.setBackground(bg);
         node.setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6));
 
@@ -150,7 +111,7 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
         TextView t = new TextView(context);
         t.setText(title);
         t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 9);
-        t.setTextColor(0x77FFFFFF);
+        t.setTextColor(Colors.withAlpha(primary, 0x77));
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, ui.dp(2), 0, 0);
         node.addView(t);
@@ -171,7 +132,7 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
         TextView arrow = new TextView(context);
         arrow.setText("→");
         arrow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        arrow.setTextColor(0x44FFFFFF);
+        arrow.setTextColor(Colors.withAlpha(primary, 0x44));
         arrow.setGravity(Gravity.CENTER);
         arrow.setPadding(ui.dp(3), 0, ui.dp(3), 0);
         return arrow;
@@ -215,9 +176,6 @@ public final class NetworkRoutingPreviewCard extends FrameLayout {
     public void refresh() {
         // The screens are also built off screen to fill the search index: no socket may be opened for that.
         if (!ui.search.isIndexing()) measureLivePing();
-        int accent = RiSoundTheme.palette(getContext(), "special");
-        if (accent == 0) accent = 0xFF4C7BFE;
-
         boolean customDns = BoolSettings.CUSTOM_DNS.get();
         if (customDns) {
             String preset = Settings.getDnsPreset();

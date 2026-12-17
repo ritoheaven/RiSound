@@ -5,7 +5,6 @@ import static com.risound.extension.system.shared.text.Lang.text;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Paint;
@@ -22,13 +21,10 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.function.IntConsumer;
@@ -45,7 +41,6 @@ import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.settings.search.SearchEntry;
 import com.risound.extension.system.shared.ui.HelpBadge;
 import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.ui.theme.CardLook;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 import com.risound.extension.settings.BoolSettings;
 import com.risound.extension.settings.BoolSetting;
@@ -61,8 +56,6 @@ import com.risound.extension.ui.settings.controls.M3ExpressiveSwitch;
  * application) because styles and theme attributes are read through its context.
  */
 public final class SettingsUi {
-    private static final String SWITCH_CLASS = "com.soundcloud.android.ui.components.toggles.SwitchTransparent";
-
     public final ReVancedSettingsActivity activity;
     public final ScreenDecor decor = new ScreenDecor(this);
     public final SearchRecorder search = new SearchRecorder();
@@ -243,34 +236,36 @@ public final class SettingsUi {
 
     /** The fill of a card: the colour of the search field, a little see-through over a wallpaper. */
     int cardFill() {
-        if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            int fill = RiSoundTheme.palette(activity, "highlight");
-            return WallpaperStore.isActive() ? Colors.withAlpha(fill, 0xE5) : fill;
-        }
-        // With "Cards and outlines" on, the cards of the settings follow the same choices as those of the lists.
-        if (CardLook.isOn()) return CardLook.of(activity).fill;
-        int fill = RiSoundTheme.palette(activity, "highlight");
-        return WallpaperStore.isActive() ? Colors.withAlpha(fill, 0xD0) : fill;
+        return CardSurface.fill(activity);
     }
 
     /** The thin outline of a card: the accent at 14%, unless the cards follow the app's own look. */
     int cardStroke() {
-        if (!BoolSettings.MATERIAL_EXPRESSIVE.get() && CardLook.isOn()) return CardLook.of(activity).outline;
-        return Colors.withAlpha(accent(), 0x24);
+        return CardSurface.stroke(activity);
     }
 
     /** The corner radius of a card in pixels. */
     public int cardRadius() {
-        if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            int radius = (int) Math.max(0, Math.min(36, Settings.getLong(Settings.CARDS_RADIUS, 28)));
-            return dp(radius);
-        }
-        return dp(CardLook.isOn() ? CardLook.of(activity).radiusDp : CardLook.DEFAULT_RADIUS_DP);
+        return RiSoundDialog.cardRadius(activity);
     }
 
     /** The colour of the lines between rows of a card. */
     int dividerColor() {
         return Colors.withAlpha(themeColor("themeColorPrimary"), 0x1A);
+    }
+
+    /** The one divider of the settings: a hairline in the divider colour. */
+    public View createDivider() {
+        View divider = new View(activity);
+        divider.setBackgroundColor(dividerColor());
+        divider.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)));
+        return divider;
+    }
+
+    /** The corner of a panel nested in a card: max(12, R - 8), see {@link DesignTokens#nestedRadiusDp}. */
+    public int nestedRadius() {
+        return Math.max(dp(12), cardRadius() - dp(8));
     }
 
     /** The corner of anything shaped as a pill: only its height limits it. */
@@ -388,12 +383,16 @@ public final class SettingsUi {
         });
         options.setTag(animator);
         animator.start();
-        chevron.animate().rotation(open ? 180 : 0).setDuration(open ? 320 : 220)
-                .setInterpolator(new DecelerateInterpolator()).start();
+        if (chevron != null) {
+            chevron.animate().rotation(open ? 180 : 0).setDuration(open ? 320 : 220)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+        }
 
         // The rows after the divider fade and slide in with a small step between them.
-        for (int i = 1; i < options.getChildCount(); i++) {
+        for (int i = 0; i < options.getChildCount(); i++) {
             View row = options.getChildAt(i);
+            // A hairline divider is not a row: it stays while the rows move.
+            if (row.getLayoutParams() != null && row.getLayoutParams().height == 1) continue;
             row.animate().cancel();
             if (open) {
                 row.setAlpha(0f);
@@ -498,9 +497,30 @@ public final class SettingsUi {
                               CompoundButton.OnCheckedChangeListener then) {
         group.setVisibility(setting.get() ? View.VISIBLE : View.GONE);
         return createToggleRow(title, description, setting, (button, checked) -> {
-            group.setVisibility(checked ? View.VISIBLE : View.GONE);
+            revealGroup(group, checked);
             if (then != null) then.onCheckedChanged(button, checked);
         });
+    }
+
+    /**
+     * Opens or folds the options of a feature with the same slide as a drop-down. Before the first layout (or for a
+     * group that is not a plain column) there is nothing to slide, so it is shown or hidden at once.
+     */
+    private void revealGroup(View group, boolean open) {
+        if (!(group instanceof LinearLayout) || !(group.getParent() instanceof View) ||
+                ((View) group.getParent()).getWidth() <= 0) {
+            group.setVisibility(open ? View.VISIBLE : View.GONE);
+            // The rows may be left faded by an earlier fold that never reopened.
+            if (open && group instanceof ViewGroup) {
+                ViewGroup rows = (ViewGroup) group;
+                for (int i = 0; i < rows.getChildCount(); i++) {
+                    rows.getChildAt(i).setAlpha(1f);
+                    rows.getChildAt(i).setTranslationY(0);
+                }
+            }
+            return;
+        }
+        foldOptions((LinearLayout) group, null, open);
     }
 
     /** The options of a feature: indented rows that show only while the feature's switch is on. */
@@ -514,38 +534,9 @@ public final class SettingsUi {
         return color == 0 ? 0xFF2A2A2A : color;
     }
 
-    /** M3ExpressiveSwitch for Material 3 Expressive, or SoundCloud's own switch (or platform Switch fallback). */
+    /** M3ExpressiveSwitch: the settings always use RiSound's own control, never the platform's. */
     private CompoundButton createSwitch() {
-        if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            M3ExpressiveSwitch mSwitch = new M3ExpressiveSwitch(activity);
-            mSwitch.setColors(accent(), secondary(), surfaceContainer());
-            return mSwitch;
-        }
-        CompoundButton toggle;
-        try {
-            toggle = (CompoundButton) Class.forName(SWITCH_CLASS).getConstructor(Context.class).newInstance(activity);
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            toggle = new Switch(activity);
-        }
-        tintTrack(toggle);
-        return toggle;
-    }
-
-    /**
-     * Gives the switch a track that stands out from the card: the accent when on, a see-through secondary text colour
-     * when off (SoundCloud's own off track is almost the colour of the card, so only the thumb would show). The track
-     * tint is found by name because SoundCloud's switch is a support-library class this code cannot name; if it has no
-     * such method the switch stays as SoundCloud draws it.
-     */
-    private void tintTrack(CompoundButton toggle) {
-        ColorStateList track = new ColorStateList(
-                new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{accent(), Colors.withAlpha(secondary(), 0x66)});
-        try {
-            toggle.getClass().getMethod("setTrackTintList", ColorStateList.class).invoke(toggle, track);
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            // No track tint on this switch: leave it as it is.
-        }
+        return new M3ExpressiveSwitch(activity, accent(), secondary(), surfaceContainer());
     }
 
     /** A compact row with a tick on the right, for picking several items of a list. */
@@ -553,17 +544,7 @@ public final class SettingsUi {
         ToggleRow row = new ToggleRow(this, title, "");
         row.setMinimumHeight(dp(48));
         row.setSearchEntry(recordForSearch(title, ""));
-        CompoundButton box;
-        if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            M3ExpressiveCheckBox mBox = new M3ExpressiveCheckBox(activity);
-            mBox.setColors(accent(), secondary());
-            box = mBox;
-        } else {
-            box = new CheckBox(activity);
-            box.setButtonTintList(new ColorStateList(
-                    new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{accent(), secondary()}));
-        }
+        CompoundButton box = new M3ExpressiveCheckBox(activity, accent(), secondary());
         row.addTrailing(box, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         row.bind(box, checked, listener);
         return row;
@@ -589,48 +570,13 @@ public final class SettingsUi {
         int accent = accent();
         TextView value = row.plainValue(label.apply(progress));
 
-        if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            M3ExpressiveSlider slider = new M3ExpressiveSlider(activity);
-            slider.setColors(accent);
-            slider.setParams(max, progress, label,
-                    newVal -> {
-                        value.setText(label.apply(newVal));
-                        onChange.accept(newVal);
-                    },
-                    onRelease);
-            row.addBelow(slider);
-            if (set != null) {
-                set[0] = newValue -> {
-                    slider.setProgress(newValue);
-                    value.setText(label.apply(newValue));
-                };
-            }
-            return row;
-        }
-
-        SeekBar slider = new SeekBar(activity);
-        slider.setMax(max);
-        slider.setProgress(progress);
-        slider.setProgressTintList(ColorStateList.valueOf(accent));
-        slider.setThumbTintList(ColorStateList.valueOf(accent));
-        slider.setSaveEnabled(false);
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                value.setText(label.apply(progress));
-                onChange.accept(progress);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar bar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar bar) {
-                if (onRelease != null) onRelease.accept(bar.getProgress());
-            }
-        });
+        M3ExpressiveSlider slider = new M3ExpressiveSlider(activity, accent);
+        slider.setParams(max, progress, label,
+                newVal -> {
+                    value.setText(label.apply(newVal));
+                    onChange.accept(newVal);
+                },
+                onRelease);
         row.addBelow(slider);
         if (set != null) {
             set[0] = newValue -> {

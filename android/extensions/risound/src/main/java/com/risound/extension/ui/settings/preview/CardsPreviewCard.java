@@ -30,51 +30,17 @@ import com.risound.extension.ui.settings.rows.CardRows;
  * Displays an active mini-track card reacting in real time to radius, outline,
  * and opacity adjustments without requiring activity recreation.
  */
-public final class CardsPreviewCard extends FrameLayout {
-    private final SettingsUi ui;
+public final class CardsPreviewCard extends PreviewCard {
     private final MiniTrackCard cardView;
-    private final TextView badge;
 
     public CardsPreviewCard(Context context, SettingsUi ui) {
-        super(context);
-        this.ui = ui;
-
-        int padH = ui.dimen("spacing_m");
-        int padV = ui.dp(8);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(padH, padV, padH, padV);
-        setLayoutParams(lp);
-
-        int surface = RiSoundTheme.palette(context, "surface");
-        if (surface == 0) surface = 0xFF141418;
-        int accent = RiSoundTheme.palette(context, "special");
-
-        GradientDrawable containerBg = new GradientDrawable();
-        containerBg.setShape(GradientDrawable.RECTANGLE);
-        containerBg.setColor(surface);
-        containerBg.setCornerRadius(Dimens.dp(context, 20));
-        containerBg.setStroke(Dimens.dp(context, 1), accent != 0 ? (accent & 0x33FFFFFF) : 0x22FFFFFF);
-        setBackground(containerBg);
-        setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
-
-        LinearLayout contentCol = new LinearLayout(context);
-        contentCol.setOrientation(LinearLayout.VERTICAL);
-
-        badge = new TextView(context);
-        badge.setText(text("ПРЕДПРОСМОТР КАРТОЧКИ", "CARD LIVE PREVIEW"));
-        badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-        badge.setTextColor(accent != 0 ? accent : 0xFFFFFFFF);
-        badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        contentCol.addView(badge);
+        super(context, ui, text("ПРЕДПРОСМОТР КАРТОЧКИ", "CARD LIVE PREVIEW"), null);
 
         cardView = new MiniTrackCard(context);
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(72));
         cardLp.topMargin = ui.dp(10);
-        contentCol.addView(cardView, cardLp);
-
-        addView(contentCol);
+        content.addView(cardView, cardLp);
 
         boolean expressive = BoolSettings.MATERIAL_EXPRESSIVE.get();
         int defRadius = expressive ? 28 : CardLook.DEFAULT_RADIUS_DP;

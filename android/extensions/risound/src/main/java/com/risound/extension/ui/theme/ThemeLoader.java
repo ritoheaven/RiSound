@@ -16,7 +16,8 @@ import com.risound.extension.ui.theme.RiSoundTheme.Theme;
 
 /**
  * Puts the resource table of the chosen theme into the app's resources: one {@link ResourcesLoader} for the process,
- * which every screen gets added. The table is built by {@link ThemeTableBuilder} and kept on disk until the app is updated.
+ * which every screen gets added. The table is built by {@link ThemeTableBuilder} and kept on disk until the app is
+ * updated or the look changes.
  * When the theme's colours change while the app runs (the wallpaper changed Monet's palette), a new table takes the
  * old one's place in the same loader, which updates every screen that already has it.
  */
@@ -141,12 +142,13 @@ final class ThemeLoader {
     }
 
     /**
-     * The file of a theme's table. The colours of a runtime theme are part of the name: the table of the old colours
-     * may still be mapped by the screens that were drawn with it, and rewriting a mapped file in place could crash them.
+     * The file of a theme's table. The key is part of the name: the colours of a runtime theme change while the app
+     * runs, and the look can change too (the Theme mode, or the phone's mode in System mode), and a screen drawn with
+     * the old table may still map it - rewriting a mapped file in place could crash it.
      */
     private File tableOf(Theme theme) {
-        String suffix = theme.isRuntime() ? "-" + Integer.toHexString(theme.key().hashCode()) : "";
-        return new File(tableFolder(appContext), TABLE_PREFIX + theme.id + suffix + TABLE_SUFFIX);
+        return new File(tableFolder(appContext),
+                TABLE_PREFIX + theme.id + "-" + Integer.toHexString(theme.key().hashCode()) + TABLE_SUFFIX);
     }
 
     /**
@@ -158,10 +160,13 @@ final class ThemeLoader {
         return new File(appContext.getFilesDir(), ThemeFiles.ROOT + "theme/" + theme.id + ".stamp");
     }
 
-    /** What the stamp of a theme's files says when they are up to date; null when it cannot be told. */
+    /**
+     * What the stamp of a theme's files says when they are up to date; null when it cannot be told. The theme's key is
+     * in it for every theme: it carries the colours of a runtime theme and the look.
+     */
     private String stampKey(Theme theme) {
         String key = cacheKey(appContext);
-        return key != null && theme.isRuntime() ? key + "/" + theme.key() : key;
+        return key == null ? null : key + "/" + theme.key();
     }
 
     /** Whether the theme's table and files are on disk and up to date. */
@@ -186,7 +191,7 @@ final class ThemeLoader {
         boolean mainThread = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
         Logger.printInfo(() -> "Theme: the table of " + theme.id + " was built in " + took + " ms"
                 + (mainThread ? ", on the main thread" : ""));
-        if (theme.isRuntime()) removeOldTables(context, theme, file);
+        removeOldTables(context, theme, file);
         removeCacheTables(context);
         if (key != null) {
             try {
@@ -198,13 +203,21 @@ final class ThemeLoader {
         return file;
     }
 
-    /** Deletes the tables of the earlier colours of a runtime theme; a screen that still maps one keeps working. */
+    /**
+     * Deletes the tables of the earlier colours and looks of a theme, and the one of the builds that named tables by
+     * the theme alone; a screen that still maps one keeps working, the file only goes when nothing reads it.
+     */
     private static void removeOldTables(Context context, Theme theme, File current) {
         File[] files = tableFolder(context).listFiles();
         if (files == null) return;
         String prefix = TABLE_PREFIX + theme.id + "-";
+        String oldName = TABLE_PREFIX + theme.id + TABLE_SUFFIX;
         for (File file : files) {
-            if (file.getName().startsWith(prefix) && file.getName().endsWith(TABLE_SUFFIX) && !file.equals(current)) file.delete();
+            String name = file.getName();
+            if (!file.equals(current) && ((name.startsWith(prefix) && name.endsWith(TABLE_SUFFIX)) || name.equals(oldName))) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
         }
     }
 
@@ -222,11 +235,14 @@ final class ThemeLoader {
         }
     }
 
-    /** What the built files depend on: the installed app (the themes ship inside it) and the player skin switch. */
+    /**
+     * What the built files depend on: the installed app (the themes ship inside it), the player skin switch and the
+     * Theme mode - the table holds the look's colours, so another one is built when the mode changes.
+     */
     private static String cacheKey(Context context) {
         try {
             long updated = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
-            return updated + "/" + RiSoundTheme.isPlayerSkinEnabled();
+            return updated + "/" + RiSoundTheme.isPlayerSkinEnabled() + "/" + NightMode.getThemeMode();
         } catch (Exception ex) {
             Logger.printException(() -> "Theme: could not read when the app was installed", ex);
             return null;

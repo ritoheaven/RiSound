@@ -42,20 +42,28 @@ public final class M3ExpressiveSwitch extends CompoundButton {
     private final float density;
     private final int touchSlop;
 
-    private int accentColor = 0xFF4C7BFE;
-    private int secondaryColor = 0xFF888888;
-    private int onAccentColor = 0xFFFFFFFF;
-    private int surfaceContainerColor = 0xFF2A2A2A;
+    /** How much of a colour a disabled control keeps. */
+    private static final float DISABLED_ALPHA = .38f;
+
+    private final int accentColor;
+    private final int secondaryColor;
+    private final int onAccentColor;
+    private final int surfaceContainerColor;
 
     private float progress = 0f;
     private ValueAnimator animator;
     private float startTouchX;
     private boolean isDragging;
 
-    public M3ExpressiveSwitch(Context context) {
+    /** The colours are required: the control has no look of its own to fall back on. */
+    public M3ExpressiveSwitch(Context context, int accent, int secondary, int surface) {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        accentColor = accent;
+        secondaryColor = secondary;
+        surfaceContainerColor = surface;
+        onAccentColor = Colors.contrast(accent);
 
         setSaveEnabled(false);
         setFocusable(true);
@@ -67,11 +75,9 @@ public final class M3ExpressiveSwitch extends CompoundButton {
         iconPaint.setStrokeJoin(Paint.Join.ROUND);
     }
 
-    public void setColors(int accent, int secondary, int surface) {
-        this.accentColor = accent;
-        this.secondaryColor = secondary;
-        this.surfaceContainerColor = surface;
-        this.onAccentColor = Colors.contrast(accent);
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
         invalidate();
     }
 
@@ -160,6 +166,7 @@ public final class M3ExpressiveSwitch extends CompoundButton {
         float width = getWidth();
         float height = getHeight();
         if (width <= 0 || height <= 0) return;
+        float state = isEnabled() ? 1f : DISABLED_ALPHA;
 
         float stroke = OUTLINE_WIDTH_DP * density;
         float radius = height / 2f;
@@ -168,15 +175,14 @@ public final class M3ExpressiveSwitch extends CompoundButton {
         trackRect.set(stroke / 2f, stroke / 2f, width - stroke / 2f, height - stroke / 2f);
         int offTrackColor = Colors.withAlpha(secondaryColor, 0x33);
         int trackColor = blendColors(offTrackColor, accentColor, progress);
-        trackPaint.setColor(trackColor);
+        trackPaint.setColor(scaleAlpha(trackColor, state));
         trackPaint.setStyle(Paint.Style.FILL);
         canvas.drawRoundRect(trackRect, radius, radius, trackPaint);
 
         // Track Outline in OFF state (fades out as switch turns ON)
         if (progress < 0.99f) {
-            int outlineAlpha = Math.round(255 * (1f - progress));
             int outlineColor = Colors.withAlpha(secondaryColor, Math.round(0x88 * (1f - progress)));
-            outlinePaint.setColor(outlineColor);
+            outlinePaint.setColor(scaleAlpha(outlineColor, state));
             outlinePaint.setStrokeWidth(stroke);
             canvas.drawRoundRect(trackRect, radius, radius, outlinePaint);
         }
@@ -195,9 +201,12 @@ public final class M3ExpressiveSwitch extends CompoundButton {
         // 3. Draw Thumb
         int offThumbColor = secondaryColor;
         int thumbColor = blendColors(offThumbColor, onAccentColor, progress);
-        thumbPaint.setColor(thumbColor);
+        thumbPaint.setColor(scaleAlpha(thumbColor, state));
         thumbPaint.setStyle(Paint.Style.FILL);
         canvas.drawCircle(thumbX, thumbY, thumbRadius, thumbPaint);
+
+        // A disabled control has no glyph: only its dimmed track and thumb are left.
+        if (!isEnabled()) return;
 
         // 4. Draw Thumb Icons (Checkmark when ON, Cross when OFF)
         if (progress > 0.15f) {
@@ -222,6 +231,12 @@ public final class M3ExpressiveSwitch extends CompoundButton {
             canvas.drawLine(thumbX - d, thumbY - d, thumbX + d, thumbY + d, iconPaint);
             canvas.drawLine(thumbX - d, thumbY + d, thumbX + d, thumbY - d, iconPaint);
         }
+    }
+
+    /** The colour with its own alpha multiplied by {@code scale}. */
+    private static int scaleAlpha(int color, float scale) {
+        int alpha = Math.round(((color >>> 24) & 0xff) * scale);
+        return (color & 0x00FFFFFF) | (alpha << 24);
     }
 
     private static int blendColors(int from, int to, float ratio) {

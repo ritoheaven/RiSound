@@ -85,10 +85,11 @@ final class ThemeLifecycle implements Application.ActivityLifecycleCallbacks {
     @Override
     public void onActivityPreCreated(Activity activity, Bundle savedInstanceState) {
         try {
-            if (NightMode.isLightConfig(activity)) {
-                NightMode.forceLight(activity, activity.getBaseContext());
-            } else if (NightMode.getThemeMode() == NightMode.MODE_DARK) {
+            // The theme's own look too: a darkOnly theme keeps the dark one in every mode.
+            if (RiSoundTheme.isNight(activity)) {
                 NightMode.forceDark(activity, activity.getBaseContext());
+            } else {
+                NightMode.forceLight(activity, activity.getBaseContext());
             }
         } catch (Throwable ex) {
             Logger.printException(() -> "Theme: could not set activity night mode", ex);

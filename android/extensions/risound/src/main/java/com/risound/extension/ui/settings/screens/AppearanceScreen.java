@@ -21,6 +21,7 @@ import com.risound.extension.ui.settings.rows.CardRows;
 import com.risound.extension.ui.settings.rows.SoundCloudLinks;
 import com.risound.extension.ui.settings.theme.CustomThemeScreen;
 import com.risound.extension.ui.settings.theme.ThemeDropdown;
+import com.risound.extension.ui.theme.NightMode;
 
 /** Theme, wallpaper, app icon and language. */
 public final class AppearanceScreen extends SectionScreen {
@@ -105,7 +106,8 @@ public final class AppearanceScreen extends SectionScreen {
         for (RiSoundTheme.Theme theme : RiSoundTheme.all(activity)) themeNames.append(", ").append(theme.name());
         SearchEntry themeEntry = ui.recordForSearch(text("Тема", "Theme"),
                 themeNames + text(", Material You, цвета обоев", ", Material You, wallpaper colours"));
-        if (themeEntry != null) themeEntry.addKeywords(text("оформление стиль цвет внешний вид тёмная светлая", "appearance style colour look dark light"));
+        if (themeEntry != null) themeEntry.addKeywords(text("оформление стиль цвет внешний вид тёмная светлая режим ночь день",
+                "appearance style colour look dark light mode night day"));
         addThemeRows(list);
         new WallpaperRows(ui).addTo(list);
         new CardRows(ui).addTo(list);
@@ -133,6 +135,23 @@ public final class AppearanceScreen extends SectionScreen {
     private void addThemeRows(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Тема", "Theme")));
         list.addView(new ThemeDropdown(ui).create());
+        RiSoundTheme.Theme shown = RiSoundTheme.currentTheme(activity);
+        String alwaysDark = shown != null && shown.darkOnly
+                ? text(" Тема «", " Theme \"") + shown.name()
+                        + text("» всегда тёмная: светлый режим её не меняет.",
+                        "\" is always dark: the light mode does not change it.")
+                : "";
+        list.addView(ui.createChoiceRow(
+                text("Режим темы", "Theme mode"),
+                text("Тёмная по умолчанию. Светлая включает светлый вид SoundCloud и светлые цвета темы, «Как на телефоне» "
+                                + "повторяет системную тёмную тему. Приложение перезапустится.",
+                        "Dark by default. Light switches SoundCloud and the theme to their light look; System follows the "
+                                + "phone's dark theme. The app restarts.")
+                        + alwaysDark,
+                Settings.THEME_MODE, NightMode.MODE_DARK,
+                new long[]{NightMode.MODE_DARK, NightMode.MODE_LIGHT, NightMode.MODE_SYSTEM},
+                new String[]{text("Тёмная", "Dark"), text("Светлая", "Light"), text("Как на телефоне", "System")},
+                () -> RiSoundTheme.promptRestart(activity)));
         list.addView(ui.createSliderRow(
                 text("Глобальный радиус скругления", "Global corner radius"),
                 text("Радиус скругления для всех карточек, диалогов, панелей и плеера (0–28 dp).",

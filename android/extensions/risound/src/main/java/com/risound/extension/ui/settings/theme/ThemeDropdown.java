@@ -75,7 +75,7 @@ public final class ThemeDropdown {
         LinearLayout card = ui.createColumn();
         GradientDrawable cardShape = new GradientDrawable();
         cardShape.setColor(RiSoundTheme.palette(activity, "highlight"));
-        cardShape.setCornerRadius(ui.dp(18));
+        cardShape.setCornerRadius(ui.nestedRadius());
         cardShape.setStroke(ui.dp(1), (accent & 0x00FFFFFF) | 0x40000000);
         card.setBackground(cardShape);
         card.setClipToOutline(true);
@@ -107,9 +107,8 @@ public final class ThemeDropdown {
 
         LinearLayout options = ui.createColumn();
         options.setVisibility(View.GONE);
-        View divider = new View(activity);
-        divider.setBackgroundColor((ui.themeColor("themeColorPrimary") & 0x00FFFFFF) | 0x1A000000);
-        options.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, ui.dp(1) / 2)));
+        View divider = ui.createDivider();
+        options.addView(divider);
         for (ThemeChoice choice : choices) {
             View option = createThemeOption(choice, choice.id.equals(current), accent);
             option.setOnClickListener(v -> {

@@ -344,6 +344,12 @@ public final class Settings {
         return BoolSettings.SCREENSHOT_SHARE.get();
     }
 
+    /**
+     * The Theme mode, one of {@code NightMode.MODE_DARK} (0, the default), {@code MODE_LIGHT} (1) or
+     * {@code MODE_SYSTEM} (2). Read by {@code NightMode}; the app restarts to apply it.
+     */
+    public static final String THEME_MODE = "risound_theme_mode";
+
     public static final String THEME_EFFECTS = "theme_effects";
 
     /** The animated background of the chosen theme: sparks, stars, fireflies, petals. On by default. */

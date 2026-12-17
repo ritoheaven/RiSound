@@ -17,6 +17,7 @@ import android.widget.TextView;
 import com.risound.extension.audio.player.TrackVersions;
 import com.risound.extension.audio.player.VersionSpeed;
 import com.risound.extension.audio.player.VersionStrength;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.settings.framework.SettingsUi;
@@ -27,54 +28,15 @@ import com.risound.extension.ui.settings.rows.VersionRows;
  * Displays current speed multiplier (0.85x / 1.0x / 1.25x), bass boost and reverb meters,
  * and a responsive waveform modulated in real time by the active effects.
  */
-public final class TrackVersionPreviewCard extends FrameLayout {
-    private final SettingsUi ui;
+public final class TrackVersionPreviewCard extends PreviewCard {
     private final TextView speedValView;
     private final TextView bassValView;
     private final TextView reverbValView;
     private final WaveformCanvas waveView;
 
     public TrackVersionPreviewCard(Context context, SettingsUi ui) {
-        super(context);
-        this.ui = ui;
-
-        int padH = ui.dimen("spacing_m");
-        int padV = ui.dp(8);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(padH, padV, padH, padV);
-        setLayoutParams(lp);
-
-        int surface = RiSoundTheme.palette(context, "surface");
-        if (surface == 0) surface = 0xFF141418;
-        int accent = RiSoundTheme.palette(context, "special");
-        if (accent == 0) accent = 0xFF4C7BFE;
-
-        GradientDrawable containerBg = new GradientDrawable();
-        containerBg.setShape(GradientDrawable.RECTANGLE);
-        containerBg.setColor(surface);
-        containerBg.setCornerRadius(Dimens.dp(context, 20));
-        containerBg.setStroke(Dimens.dp(context, 1), accent != 0 ? (accent & 0x33FFFFFF) : 0x22FFFFFF);
-        setBackground(containerBg);
-        setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(16));
-
-        LinearLayout rootCol = new LinearLayout(context);
-        rootCol.setOrientation(LinearLayout.VERTICAL);
-
-        // Header badge
-        TextView badge = new TextView(context);
-        badge.setText(text("ПРЕДПРОСМОТР ЭФФЕКТОВ ТРЕКА", "TRACK EFFECTS PREVIEW"));
-        badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-        badge.setTextColor(accent);
-        badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        rootCol.addView(badge);
-
-        TextView sub = new TextView(context);
-        sub.setText(text("Модификация скорости, высоты тона, баса и реверберации", "Real-time DSP speed, pitch, bass boost and reverb"));
-        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextColor(0x99FFFFFF);
-        sub.setPadding(0, ui.dp(2), 0, ui.dp(12));
-        rootCol.addView(sub);
+        super(context, ui, text("ПРЕДПРОСМОТР ЭФФЕКТОВ ТРЕКА", "TRACK EFFECTS PREVIEW"),
+                text("Модификация скорости, высоты тона, баса и реверберации", "Real-time DSP speed, pitch, bass boost and reverb"));
 
         // 3 effect status pills
         LinearLayout statsRow = new LinearLayout(context);
@@ -95,37 +57,36 @@ public final class TrackVersionPreviewCard extends FrameLayout {
         reverbValView = (TextView) reverbTile.getChildAt(1);
         statsRow.addView(reverbTile, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        rootCol.addView(statsRow);
+        content.addView(statsRow);
 
         // Responsive waveform canvas
         waveView = new WaveformCanvas(context);
         LinearLayout.LayoutParams waveLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(56));
         waveLp.topMargin = ui.dp(12);
-        rootCol.addView(waveView, waveLp);
+        content.addView(waveView, waveLp);
 
-        addView(rootCol);
 
         refresh();
     }
 
     private LinearLayout createStatusTile(Context context, String label, int color) {
-        LinearLayout tile = new LinearLayout(context);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER);
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF0F1014);
+        bg.setColor(tile);
         bg.setCornerRadius(ui.dp(12));
-        bg.setStroke(ui.dp(1), 0x22FFFFFF);
-        tile.setBackground(bg);
-        tile.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
+        bg.setStroke(ui.dp(1), Colors.withAlpha(primary, 0x22));
+        box.setBackground(bg);
+        box.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
 
         TextView lbl = new TextView(context);
         lbl.setText(label);
         lbl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 9);
-        lbl.setTextColor(0x77FFFFFF);
+        lbl.setTextColor(Colors.withAlpha(primary, 0x77));
         lbl.setGravity(Gravity.CENTER);
-        tile.addView(lbl);
+        box.addView(lbl);
 
         TextView val = new TextView(context);
         val.setText("1.0×");
@@ -134,9 +95,9 @@ public final class TrackVersionPreviewCard extends FrameLayout {
         val.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         val.setGravity(Gravity.CENTER);
         val.setPadding(0, ui.dp(2), 0, 0);
-        tile.addView(val);
+        box.addView(val);
 
-        return tile;
+        return box;
     }
 
     public void refresh() {
@@ -164,9 +125,8 @@ public final class TrackVersionPreviewCard extends FrameLayout {
 
         WaveformCanvas(Context context) {
             super(context);
-            bgPaint.setColor(0xFF0F1014);
-            int accent = RiSoundTheme.palette(context, "special");
-            barPaint.setColor(accent != 0 ? accent : 0xFF4C7BFE);
+            bgPaint.setColor(tile);
+            barPaint.setColor(accent);
             barPaint.setStyle(Paint.Style.FILL);
         }
 

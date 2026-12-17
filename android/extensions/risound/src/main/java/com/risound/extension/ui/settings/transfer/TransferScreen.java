@@ -5,10 +5,9 @@ import static com.risound.extension.system.shared.text.Lang.text;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.util.TypedValue;
 import android.view.View;
-import android.widget.CheckBox;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -35,6 +34,7 @@ import com.risound.extension.ui.settings.framework.ScrollingScreen;
 import com.risound.extension.ui.settings.framework.SettingsGroup;
 import com.risound.extension.ui.settings.framework.SettingsPage;
 import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.controls.M3ExpressiveCheckBox;
 
 /**
  * "Transfer from other services": a link of Yandex Music, VK or YouTube Music (told apart by the link itself), or a
@@ -209,22 +209,40 @@ public final class TransferScreen extends ScrollingScreen implements TransferJob
     }
 
     /** Off until the user asks: a like shows on the profile, while the playlist stays private. */
-    private CheckBox likeTick() {
-        CheckBox tick = new CheckBox(activity);
-        tick.setText(text("Лайкнуть все найденные треки", "Like all the tracks found"));
-        tick.setTextColor(RiSoundTheme.palette(activity, "primary"));
-        tick.setButtonTintList(ColorStateList.valueOf(RiSoundTheme.palette(activity, "special")));
-        return tick;
+    private M3ExpressiveCheckBox likeTick() {
+        return checkBox();
+    }
+
+    /** RiSound's own tick, never the platform's. */
+    private M3ExpressiveCheckBox checkBox() {
+        return new M3ExpressiveCheckBox(activity,
+                RiSoundTheme.palette(activity, "special"), RiSoundTheme.palette(activity, "secondary"));
+    }
+
+    /** A line of text with a tick at its end; the whole line is the tap target. */
+    private LinearLayout tickRow(String label, M3ExpressiveCheckBox tick) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView textView = new TextView(activity);
+        textView.setText(label);
+        textView.setTextColor(RiSoundTheme.palette(activity, "primary"));
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        row.addView(textView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(tick, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setOnClickListener(v -> tick.toggle());
+        return row;
     }
 
     /** The two ticks of the likes and the view that holds them. */
     private static final class LikeOptions {
-        final CheckBox like;
+        final M3ExpressiveCheckBox like;
         /** "Like 50 a day": offered only while {@link #like} is ticked. */
-        final CheckBox daily;
+        final M3ExpressiveCheckBox daily;
         final LinearLayout view;
 
-        LikeOptions(CheckBox like, CheckBox daily, LinearLayout view) {
+        LikeOptions(M3ExpressiveCheckBox like, M3ExpressiveCheckBox daily, LinearLayout view) {
             this.like = like;
             this.daily = daily;
             this.view = view;
@@ -236,16 +254,12 @@ public final class TransferScreen extends ScrollingScreen implements TransferJob
      * the likes by fifty a day with its "?".
      */
     private LikeOptions likeOptions() {
-        CheckBox like = likeTick();
+        M3ExpressiveCheckBox like = likeTick();
         LinearLayout option = likeOption(like);
-        CheckBox daily = new CheckBox(activity);
-        daily.setText(text("Лайкать по " + DailyLikeQueue.perDay() + " в день", "Like " + DailyLikeQueue.perDay() + " a day"));
-        daily.setTextColor(RiSoundTheme.palette(activity, "primary"));
-        daily.setButtonTintList(ColorStateList.valueOf(RiSoundTheme.palette(activity, "special")));
-        LinearLayout dailyRow = new LinearLayout(activity);
-        dailyRow.setOrientation(LinearLayout.HORIZONTAL);
-        dailyRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        dailyRow.addView(daily);
+        M3ExpressiveCheckBox daily = checkBox();
+        LinearLayout dailyRow = tickRow(
+                text("Лайкать по " + DailyLikeQueue.perDay() + " в день", "Like " + DailyLikeQueue.perDay() + " a day"),
+                daily);
         dailyRow.addView(com.risound.extension.system.shared.ui.HelpBadge.create(activity,
                 RiSoundTheme.palette(activity, "secondary"), text("Что такое лайки по 50 в день", "What liking 50 a day is"),
                 text("В SoundCloud ограничение — около 50 лайков в сутки. Если лайкнуть больше, аккаунт на сутки теряет "
@@ -270,10 +284,10 @@ public final class TransferScreen extends ScrollingScreen implements TransferJob
     }
 
     /** The tick with a line under it on what it does. */
-    private LinearLayout likeOption(CheckBox tick) {
+    private LinearLayout likeOption(M3ExpressiveCheckBox tick) {
         LinearLayout option = new LinearLayout(activity);
         option.setOrientation(LinearLayout.VERTICAL);
-        option.addView(tick);
+        option.addView(tickRow(text("Лайкнуть все найденные треки", "Like all the tracks found"), tick));
         TextView note = new TextView(activity);
         note.setText(text("Для тех, кто слушает через лайки. Они видны в вашем профиле SoundCloud, плейлист остаётся "
                         + "приватным.\n\nSoundCloud ограничивает число лайков в сутки, а при превышении запрещает аккаунту "

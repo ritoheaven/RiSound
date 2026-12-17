@@ -19,6 +19,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.risound.extension.ui.branding.AppIcons;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.settings.framework.SettingsUi;
@@ -29,52 +30,13 @@ import com.risound.extension.ui.settings.screens.AppIconScreen;
  * Renders a realistic Samsung One UI desktop grid showing the currently active RiSound
  * app icon among standard launcher icons on a stylized wallpaper.
  */
-public final class AppIconPreviewCard extends FrameLayout {
-    private final SettingsUi ui;
+public final class AppIconPreviewCard extends PreviewCard {
     private final ImageView risoundIconView;
     private final TextView risoundLabel;
 
     public AppIconPreviewCard(Context context, SettingsUi ui, String initialIconId) {
-        super(context);
-        this.ui = ui;
-
-        int padH = ui.dimen("spacing_m");
-        int padV = ui.dp(8);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(padH, padV, padH, padV);
-        setLayoutParams(lp);
-
-        int surface = RiSoundTheme.palette(context, "surface");
-        if (surface == 0) surface = 0xFF141418;
-        int accent = RiSoundTheme.palette(context, "special");
-        if (accent == 0) accent = 0xFF4C7BFE;
-
-        GradientDrawable containerBg = new GradientDrawable();
-        containerBg.setShape(GradientDrawable.RECTANGLE);
-        containerBg.setColor(surface);
-        containerBg.setCornerRadius(Dimens.dp(context, 20));
-        containerBg.setStroke(Dimens.dp(context, 1), accent != 0 ? (accent & 0x33FFFFFF) : 0x22FFFFFF);
-        setBackground(containerBg);
-        setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(16));
-
-        LinearLayout rootCol = new LinearLayout(context);
-        rootCol.setOrientation(LinearLayout.VERTICAL);
-
-        // Header badge
-        TextView badge = new TextView(context);
-        badge.setText(text("ПРЕДПРОСМОТР РАБОЧЕГО СТОЛА", "HOME SCREEN LIVE PREVIEW"));
-        badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-        badge.setTextColor(accent);
-        badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        rootCol.addView(badge);
-
-        TextView sub = new TextView(context);
-        sub.setText(text("Внешний вид ярлыка на рабочем столе One UI", "Shortcut look on the One UI home screen"));
-        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextColor(0x99FFFFFF);
-        sub.setPadding(0, ui.dp(2), 0, ui.dp(12));
-        rootCol.addView(sub);
+        super(context, ui, text("ПРЕДПРОСМОТР РАБОЧЕГО СТОЛА", "HOME SCREEN LIVE PREVIEW"),
+                text("Внешний вид ярлыка на рабочем столе One UI", "Shortcut look on the One UI home screen"));
 
         // Mock Home Screen Desktop View
         FrameLayout desktopView = new FrameLayout(context);
@@ -82,7 +44,7 @@ public final class AppIconPreviewCard extends FrameLayout {
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0xFF181E2C, 0xFF0E1118});
         desktopBg.setCornerRadius(ui.dp(16));
-        desktopBg.setStroke(ui.dp(1), 0x22FFFFFF);
+        desktopBg.setStroke(ui.dp(1), Colors.withAlpha(primary, 0x22));
         desktopView.setBackground(desktopBg);
         desktopView.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(14));
 
@@ -94,7 +56,7 @@ public final class AppIconPreviewCard extends FrameLayout {
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable searchBg = new GradientDrawable();
-        searchBg.setColor(0x33FFFFFF);
+        searchBg.setColor(Colors.withAlpha(primary, 0x33));
         searchBg.setCornerRadius(ui.dp(18));
         searchBar.setBackground(searchBg);
         searchBar.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
@@ -102,7 +64,7 @@ public final class AppIconPreviewCard extends FrameLayout {
         TextView searchHint = new TextView(context);
         searchHint.setText(text("Поиск приложений и виджетов…", "Search apps & widgets…"));
         searchHint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        searchHint.setTextColor(0x77FFFFFF);
+        searchHint.setTextColor(Colors.withAlpha(primary, 0x77));
         searchBar.addView(searchHint);
 
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
@@ -151,7 +113,7 @@ public final class AppIconPreviewCard extends FrameLayout {
         risoundLabel = new TextView(context);
         risoundLabel.setText("RiSound");
         risoundLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        risoundLabel.setTextColor(0xFFFFFFFF);
+        risoundLabel.setTextColor(primary);
         risoundLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         risoundLabel.setGravity(Gravity.CENTER);
         risoundLabel.setPadding(0, ui.dp(4), 0, 0);
@@ -164,9 +126,7 @@ public final class AppIconPreviewCard extends FrameLayout {
 
         desktopLayout.addView(iconsRow);
         desktopView.addView(desktopLayout);
-        rootCol.addView(desktopView);
-
-        addView(rootCol);
+        content.addView(desktopView);
 
         updateIcon(initialIconId);
     }
@@ -198,7 +158,7 @@ public final class AppIconPreviewCard extends FrameLayout {
         TextView lbl = new TextView(context);
         lbl.setText(label);
         lbl.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
-        lbl.setTextColor(0xCCFFFFFF);
+        lbl.setTextColor(Colors.withAlpha(primary, 0xCC));
         lbl.setGravity(Gravity.CENTER);
         lbl.setPadding(0, ui.dp(4), 0, 0);
         col.addView(lbl);

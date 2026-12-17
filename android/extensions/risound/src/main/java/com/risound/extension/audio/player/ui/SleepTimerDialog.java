@@ -17,16 +17,15 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.NumberPicker;
 import android.widget.TextView;
 
 import com.risound.extension.audio.player.SleepTimerScheduler;
 import com.risound.extension.audio.player.TimerFormat;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.ui.settings.controls.M3ExpressiveCheckBox;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /** The timer window: "In time" or "At a time", the wheels to set it, and when the music stops. */
@@ -43,7 +42,7 @@ final class SleepTimerDialog {
     private Dialog shown;
 
     private final TextView inTimeTab, atClockTab;
-    private final NumberPicker hours, minutes;
+    private final TimerWheelView hours, minutes;
     private final TextView hoursUnit, minutesUnit, separator;
     private final LinearLayout presets;
     private final TextView summary;
@@ -84,13 +83,13 @@ final class SleepTimerDialog {
         LinearLayout root = new LinearLayout(context);
         root.setTag(RiSoundDialog.KEEP_COLORS);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), 0, dp(20), 0);
+        root.setPadding(dp(24), 0, dp(24), 0);
 
         // The two modes, like the SoundCloud / RiSound switch of the search.
         LinearLayout toggle = new LinearLayout(context);
         toggle.setOrientation(LinearLayout.HORIZONTAL);
         toggle.setPadding(dp(3), dp(3), dp(3), dp(3));
-        toggle.setBackground(rounded(withAlpha(primary, 0x14), 14));
+        toggle.setBackground(rounded(withAlpha(primary, 0x14), com.risound.extension.system.shared.ui.DesignTokens.PILL_RADIUS_DP));
         toggle.addView(inTimeTab, new LinearLayout.LayoutParams(0, dp(40), 1));
         toggle.addView(atClockTab, new LinearLayout.LayoutParams(0, dp(40), 1));
         inTimeTab.setOnClickListener(v -> setMode(TimerMode.of(false)));
@@ -113,22 +112,27 @@ final class SleepTimerDialog {
         root.addView(summary, summaryParams);
 
         // One tick, small and in the summary's colour: the window keeps its look and nearly its height.
-        CheckBox fade = new CheckBox(context);
-        fade.setText(text("Плавно затихать в последние 45 секунд", "Fade out over the last 45 seconds"));
-        fade.setTextColor(secondary);
-        fade.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        fade.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{accent, secondary}));
+        LinearLayout fadeRow = new LinearLayout(context);
+        fadeRow.setOrientation(LinearLayout.HORIZONTAL);
+        fadeRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView fadeLabel = new TextView(context);
+        fadeLabel.setText(text("Плавно затихать в последние 45 секунд", "Fade out over the last 45 seconds"));
+        fadeLabel.setTextColor(secondary);
+        fadeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        M3ExpressiveCheckBox fade = new M3ExpressiveCheckBox(context, accent, secondary);
         fade.setChecked(SleepTimerScheduler.fadeEnabled(context));
         fade.setOnCheckedChangeListener((button, checked) -> SleepTimerScheduler.setFadeEnabled(context, checked));
+        fadeRow.addView(fadeLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        fadeRow.addView(fade, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        fadeRow.setOnClickListener(v -> fade.toggle());
         LinearLayout.LayoutParams fadeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        fadeParams.gravity = Gravity.CENTER_HORIZONTAL;
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fadeParams.bottomMargin = dp(2);
-        root.addView(fade, fadeParams);
+        root.addView(fadeRow, fadeParams);
 
-        hours.setOnValueChangedListener((picker, old, value) -> refresh());
-        minutes.setOnValueChangedListener((picker, old, value) -> refresh());
+        hours.setOnValueChangedListener(value -> refresh());
+        minutes.setOnValueChangedListener(value -> refresh());
         applyMode();
 
         boolean active = SleepTimerScheduler.isActive();
@@ -212,14 +216,8 @@ final class SleepTimerDialog {
     }
 
     /** Puts a wheel on the positions of the given range. */
-    private void setRange(NumberPicker picker, TimerWheel wheel) {
-        String[] labels = wheel.labels();
-        // The labels must be cleared before the range shrinks, or NumberPicker throws.
-        picker.setDisplayedValues(null);
-        picker.setMinValue(0);
-        picker.setMaxValue(labels.length - 1);
-        picker.setDisplayedValues(labels);
-        picker.setWrapSelectorWheel(true);
+    private void setRange(TimerWheelView picker, TimerWheel wheel) {
+        picker.setRange(wheel);
     }
 
     /** The value the wheels show now, in the units of the mode. */
@@ -261,19 +259,12 @@ final class SleepTimerDialog {
     }
 
     private void styleTab(TextView tab, boolean selected) {
-        tab.setBackground(rounded(selected ? accent : Color.TRANSPARENT, 11));
+        tab.setBackground(rounded(selected ? accent : Color.TRANSPARENT, com.risound.extension.system.shared.ui.DesignTokens.PILL_RADIUS_DP));
         tab.setTextColor(selected ? contrast(accent) : withAlpha(primary, 0xB0));
     }
 
-    private NumberPicker picker() {
-        NumberPicker picker = new NumberPicker(context);
-        picker.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        if (android.os.Build.VERSION.SDK_INT >= 29) {
-            picker.setTextColor(primary);
-            picker.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 30, context.getResources().getDisplayMetrics()));
-            picker.setSelectionDividerHeight(0);
-        }
-        return picker;
+    private TimerWheelView picker() {
+        return new TimerWheelView(context, primary);
     }
 
     private TextView unit() {

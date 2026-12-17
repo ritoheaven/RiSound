@@ -47,6 +47,7 @@ import com.risound.extension.wave.WaveSource;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.ui.settings.framework.CardSurface;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -133,14 +134,11 @@ public final class WavePage extends Fragment {
         int surface = RiSoundTheme.palette(context, "surface");
         if (surface == 0) surface = 0xFF141418;
 
-        // Expressive Hero Card: fallback accent gradient + blurred playing track artwork + dark contrast scrim
+        // Expressive Hero Card: the L1 card surface, the blurred playing track artwork over it and a contrast scrim.
         FrameLayout heroCard = new FrameLayout(context);
-        GradientDrawable heroBg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Colors.withAlpha(accent, 0x36), Colors.withAlpha(surface, 0xE6)});
-        float heroCorner = Dimens.dpExact(context, 24);
-        heroBg.setCornerRadius(heroCorner);
-        heroBg.setStroke(Math.max(1, Dimens.dp(context, 1)), Colors.withAlpha(accent, 0x33));
+        CardSurface heroBg = new CardSurface(context);
+        heroBg.setStroke(Math.max(1, Dimens.dp(context, 1)), Colors.withAlpha(accent, 0x1F));
+        float heroCorner = RiSoundDialog.cardRadius(context);
         heroCard.setBackground(heroBg);
         heroCard.setOutlineProvider(new ViewOutlineProvider() {
             @Override
@@ -169,8 +167,8 @@ public final class WavePage extends Fragment {
 
         LinearLayout heroContent = new LinearLayout(context);
         heroContent.setOrientation(LinearLayout.VERTICAL);
-        int heroPad = Dimens.dp(context, 14);
-        heroContent.setPadding(heroPad, Dimens.dp(context, 8), heroPad, heroPad);
+        int heroPad = Dimens.dp(context, 16);
+        heroContent.setPadding(heroPad, heroPad, heroPad, heroPad);
 
         orb = new WaveLines(context, accent, primary, surface);
         orb.setOnClickListener(v -> toggle(context));
@@ -256,7 +254,7 @@ public final class WavePage extends Fragment {
         status.setEllipsize(TextUtils.TruncateAt.END);
         status.setPadding(Dimens.dp(context, 10), Dimens.dp(context, 3), Dimens.dp(context, 10), Dimens.dp(context, 3));
         GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setCornerRadius(Dimens.dp(context, 100));
+        badgeBg.setCornerRadius(Dimens.dp(context, com.risound.extension.system.shared.ui.DesignTokens.PILL_RADIUS_DP));
         badgeBg.setColor(Colors.withAlpha(accent, 0x26));
         badgeBg.setStroke(Math.max(1, Dimens.dp(context, 1)), Colors.withAlpha(accent, 0x44));
         status.setBackground(badgeBg);

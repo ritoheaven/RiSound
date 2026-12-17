@@ -50,7 +50,10 @@ public final class RiSoundTheme {
     /** One theme of themes.json: its palette, tokens, decoration, radii and fonts. */
     public static final class Theme {
         public final String id;
-        /** The app stays dark whatever the phone's mode: the design has no light version. */
+        /**
+         * The app stays dark whatever the mode ({@link NightMode}): the design has no light version. Its light palette
+         * only colours what SoundCloud keeps light on dark screens (the round buttons of the player).
+         */
         public final boolean darkOnly;
         /** The app stays light whatever the phone's mode (the user's choice for the custom theme). */
         public final boolean lightOnly;
@@ -74,11 +77,16 @@ public final class RiSoundTheme {
         }
 
         /**
-         * The id of a shipped theme; for a theme made on the phone also its colours, so the resource table is built
-         * again when they change.
+         * The id of a shipped theme; for a theme made on the phone also its colours, and for every theme the look it is
+         * drawn in ({@link NightMode#lookKey}), so the resource table is built again when they change.
          */
         public String key() {
             return key;
+        }
+
+        /** This theme with the look added to its key, as {@link ThemeCatalog#find} gives it to the app. */
+        Theme forLook(String look) {
+            return new Theme(json, key + "/" + look);
         }
 
         /** True for a theme whose colours are made on the phone (Monet, the custom theme). */
@@ -216,16 +224,22 @@ public final class RiSoundTheme {
     }
 
     /**
-     * Keeps an RiSound screen dark, like SoundCloud's own screens, which stay dark whatever the phone's mode.
-     * Call from {@code attachBaseContext}, after the super call: the activity then reads night resources.
+     * Keeps an RiSound screen dark whatever the theme mode: the settings and the local music screens use it, and so
+     * does the player's own look. Call from {@code attachBaseContext}, after the super call: the activity then reads
+     * night resources.
      */
     public static void forceDark(Activity activity, Context base) {
         NightMode.forceDark(activity, base);
     }
 
-    /** True when the app draws its dark look now. */
+    /**
+     * True when the app draws its dark look now: the Dark mode, the System mode on a phone in its night configuration,
+     * or a theme flagged {@code darkOnly}, which keeps its dark look in every mode.
+     */
     public static boolean isNight(Context context) {
-        return NightMode.isNight(context);
+        if (NightMode.isNight(context)) return true;
+        Theme theme = currentTheme(context);
+        return theme != null && theme.darkOnly;
     }
 
     /**
