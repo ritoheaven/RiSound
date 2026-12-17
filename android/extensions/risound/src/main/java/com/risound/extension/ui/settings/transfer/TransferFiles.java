@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.TimeZone;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.download.local.PlaylistCoverBackup;
+import com.risound.extension.download.local.playlist.PlaylistCoverBackup;
 import com.risound.extension.system.update.UpdateChecker;
 
 /**

@@ -12,8 +12,8 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.AppResources;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.AppResources;
 
 /**
  * A "?" next to the label "Not available in your country" on tracks, which explains the label and what helps.

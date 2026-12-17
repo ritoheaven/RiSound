@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -14,49 +14,58 @@ import java.net.URL;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.network.network.RegionGuard;
 import com.risound.extension.network.region.RegionHintSettings;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
+import com.risound.extension.ui.settings.preview.NetworkRoutingPreviewCard;
+import com.risound.extension.ui.settings.rows.DnsRows;
+import com.risound.extension.ui.settings.rows.NetDiagRows;
+import com.risound.extension.ui.settings.rows.RegionGuardRows;
 
 /** The IP country block, custom DNS, the network status pill and the device check prompt. */
-final class NetworkScreen extends SectionScreen {
-    static final String ID = "network";
+public final class NetworkScreen extends SectionScreen {
+    public static final String ID = "network";
 
-    NetworkScreen(SettingsUi ui) {
+    public NetworkScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Сеть", "Network");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Блок по стране IP, свой DNS, статус сети, проверка устройства", "IP country block, custom DNS, network status, device check");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "network";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("интернет vpn прокси dns ip страна блокировка", "internet vpn proxy dns ip country block");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("DNS: ", "DNS: ") + (BoolSettings.CUSTOM_DNS.get() ? text("свой", "custom") : text("обычный", "normal"))
                 + text(" · блок по стране: ", " · country block: ")
                 + (BoolSettings.REGION_GUARD.get() ? text("вкл", "on") : text("выкл", "off"));
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         NetworkRoutingPreviewCard previewCard = new NetworkRoutingPreviewCard(activity, ui);
         list.addView(previewCard);
 

@@ -6,7 +6,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.BoolSettings;
+import com.risound.extension.settings.BoolSettings;
 
 /**
  * The comments that pop up over the full screen player while a track plays, and their marks on the waveform.

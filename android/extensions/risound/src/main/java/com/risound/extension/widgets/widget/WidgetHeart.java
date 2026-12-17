@@ -11,8 +11,8 @@ import java.lang.reflect.Field;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.Reflect;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

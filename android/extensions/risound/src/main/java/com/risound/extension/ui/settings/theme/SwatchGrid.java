@@ -1,10 +1,10 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 
 /**
  * Lays {@link ThemeSwatch} views out in rows that wrap, as many to a row as fit, so every ready colour is on screen

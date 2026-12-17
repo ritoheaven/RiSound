@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.wallpaper;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Dialog;
 import android.content.ContentResolver;
@@ -38,14 +38,11 @@ import java.util.Locale;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.ui.settings.framework.SearchGlyph;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.ui.wallpaper.NetworkCost;
-import com.risound.extension.ui.wallpaper.SharpPolicy;
-import com.risound.extension.ui.wallpaper.WallpaperItem;
-import com.risound.extension.ui.wallpaper.WallpaperDownload;
-import com.risound.extension.ui.wallpaper.WallpaperSource;
-import com.risound.extension.ui.wallpaper.WallpaperStore;
+import com.risound.extension.settings.Settings;
 
 /**
  * The full-screen look at a catalogue picture (of Wallhaven or Commons) before it becomes the wallpaper. The picture
@@ -160,7 +157,7 @@ final class WallpaperPreviewScreen {
         root.addView(sample, sampleParams);
 
         // Over the picture: the letter line white, as the logo on a dark tile.
-        spinner = new com.risound.extension.system.shared.A9Loader(ui.activity, 0xFFFFFFFF);
+        spinner = new com.risound.extension.system.shared.ui.A9Loader(ui.activity, 0xFFFFFFFF);
         root.addView(spinner, new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER));
 
         topBar = createTopBar();

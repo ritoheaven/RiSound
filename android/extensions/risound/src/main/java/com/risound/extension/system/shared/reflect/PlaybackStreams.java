@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.reflect;
 
 /** Questions about the streams SoundCloud's player plays. */
 public final class PlaybackStreams {

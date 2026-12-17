@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -20,14 +20,21 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.local.DailyLikeQueue;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.download.local.likes.DailyLikeQueue;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.download.transfer.SourceList;
 import com.risound.extension.download.transfer.TransferJob;
 import com.risound.extension.download.transfer.TransferLink;
 import com.risound.extension.download.transfer.TransferRecord;
 import com.risound.extension.download.transfer.TransferSource;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.Numerals;
+import com.risound.extension.ui.settings.framework.ScrollingScreen;
+import com.risound.extension.ui.settings.framework.SettingsGroup;
+import com.risound.extension.ui.settings.framework.SettingsPage;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * "Transfer from other services": a link of Yandex Music, VK or YouTube Music (told apart by the link itself), or a
@@ -35,8 +42,8 @@ import com.risound.extension.download.transfer.TransferSource;
  * service at a time, picked by its one choice row. The parts that change (the account's lists, the transfer in
  * progress, the transfers done) are pages of their own, filled again when their state changes.
  */
-final class TransferScreen extends ScrollingScreen implements TransferJob.Listener {
-    static final String ID = "yandex_transfer";
+public final class TransferScreen extends ScrollingScreen implements TransferJob.Listener {
+    public static final String ID = "yandex_transfer";
 
     private LinearLayout progressPart;
     /** The likes that wait for their days ({@link DailyLikeQueue}). */
@@ -51,7 +58,7 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
     private LinearLayout accountPart;
     private LinearLayout historyPart;
     /** The service whose account is shown, {@link TransferSource#id} kept in the settings. */
-    static final String SOURCE_SETTING = "transfer_source";
+    public static final String SOURCE_SETTING = "transfer_source";
 
     /** The account's lists, null until they are read. */
     private List<SourceList> library;
@@ -75,12 +82,12 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
     /** Bumped by every read of the history, so an older read that finishes late is dropped. */
     private int historyGeneration;
 
-    TransferScreen(SettingsUi ui) {
+    public TransferScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    View create() {
+    public View create() {
         LinearLayout[] holder = new LinearLayout[1];
         LinearLayout root = createScreen(holder);
         LinearLayout list = holder[0];
@@ -124,7 +131,7 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
     }
 
     @Override
-    void onResume() {
+    public void onResume() {
         if (!signingIn) return;
         signingIn = false;
         resetLibrary();
@@ -132,7 +139,7 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
     }
 
     @Override
-    void onDestroy() {
+    public void onDestroy() {
         TransferJob.removeListener(this);
         DailyLikeQueue.clearOnViewLoaded(likesListener);
     }
@@ -232,14 +239,14 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
         CheckBox like = likeTick();
         LinearLayout option = likeOption(like);
         CheckBox daily = new CheckBox(activity);
-        daily.setText(text("Лайкать по " + TransferJob.LIKE_LIMIT + " в день", "Like " + TransferJob.LIKE_LIMIT + " a day"));
+        daily.setText(text("Лайкать по " + DailyLikeQueue.perDay() + " в день", "Like " + DailyLikeQueue.perDay() + " a day"));
         daily.setTextColor(RiSoundTheme.palette(activity, "primary"));
         daily.setButtonTintList(ColorStateList.valueOf(RiSoundTheme.palette(activity, "special")));
         LinearLayout dailyRow = new LinearLayout(activity);
         dailyRow.setOrientation(LinearLayout.HORIZONTAL);
         dailyRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         dailyRow.addView(daily);
-        dailyRow.addView(com.risound.extension.system.shared.HelpBadge.create(activity,
+        dailyRow.addView(com.risound.extension.system.shared.ui.HelpBadge.create(activity,
                 RiSoundTheme.palette(activity, "secondary"), text("Что такое лайки по 50 в день", "What liking 50 a day is"),
                 text("В SoundCloud ограничение — около 50 лайков в сутки. Если лайкнуть больше, аккаунт на сутки теряет "
                                 + "возможность ставить лайки. Эта функция ставит не больше 50 лайков за любые 24 часа, считая "
@@ -252,7 +259,7 @@ final class TransferScreen extends ScrollingScreen implements TransferJob.Listen
                                 + "account made by hand and those of the transfer's and My Wave's \"Like all\" (those have "
                                 + "limits of their own and are not held to 50 in 24 hours: they only make the queue wait), until "
                                 + "all the transferred tracks are liked. While the window is full, your own likes may not be "
-                                + "kept.")), com.risound.extension.system.shared.HelpBadge.layoutParams(activity));
+                                + "kept.")), com.risound.extension.system.shared.ui.HelpBadge.layoutParams(activity));
         dailyRow.setVisibility(View.GONE);
         option.addView(dailyRow, 1);
         like.setOnCheckedChangeListener((button, checked) -> {

@@ -6,8 +6,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
-import com.risound.extension.system.shared.AppResources;
-import com.risound.extension.system.shared.ClearBackground;
+import com.risound.extension.system.shared.ui.AppResources;
+import com.risound.extension.system.shared.ui.ClearBackground;
 
 /**
  * The search screen of SoundCloud stacks the suggestions and the results ({@code search_view_flipper}) over the recent

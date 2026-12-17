@@ -1,21 +1,32 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Dialog;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.ResourceType;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.Entry;
+import com.risound.extension.download.local.core.LocalCovers;
+import com.risound.extension.download.local.core.TrackTitles;
+import com.risound.extension.download.local.library.ImportActivity;
+import com.risound.extension.download.local.library.ImportedView;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.download.local.likes.HeartRefresh;
+import com.risound.extension.download.local.likes.ImportedLikes;
+import com.risound.extension.download.local.merge.PlaylistMerge;
+import com.risound.extension.download.local.ui.LocalSheet;
+import com.risound.extension.download.local.ui.MenuRows;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.ResourceType;
-import app.revanced.extension.shared.Utils;
+
+
 
 /** The menu rows and the pickers for tracks and covers that exist only on this phone. */
 final class AdditionsMenus {
@@ -219,7 +230,7 @@ final class AdditionsMenus {
                         PlaylistChanges.playlistChanged(target[0]);
                         Logger.printInfo(() -> "My Wave: " + added + " of " + entries.size() + " tracks added to " + target[0]);
                         Utils.runOnMainThread(() -> Toast.makeText(appContext,
-                                com.risound.extension.ui.recommendations.WaveBatch.addedSummary(
+                                com.risound.extension.wave.WaveBatch.addedSummary(
                                         added, entries.size(), target[1]), Toast.LENGTH_LONG).show());
                     })));
         }

@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.work;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -12,6 +12,7 @@ import android.os.IBinder;
 import android.os.SystemClock;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * Keeps the app alive while long work runs that the user started and may leave the app during, such as a transfer

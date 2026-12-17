@@ -80,27 +80,18 @@ private val squarePlayerWidgetResourcePatch = resourcePatch {
             val receiver = document.addApplicationComponent(
                 "receiver",
                 "android:name" to EXTENSION_CLASS,
-                "android:exported" to "true",
+                // Not exported: the system still delivers the widget update, and only this app sends the clicks.
+                "android:exported" to "false",
                 // The name in the launcher's widget list: the same in Russian and English.
                 "android:label" to "RiSound 2×2",
             )
+            // Only the system update: the widget's own actions are not in the filter. Its clicks are explicit
+            // intents to this receiver (setClass + PendingIntent.getBroadcast), sent as this app, and the system
+            // sends the update to the component: with exported=false no other app can send anything to it.
             val filter = document.createElement("intent-filter")
             filter.appendChild(document.createElement("action").apply {
                 setAttribute("android:name", "android.appwidget.action.APPWIDGET_UPDATE")
             })
-            val customActions = listOf(
-                "app.risound.widget.PLAY_PAUSE",
-                "app.risound.widget.NEXT",
-                "app.risound.widget.PREV",
-                "app.risound.widget.LIKE",
-                "app.risound.widget.SHUFFLE",
-                "app.risound.widget.REPEAT",
-            )
-            customActions.forEach { act ->
-                filter.appendChild(document.createElement("action").apply {
-                    setAttribute("android:name", act)
-                })
-            }
             receiver.appendChild(filter)
             receiver.appendChild(document.createElement("meta-data").apply {
                 setAttribute("android:name", "android.appwidget.provider")

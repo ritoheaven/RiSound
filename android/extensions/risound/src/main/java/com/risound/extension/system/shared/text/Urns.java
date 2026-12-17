@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.text;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

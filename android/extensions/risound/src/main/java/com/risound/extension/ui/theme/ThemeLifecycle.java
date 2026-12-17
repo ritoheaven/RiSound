@@ -13,7 +13,7 @@ import java.util.WeakHashMap;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.audio.player.PlayerSheet;
+import com.risound.extension.audio.player.ui.PlayerSheet;
 import com.risound.extension.ui.theme.RiSoundTheme.Theme;
 import com.risound.extension.ui.wallpaper.WallpaperSurfaces;
 

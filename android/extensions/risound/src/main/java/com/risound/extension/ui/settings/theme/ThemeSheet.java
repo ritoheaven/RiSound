@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
 import android.app.Activity;
 import android.app.Dialog;
@@ -18,7 +18,7 @@ import android.widget.TextView;
 
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -26,11 +26,12 @@ import com.risound.extension.ui.theme.RiSoundTheme;
  * grip on top, rounded upper corners, and a body that scrolls when it is taller than a part of the screen. A tap outside
  * it, the back button and a pull down on the grip close it.
  * <p>
- * Unlike {@link com.risound.extension.system.shared.RiSoundDialog}, which is a card in the middle with a heavy
+ * Unlike {@link com.risound.extension.system.shared.ui.RiSoundDialog}, which is a card in the middle with a heavy
  * veil, a sheet leaves most of the screen above it visible (the veil is light, or none), so the screen can show what
- * the sheet changes while it is open. Used by {@link ColorPickerSheet} and by the filters of {@link WallhavenScreen}.
+ * the sheet changes while it is open. Used by {@link ColorPickerSheet} and by the filters of
+ * {@link com.risound.extension.ui.wallpaper.WallhavenScreen}.
  */
-final class ThemeSheet {
+public final class ThemeSheet {
     private final Activity activity;
     private CharSequence title;
     private View content;
@@ -40,39 +41,39 @@ final class ThemeSheet {
     private Dialog dialog;
     private LinearLayout card;
 
-    ThemeSheet(Activity activity) {
+    public ThemeSheet(Activity activity) {
         this.activity = activity;
     }
 
-    ThemeSheet setTitle(CharSequence title) {
+    public ThemeSheet setTitle(CharSequence title) {
         this.title = title;
         return this;
     }
 
-    ThemeSheet setContent(View content) {
+    public ThemeSheet setContent(View content) {
         this.content = content;
         return this;
     }
 
     /** How much the screen behind is darkened, 0 to 1. */
-    ThemeSheet setDim(float dim) {
+    public ThemeSheet setDim(float dim) {
         this.dim = dim;
         return this;
     }
 
     /** The tallest the sheet grows, as a part of the screen's height; a taller content scrolls. */
-    ThemeSheet setMaxHeight(float fraction) {
+    public ThemeSheet setMaxHeight(float fraction) {
         this.maxHeight = fraction;
         return this;
     }
 
     /** Called once when the sheet is gone, however it was closed. */
-    ThemeSheet setOnDismiss(Runnable onDismiss) {
+    public ThemeSheet setOnDismiss(Runnable onDismiss) {
         this.onDismiss = onDismiss;
         return this;
     }
 
-    Dialog show() {
+    public Dialog show() {
         dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCanceledOnTouchOutside(true);
@@ -140,7 +141,7 @@ final class ThemeSheet {
     }
 
     /** Slides the sheet down and closes it. */
-    void dismiss() {
+    public void dismiss() {
         if (dialog == null || !dialog.isShowing()) return;
         card.animate().translationY(card.getHeight()).setDuration(160).setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> {

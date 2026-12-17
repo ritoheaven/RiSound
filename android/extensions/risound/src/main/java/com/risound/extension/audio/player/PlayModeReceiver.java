@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-import com.risound.extension.ui.recommendations.DislikeAction;
+import com.risound.extension.wave.DislikeAction;
 import com.risound.extension.widgets.widget.WidgetDiagnostics;
 
 /** The play mode button of the media notification on Android 12L and older. Not exported: only the notification calls it. */

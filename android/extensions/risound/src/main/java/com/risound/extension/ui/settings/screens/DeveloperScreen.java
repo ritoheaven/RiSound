@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -24,45 +24,52 @@ import com.risound.extension.system.debug.PlaybackTimeline;
 import com.risound.extension.network.lyrics.LyricsRepository;
 import com.risound.extension.system.permissions.WelcomePermissions;
 import com.risound.extension.audio.player.StreamCache;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.update.UpdateChecker;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
+import com.risound.extension.ui.settings.storage.CacheSize;
 
 /** Saving the logs, and the testing and debugging tools behind the developer switch. */
-final class DeveloperScreen extends SectionScreen {
-    static final String ID = "developer";
+public final class DeveloperScreen extends SectionScreen {
+    public static final String ID = "developer";
 
-    DeveloperScreen(SettingsUi ui) {
+    public DeveloperScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Для разработчика", "Developer");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Инструменты для проверки и отладки", "Testing and debugging tools");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "developer";
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return Settings.isDeveloperModeEnabled() ? text("Настройки для разработчика включены", "Developer options on")
                 : text("Журналы для разработчика", "Logs for the developer");
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Журналы", "Logs")));
         // First and outside the developer options: a user who hit a bug only needs this button.
         list.addView(ui.createActionRow(

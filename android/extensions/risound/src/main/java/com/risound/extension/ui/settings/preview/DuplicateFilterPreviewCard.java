@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.preview;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -12,8 +12,11 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.screens.RecommendationsScreen;
 
 /**
  * Live interactive comparison preview card for {@link RecommendationsScreen}.

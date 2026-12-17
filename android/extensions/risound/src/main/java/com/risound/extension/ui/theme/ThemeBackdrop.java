@@ -13,8 +13,8 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.audio.player.PlayerSheet;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.audio.player.ui.PlayerSheet;
+import com.risound.extension.settings.Settings;
 
 /**
  * Puts the chosen theme's animation ({@link ThemeEffect}) on the main screen and makes it for RiSound's screens.

@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -20,7 +20,7 @@ import app.revanced.extension.shared.Utils;
  * cover addresses found for them. The "My Wave" tab shows them after the app was closed, without asking anything again.
  * Only the newest {@link #KEEP} tracks are kept. Written in the background ({@code apply}); read once.
  */
-final class WaveSession {
+public final class WaveSession {
     private static final String PREFERENCES_NAME = "risound_wave_session";
     /** "tracks_v2": the first kept the uploader where the player shows the artist; those are read again. */
     private static final String QUEUE = "queue", CURRENT = "current", TRACKS = "tracks_v2";
@@ -64,12 +64,12 @@ final class WaveSession {
     }
 
     /** Whether every one of the tracks is kept with its artist (in the current form). */
-    static boolean tracksCover(List<String> urns) {
+    public static boolean tracksCover(List<String> urns) {
         return tracks().keySet().containsAll(urns);
     }
 
     /** Title, artist and cover address of the tracks found before, by urn. */
-    static Map<String, String[]> tracks() {
+    public static Map<String, String[]> tracks() {
         return read(TRACKS);
     }
 
@@ -77,7 +77,7 @@ final class WaveSession {
      * The tracks the first version of the list kept, with the uploader in place of the artist: shown while the phone
      * cannot ask for the artist, never written again.
      */
-    static Map<String, String[]> oldTracks() {
+    public static Map<String, String[]> oldTracks() {
         return read("tracks");
     }
 
@@ -102,7 +102,7 @@ final class WaveSession {
      * Adds the tracks found to those known; only the tracks of {@code keepFor} (the wave's) stay, so the file does not
      * grow with every wave.
      */
-    static synchronized void putTracks(Map<String, String[]> found, List<String> keepFor) {
+    public static synchronized void putTracks(Map<String, String[]> found, List<String> keepFor) {
         SharedPreferences preferences = preferences();
         if (preferences == null || found.isEmpty()) return;
         Map<String, String[]> all = tracks();

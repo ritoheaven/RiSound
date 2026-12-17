@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Comparator;
 
-import com.risound.extension.system.shared.AtomicFiles;
+import com.risound.extension.system.shared.data.AtomicFiles;
 
 /**
  * A folder of small JPEG files that keeps the sharp cells of the Wallhaven grid, so scrolling back and opening the

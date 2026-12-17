@@ -1,7 +1,7 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.stats;
 
 import android.content.Context;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Reflect;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
@@ -13,10 +13,10 @@ import java.util.Map;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.UnplayedDownloads;
-import com.risound.extension.ui.recommendations.SongNames;
-import com.risound.extension.ui.recommendations.WaveMemory;
+import com.risound.extension.wave.SongNames;
+import com.risound.extension.wave.WaveMemory;
 import com.risound.extension.audio.scrobble.Scrobbler;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Listening statistics, kept only on this phone. The player reports the start of every track and

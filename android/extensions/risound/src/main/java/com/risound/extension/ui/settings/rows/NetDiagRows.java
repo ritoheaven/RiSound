@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.rows;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -27,7 +27,11 @@ import app.revanced.extension.shared.Utils;
 import com.risound.extension.network.network.CustomDns;
 import com.risound.extension.network.network.NetDiag;
 import com.risound.extension.network.network.NetDiagRunner;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The network diagnostics of the network screen, as on RiSound Desktop: a table with a row per site (the DNS of the
@@ -37,7 +41,7 @@ import com.risound.extension.system.shared.RiSoundDialog;
  * The check runs off the main thread and reports through a weak reference, so a screen that was closed meanwhile is
  * not kept alive by it.
  */
-final class NetDiagRows {
+public final class NetDiagRows {
     private static final int GREEN = 0xFF3DDC84;
     private static final int AMBER = 0xFFFFB300;
     private static final int RED = 0xFFFF5252;
@@ -64,12 +68,12 @@ final class NetDiagRows {
      */
     private static final AtomicReference<NetDiagRunner> RUNNING = new AtomicReference<>();
 
-    NetDiagRows(SettingsUi ui) {
+    public NetDiagRows(SettingsUi ui) {
         this.ui = ui;
         this.activity = ui.activity;
     }
 
-    void addTo(LinearLayout list) {
+    public void addTo(LinearLayout list) {
         startRow = ui.createActionRow(
                 text("Проверить сеть", "Check the network"),
                 text("Для каждого сайта SoundCloud и RiSound: что отвечает DNS телефона, что отвечает свой DNS и "

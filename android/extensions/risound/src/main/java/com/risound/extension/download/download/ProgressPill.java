@@ -1,6 +1,6 @@
 package com.risound.extension.download.download;
 
-import static com.risound.extension.system.shared.Dimens.dp;
+import static com.risound.extension.system.shared.ui.Dimens.dp;
 
 import android.app.Activity;
 import android.graphics.Typeface;
@@ -20,9 +20,10 @@ import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.offline.offline.NativeOffline;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Screens;
+import com.risound.extension.media.Media;
+import com.risound.extension.media.OfflineProgress;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.reflect.Screens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -131,11 +132,11 @@ public final class ProgressPill {
      * is nothing more to wait for. A protected track that SoundCloud keeps "requested" on mobile data does nothing until
      * Wi-Fi comes, and the user was told so; counting it kept "0 of 15" at the bottom for good.
      */
-    private static NativeOffline.Progress progressOf(String id) {
-        if (pending.contains(id) || DownloadProgress.isDownloading(id) || NativeOffline.isJustRequested(id)) {
-            return NativeOffline.Progress.RUNNING;
+    private static OfflineProgress progressOf(String id) {
+        if (pending.contains(id) || DownloadProgress.isDownloading(id) || Media.offline().isJustRequested(id)) {
+            return OfflineProgress.RUNNING;
         }
-        return NativeOffline.progressOf(id);
+        return Media.offline().progressOf(id);
     }
 
     /** How many tracks of the batch are done, and how many only wait for Wi-Fi. */
@@ -216,9 +217,9 @@ public final class ProgressPill {
         if (checkTotal != 0) return;
         List<String> waiting = new ArrayList<>();
         for (String id : batch) {
-            NativeOffline.Progress progress = progressOf(id);
-            if (progress == NativeOffline.Progress.RUNNING) return;
-            if (progress == NativeOffline.Progress.WAITING_FOR_WIFI) waiting.add(id);
+            OfflineProgress progress = progressOf(id);
+            if (progress == OfflineProgress.RUNNING) return;
+            if (progress == OfflineProgress.WAITING_FOR_WIFI) waiting.add(id);
         }
         // What only waits for Wi-Fi stays, to be counted again when it goes on; everything else is done.
         batch.retainAll(waiting);
@@ -261,7 +262,7 @@ public final class ProgressPill {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
-        com.risound.extension.system.shared.AboveBottomBar.attach(current, content, holder, view);
+        com.risound.extension.system.shared.ui.AboveBottomBar.attach(current, content, holder, view);
         return view;
     }
 

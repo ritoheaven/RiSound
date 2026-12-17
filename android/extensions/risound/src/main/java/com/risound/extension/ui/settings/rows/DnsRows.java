@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.rows;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -9,12 +9,18 @@ import android.widget.Toast;
 
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.network.network.CustomDns;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
 
 /**
  * The custom DNS rows of the network screen.
  */
-final class DnsRows {
+public final class DnsRows {
     /** The servers offered. The stored values are the ones of {@link CustomDns}; they are in the saved settings. */
     private enum Preset {
         XBOX(CustomDns.PRESET_XBOX) {
@@ -90,12 +96,12 @@ final class DnsRows {
     private final ReVancedSettingsActivity activity;
     private final SettingsUi ui;
 
-    DnsRows(SettingsUi ui) {
+    public DnsRows(SettingsUi ui) {
         this.ui = ui;
         this.activity = ui.activity;
     }
 
-    void addTo(LinearLayout list) {
+    public void addTo(LinearLayout list) {
         SubRows options = ui.createSubRows();
         list.addView(ui.createToggleRow(
                 text("Свой DNS", "Custom DNS"),

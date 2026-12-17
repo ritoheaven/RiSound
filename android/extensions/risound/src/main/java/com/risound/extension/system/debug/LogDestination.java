@@ -7,7 +7,7 @@ import android.os.Build;
 import java.io.IOException;
 import java.io.OutputStream;
 
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /** Where the log file goes. Nothing is created until {@link #open()}, so a failed attempt can be undone. */
 interface LogDestination {

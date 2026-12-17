@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -37,29 +37,37 @@ import java.util.function.IntFunction;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.AppResources;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.AppResources;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.settings.search.SearchEntry;
-import com.risound.extension.system.shared.HelpBadge;
+import com.risound.extension.system.shared.ui.HelpBadge;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CardLook;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.BoolSetting;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.controls.M3ExpressiveCheckBox;
+import com.risound.extension.ui.settings.controls.M3ExpressiveSlider;
+import com.risound.extension.ui.settings.controls.M3ExpressiveSwitch;
 
 /**
  * The views the settings screens are made of: rows, sliders, buttons, the toolbar. Every look is taken from the
  * SoundCloud resources by name, so the screens follow the app, including the dark theme. It holds the Activity (not the
  * application) because styles and theme attributes are read through its context.
  */
-final class SettingsUi {
+public final class SettingsUi {
     private static final String SWITCH_CLASS = "com.soundcloud.android.ui.components.toggles.SwitchTransparent";
 
-    final ReVancedSettingsActivity activity;
-    final ScreenDecor decor = new ScreenDecor(this);
-    final SearchRecorder search = new SearchRecorder();
+    public final ReVancedSettingsActivity activity;
+    public final ScreenDecor decor = new ScreenDecor(this);
+    public final SearchRecorder search = new SearchRecorder();
 
-    SettingsUi(ReVancedSettingsActivity activity) {
+    public SettingsUi(ReVancedSettingsActivity activity) {
         this.activity = activity;
     }
 
@@ -69,22 +77,22 @@ final class SettingsUi {
      * Tells the search about a row, while the screens are built to fill its index. Returns the entry so the row can
      * add words to it, or null when nothing is being collected.
      */
-    SearchEntry recordForSearch(String title, String description) {
+    public SearchEntry recordForSearch(String title, String description) {
         return search.record(title, description);
     }
 
     /** Work that fills the screen with numbers; it has no use while the screens are only read for the search. */
-    void fillInBackground(Runnable task) {
+    public void fillInBackground(Runnable task) {
         if (!search.isIndexing()) Utils.runOnBackgroundThread(task);
     }
 
     /** The intent that opens one screen of the settings. */
-    Intent screenIntent(String screenId) {
+    public Intent screenIntent(String screenId) {
         return new Intent(activity, ReVancedSettingsActivity.class).putExtra(ReVancedSettingsActivity.EXTRA_SCREEN, screenId);
     }
 
     /** A row that opens another screen; on the main screen it is a section of its own in the search. */
-    ActionRow openScreenRow(String title, String description, String screenId) {
+    public ActionRow openScreenRow(String title, String description, String screenId) {
         search.beginSectionRow(screenId, title, description);
         try {
             ActionRow row = createActionRow(title, description, v -> activity.startActivity(screenIntent(screenId)));
@@ -99,7 +107,7 @@ final class SettingsUi {
      * The row of a section on the main screen: its icon, name, a live one-line summary and an arrow. In the search it
      * is a section of its own.
      */
-    ActionRow createSectionRow(SectionScreen section) {
+    public ActionRow createSectionRow(SectionScreen section) {
         search.beginSectionRow(section.id(), section.title(), section.description());
         try {
             ActionRow row = new ActionRow(this, section.title(), section.summary(), null);
@@ -122,13 +130,13 @@ final class SettingsUi {
     // region Layout
 
     /** The wallpaper if one is shown, else the theme's surface colour. */
-    Drawable screenBackground() {
+    public Drawable screenBackground() {
         Drawable wallpaper = WallpaperStore.background(activity);
         return wallpaper != null ? wallpaper : new ColorDrawable(themeColor("themeColorSurface"));
     }
 
     /** The root of a screen: the background and room for the system bars. */
-    LinearLayout createRoot() {
+    public LinearLayout createRoot() {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(screenBackground());
@@ -146,33 +154,34 @@ final class SettingsUi {
         return root;
     }
 
-    View createToolbar() {
+    public View createToolbar() {
         LinearLayout toolbar = new LinearLayout(activity);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setMinimumHeight(dp(56));
-        toolbar.setPadding(dp(4), 0, dimen("spacing_m"), 0);
+        toolbar.setPadding(dp(20), 0, dp(20), 0);
 
         ImageButton back = new ImageButton(activity);
         back.setImageResource(Utils.getResourceIdentifier(ResourceType.DRAWABLE, "ic_actions_back_primary"));
-        back.setBackgroundResource(themeAttribute(android.R.attr.selectableItemBackgroundBorderless));
+        back.setBackground(ripple(pillRadius()));
+        back.setPadding(dp(8), dp(8), dp(8), dp(8));
         back.setContentDescription(text("Назад", "Back"));
         back.setOnClickListener(v -> activity.onBackPressed());
-        int size = dp(48);
+        int size = dp(40);
         toolbar.addView(back, new LinearLayout.LayoutParams(size, size));
 
         return toolbar;
     }
 
     /** A thin gap that ends the card before it: the rows after it start a new card without a heading. */
-    View createGroupBreak() {
+    public View createGroupBreak() {
         View gap = new View(activity);
         gap.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)));
         return gap;
     }
 
     /** The accent title of a group of rows; the page puts the rows after it into a card. */
-    View createSubHeading(String label) {
+    public View createSubHeading(String label) {
         return new GroupHeading(this, label);
     }
 
@@ -181,7 +190,7 @@ final class SettingsUi {
      *
      * @param iconKey See {@link SettingsIcons}.
      */
-    View createSectionHeader(String iconKey, String title, String summary) {
+    public View createSectionHeader(String iconKey, String title, String summary) {
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -217,12 +226,12 @@ final class SettingsUi {
     // region Look
 
     /** The accent colour of the theme. */
-    int accent() {
+    public int accent() {
         return RiSoundTheme.palette(activity, "special");
     }
 
     /** The colour of secondary text and icons. */
-    int secondary() {
+    public int secondary() {
         return RiSoundTheme.palette(activity, "secondary");
     }
 
@@ -244,17 +253,14 @@ final class SettingsUi {
         return WallpaperStore.isActive() ? Colors.withAlpha(fill, 0xD0) : fill;
     }
 
-    /** The thin outline of a card. */
+    /** The thin outline of a card: the accent at 14%, unless the cards follow the app's own look. */
     int cardStroke() {
-        if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            return Colors.withAlpha(accent(), 0x38);
-        }
-        if (CardLook.isOn()) return CardLook.of(activity).outline;
-        return Colors.withAlpha(accent(), 0x2E);
+        if (!BoolSettings.MATERIAL_EXPRESSIVE.get() && CardLook.isOn()) return CardLook.of(activity).outline;
+        return Colors.withAlpha(accent(), 0x24);
     }
 
     /** The corner radius of a card in pixels. */
-    int cardRadius() {
+    public int cardRadius() {
         if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
             int radius = (int) Math.max(0, Math.min(36, Settings.getLong(Settings.CARDS_RADIUS, 28)));
             return dp(radius);
@@ -264,7 +270,20 @@ final class SettingsUi {
 
     /** The colour of the lines between rows of a card. */
     int dividerColor() {
-        return Colors.withAlpha(themeColor("themeColorPrimary"), 0x1F);
+        return Colors.withAlpha(themeColor("themeColorPrimary"), 0x1A);
+    }
+
+    /** The corner of anything shaped as a pill: only its height limits it. */
+    float pillRadius() {
+        return Dimens.dpExact(activity, DesignTokens.PILL_RADIUS_DP);
+    }
+
+    /** The tap feedback of a row or a button: the accent at 12%, cut to the shape it is drawn in. */
+    public RippleDrawable ripple(float radiusPx) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(radiusPx);
+        return new RippleDrawable(ColorStateList.valueOf(Colors.withAlpha(accent(), 0x1F)), null, mask);
     }
 
     /** Gives a text view one of SoundCloud's text styles by name; without the style it is just in the primary colour. */
@@ -278,40 +297,40 @@ final class SettingsUi {
     }
 
     /** An empty vertical list of views. */
-    LinearLayout createColumn() {
+    public LinearLayout createColumn() {
         LinearLayout group = new LinearLayout(activity);
         group.setOrientation(LinearLayout.VERTICAL);
         return group;
     }
 
-    TextView createText(String styleName, String value) {
+    public TextView createText(String styleName, String value) {
         TextView view = new TextView(activity);
         style(view, styleName);
         view.setText(value);
         return view;
     }
 
-    int themeColor(String attributeName) {
+    public int themeColor(String attributeName) {
         return AppResources.themeColor(activity, Utils.getResourceIdentifier(ResourceType.ATTR, attributeName), 0);
     }
 
-    int themeAttribute(int attribute) {
+    public int themeAttribute(int attribute) {
         TypedValue value = new TypedValue();
         activity.getTheme().resolveAttribute(attribute, value, true);
         return value.resourceId;
     }
 
-    int dimen(String name) {
+    public int dimen(String name) {
         int id = Utils.getResourceIdentifier(ResourceType.DIMEN, name);
         return id == 0 ? dp(16) : activity.getResources().getDimensionPixelSize(id);
     }
 
-    int dp(int value) {
-        return Dimens.dpTruncated(activity, value);
+    public int dp(int value) {
+        return Dimens.dp(activity, value);
     }
 
     /** A small line icon (an arrow, a tick) from points in a unit square. */
-    Drawable lineIcon(float[] points, int color) {
+    public Drawable lineIcon(float[] points, int color) {
         Path path = new Path();
         path.moveTo(points[0], points[1]);
         for (int i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
@@ -330,7 +349,7 @@ final class SettingsUi {
     }
 
     /** Unfolds or folds a drop-down list: the height slides, the arrow turns, the rows appear one after another. */
-    void foldOptions(LinearLayout options, View chevron, boolean open) {
+    public void foldOptions(LinearLayout options, View chevron, boolean open) {
         if (options.getTag() instanceof Animator) ((Animator) options.getTag()).cancel();
         int width = ((View) options.getParent()).getWidth();
         options.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -391,12 +410,12 @@ final class SettingsUi {
 
     // region Rows
 
-    ActionRow createActionRow(String title, String description, View.OnClickListener listener) {
+    public ActionRow createActionRow(String title, String description, View.OnClickListener listener) {
         return createActionRow(title, description, null, listener);
     }
 
     /** @param help A {@link HelpBadge} shown right after the title, or null. */
-    ActionRow createActionRow(String title, String description, View help, View.OnClickListener listener) {
+    public ActionRow createActionRow(String title, String description, View help, View.OnClickListener listener) {
         SettingText parts = SettingText.split(description);
         ActionRow row = new ActionRow(this, title, parts.summary, help);
         row.remember(description);
@@ -412,7 +431,7 @@ final class SettingsUi {
      *
      * @param explanation Shown under the title, may be null.
      */
-    ActionRow createChoiceRow(String title, String explanation, String key, long defaultValue,
+    public ActionRow createChoiceRow(String title, String explanation, String key, long defaultValue,
                               long[] values, String[] labels, Runnable onChange) {
         ActionRow[] row = new ActionRow[1];
         row[0] = createActionRow(title, explanation == null ? "" : explanation, v -> new RiSoundDialog(activity)
@@ -439,7 +458,7 @@ final class SettingsUi {
     }
 
     /** A toggle row showing {@code checked}; every change goes to the listener, nothing is stored here. */
-    ToggleRow createToggleRow(String title, String description, boolean checked,
+    public ToggleRow createToggleRow(String title, String description, boolean checked,
                               CompoundButton.OnCheckedChangeListener listener) {
         SettingText parts = SettingText.split(description);
         ToggleRow row = new ToggleRow(this, title, parts.summary);
@@ -456,12 +475,12 @@ final class SettingsUi {
     }
 
     /** A row bound to a setting: it shows the stored value and stores what the user chooses. */
-    ToggleRow createToggleRow(String title, String description, BoolSetting setting) {
+    public ToggleRow createToggleRow(String title, String description, BoolSetting setting) {
         return createToggleRow(title, description, setting, (CompoundButton.OnCheckedChangeListener) null);
     }
 
     /** As above; {@code then} hears the change after it was stored. May be null. */
-    ToggleRow createToggleRow(String title, String description, BoolSetting setting,
+    public ToggleRow createToggleRow(String title, String description, BoolSetting setting,
                               CompoundButton.OnCheckedChangeListener then) {
         return createToggleRow(title, description, setting.get(), (button, checked) -> {
             setting.set(checked);
@@ -470,12 +489,12 @@ final class SettingsUi {
     }
 
     /** A row bound to a setting that shows {@code group} while it is on; the group takes the state of the setting. */
-    ToggleRow createToggleRow(String title, String description, BoolSetting setting, View group) {
+    public ToggleRow createToggleRow(String title, String description, BoolSetting setting, View group) {
         return createToggleRow(title, description, setting, group, null);
     }
 
     /** As above; {@code then} hears the change after it was stored and the group followed. May be null. */
-    ToggleRow createToggleRow(String title, String description, BoolSetting setting, View group,
+    public ToggleRow createToggleRow(String title, String description, BoolSetting setting, View group,
                               CompoundButton.OnCheckedChangeListener then) {
         group.setVisibility(setting.get() ? View.VISIBLE : View.GONE);
         return createToggleRow(title, description, setting, (button, checked) -> {
@@ -485,7 +504,7 @@ final class SettingsUi {
     }
 
     /** The options of a feature: indented rows that show only while the feature's switch is on. */
-    SubRows createSubRows() {
+    public SubRows createSubRows() {
         return new SubRows(this);
     }
 
@@ -530,7 +549,7 @@ final class SettingsUi {
     }
 
     /** A compact row with a tick on the right, for picking several items of a list. */
-    ToggleRow createCheckRow(String title, boolean checked, CompoundButton.OnCheckedChangeListener listener) {
+    public ToggleRow createCheckRow(String title, boolean checked, CompoundButton.OnCheckedChangeListener listener) {
         ToggleRow row = new ToggleRow(this, title, "");
         row.setMinimumHeight(dp(48));
         row.setSearchEntry(recordForSearch(title, ""));
@@ -559,7 +578,7 @@ final class SettingsUi {
      * @param set Gets (as its first item) a function that moves the slider and its value from outside, without telling
      *            {@code onChange}; or null.
      */
-    SettingRow createSliderRow(String title, String description, int max, int progress,
+    public SettingRow createSliderRow(String title, String description, int max, int progress,
                                IntFunction<String> label, IntConsumer onChange,
                                IntConsumer onRelease, IntConsumer[] set) {
         SettingText parts = SettingText.split(description);
@@ -623,14 +642,14 @@ final class SettingsUi {
     }
 
     /** A button in the look of the dialogs' buttons: the main one filled with the accent. */
-    View createPillButton(String label, boolean main, View.OnClickListener listener) {
+    public View createPillButton(String label, boolean main, View.OnClickListener listener) {
         int accent = RiSoundTheme.palette(activity, "special");
         TextView button = createText("H4.Primary", label);
         button.setGravity(Gravity.CENTER);
         button.setMinHeight(dp(44));
         button.setPadding(dp(24), dp(10), dp(24), dp(10));
         GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(dp(999));
+        shape.setCornerRadius(pillRadius());
         if (main) {
             shape.setColor(accent);
             button.setTextColor(Colors.contrast(accent));
@@ -650,19 +669,7 @@ final class SettingsUi {
             v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
             if (listener != null) listener.onClick(v);
         });
-        if (BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            button.setOnTouchListener((v, event) -> {
-                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                    v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(100)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
-                        || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150)
-                            .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start();
-                }
-                return false;
-            });
-        }
+        DesignTokens.press(button);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.leftMargin = dp(8);

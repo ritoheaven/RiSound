@@ -18,11 +18,11 @@ import java.lang.reflect.Proxy;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.AppResources;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.AppResources;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.text.Lang;
 import com.risound.extension.system.update.UpdateChecker;
 
 /**
@@ -39,7 +39,8 @@ import com.risound.extension.system.update.UpdateChecker;
  */
 public final class AccountSwitch {
     /** SoundCloud's names in the account manager, as {@code SoundCloudTokenOperations} and {@code AccountOperations} use them. */
-    private static final String ACCESS_TOKEN = "access_token";
+    /** Also read by {@link AccountStore}, to tell the account of the running session from others kept. */
+    static final String ACCESS_TOKEN = "access_token";
     private static final String REFRESH_TOKEN = "refresh_token";
     private static final String SCOPE = "scope";
     private static final String EXPIRES_IN = "expires_in";

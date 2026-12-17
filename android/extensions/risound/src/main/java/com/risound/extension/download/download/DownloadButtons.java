@@ -1,8 +1,8 @@
 package com.risound.extension.download.download;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * SoundCloud's own download buttons: "Download" in the menu of a track, a playlist or an album, the button on the

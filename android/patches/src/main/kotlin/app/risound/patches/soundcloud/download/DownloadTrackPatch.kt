@@ -187,12 +187,12 @@ val downloadTrackPatch = bytecodePatch {
             addInstruction(
                 parseTrackIndex + 2,
                 "invoke-static { v$dialogRegister }, " +
-                    "Lcom/risound/extension/audio/player/SleepTimer;->onTrackMenu(Landroid/app/Dialog;)V",
+                    "Lcom/risound/extension/audio/player/ui/SleepTimer;->onTrackMenu(Landroid/app/Dialog;)V",
             )
             addInstruction(
                 0,
                 "invoke-static { p0 }, " +
-                    "Lcom/risound/extension/audio/player/SleepTimer;->setMenuConsumer(Ljava/lang/Object;)V",
+                    "Lcom/risound/extension/audio/player/ui/SleepTimer;->setMenuConsumer(Ljava/lang/Object;)V",
             )
         }
 

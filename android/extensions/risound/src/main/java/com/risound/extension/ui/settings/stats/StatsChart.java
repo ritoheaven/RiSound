@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.stats;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -17,8 +17,8 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.function.LongFunction;
 
-import com.risound.extension.audio.player.ListenBuckets;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.audio.stats.ListenBuckets;
+import com.risound.extension.system.shared.text.Lang;
 import com.risound.extension.ui.theme.ThemeEffect;
 
 /**

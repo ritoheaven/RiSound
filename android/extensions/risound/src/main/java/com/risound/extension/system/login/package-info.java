@@ -14,7 +14,12 @@
  * ({@code misc/account/SignInAccountPatch}): an account Android refuses is retried under another name, and explained.
  *
  * <p>Settings: none. The kept accounts (with their tokens) are in the preferences file {@code RiSound_accounts}, outside
- * the settings backup; their pictures in {@code files/RiSound_accounts}.
+ * the settings backup and encrypted with a key of the Android Keystore ({@code VaultCipher}); their pictures in
+ * {@code files/RiSound_accounts}.
+ *
+ * <p>Per-account data: {@code AccountStore} gives the key of the account in use - its name in the account manager,
+ * {@code <username>-<user id>} - for the stores kept per account (wave memory, dislikes, like limit, like queue), and
+ * takes the data older versions kept for every account at once over to the first account, once.
  *
  * <p>Gotchas: a switch must not use SoundCloud's own sign-out, which ends the session on the server ({@code /sign_out})
  * and kills the kept tokens; it takes the account out of the account manager instead and waits until SoundCloud has

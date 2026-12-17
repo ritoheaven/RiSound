@@ -1,11 +1,17 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.content.Context;
 import android.net.Uri;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.core.TrackEntry;
+import com.risound.extension.download.local.core.TrackTitles;
+import com.risound.extension.download.local.library.ImportActivity;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.io.File;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -13,16 +19,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Rx;
+
+
 
 /**
  * "Export to M3U8" in a playlist's "⋮": the playlist as the screen shows it (local additions and the own order
  * included) written to a file the user picks ({@link M3uPlaylist} for the text). Titles of SoundCloud tracks not known
  * on the phone yet are loaded first, one after another; everything runs in the background.
  */
-final class PlaylistExport {
+public final class PlaylistExport {
     private static final long READ_TIMEOUT_SECONDS = 20;
 
     private PlaylistExport() {
@@ -43,7 +48,7 @@ final class PlaylistExport {
     }
 
     /** Writes the playlist to the document the user chose. */
-    static void write(Context context, String playlistUrn, Uri target) {
+    public static void write(Context context, String playlistUrn, Uri target) {
         Utils.runOnBackgroundThread(() -> {
             List<Object> urns = screenList(playlistUrn);
             if (urns == null) {

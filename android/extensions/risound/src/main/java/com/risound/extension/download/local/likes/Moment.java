@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 /**
  * A point in time as the like window needs it: the wall clock (which a user, a network or a dead battery can set to

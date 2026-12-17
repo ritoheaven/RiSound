@@ -1,8 +1,4 @@
-package com.risound.extension.ui.recommendations;
-
-import android.accounts.Account;
-import android.accounts.AccountManager;
-import android.content.Context;
+package com.risound.extension.wave;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -21,11 +17,10 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.ClientProfiles;
 import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.download.local.BatchActivity;
-import com.risound.extension.system.shared.AppResources;
+import com.risound.extension.download.local.library.BatchActivity;
+import com.risound.extension.system.login.AccountStore;
 
 /**
  * Makes one batch of "My Wave": reads the taste (the playing track, the likes, the tracks heard to a good length),
@@ -256,16 +251,7 @@ final class WaveBuilder {
      * kept per account, so a switch does not seed the wave with another account's taste.
      */
     private static String account() {
-        Context context = Utils.getContext();
-        if (context == null) return "";
-        try {
-            int id = AppResources.identifier(context, "account_type", "string");
-            String type = id != 0 ? context.getString(id) : context.getPackageName() + ".account";
-            Account[] accounts = AccountManager.get(context).getAccountsByType(type);
-            return accounts.length == 0 ? "" : accounts[0].name;
-        } catch (RuntimeException ex) {
-            Logger.printInfo(() -> "My Wave: could not read the account: " + ex);
-            return "";
-        }
+        String owner = AccountStore.currentKey();
+        return owner == null ? "" : owner;
     }
 }

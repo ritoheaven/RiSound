@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.storage;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.graphics.drawable.GradientDrawable;
 import android.text.format.Formatter;
@@ -13,7 +13,9 @@ import android.widget.TextView;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.network.lyrics.LyricsRepository;
 import com.risound.extension.audio.player.StreamCache;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.ui.settings.framework.SettingsGroup;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The card at the top of the storage screen: one bar that shows how the space is shared between the downloaded tracks,

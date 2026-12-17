@@ -1,50 +1,53 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * Ads, subscription offers, the download buttons of SoundCloud and the screenshot sheet. The Upgrade tab is not here:
  * its tick is on the "Bottom bar" screen ({@link BottomBarScreen}) with the other tabs.
  */
-final class AdsScreen extends SectionScreen {
-    static final String ID = "ads";
+public final class AdsScreen extends SectionScreen {
+    public static final String ID = "ads";
 
-    AdsScreen(SettingsUi ui) {
+    public AdsScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Реклама и подписка", "Ads and subscription");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Реклама, предложения Go и Go+, кнопки скачивания, окно скриншота",
                 "Ads, Go and Go+ offers, download buttons, screenshot sheet");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Блок рекламы: ", "Ad block: ")
                 + (BoolSettings.BLOCK_PLAYBACK_ADS.get() ? text("вкл", "on") : text("выкл", "off"));
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "ads";
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Реклама", "Ads")));
         list.addView(ui.createToggleRow(
                 text("Блокировать рекламу", "Block ads"),

@@ -1,7 +1,7 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
-import static com.risound.extension.system.shared.Dimens.dp;
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.ui.Dimens.dp;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.Context;

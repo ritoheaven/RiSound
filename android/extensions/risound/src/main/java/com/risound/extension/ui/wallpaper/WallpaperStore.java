@@ -18,8 +18,8 @@ import java.util.WeakHashMap;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.AtomicFiles;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.data.AtomicFiles;
 
 /**
  * The picture chosen as the app's background: where it is kept, how it is prepared and the one bitmap every

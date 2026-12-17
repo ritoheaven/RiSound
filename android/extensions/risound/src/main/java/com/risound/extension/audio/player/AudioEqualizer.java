@@ -3,8 +3,8 @@ package com.risound.extension.audio.player;
 import java.util.List;
 
 import com.risound.extension.audio.player.dsp.EffectParams;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The equalizer of the player and its settings: ten octave bands, the presets, the preamp. The sound is shaped in software

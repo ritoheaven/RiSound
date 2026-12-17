@@ -28,7 +28,7 @@
  * Per-track records are in the preferences {@code revanced_soundcloud_downloads} ({@code track_uri_}, {@code track_dir_},
  * {@code track_file_}, ...); others: {@code risound_downloaded_playlists}, {@code risound_music_access},
  * {@code risound_played_downloads}, {@code risound_unavailable_tracks}, {@code revanced_soundcloud_download_parts}.
- * The per-track records and {@code risound_played_downloads} go through {@code shared.BatchedPreferences}: changes reach
+ * The per-track records and {@code risound_played_downloads} go through {@code shared.data.BatchedPreferences}: changes reach
  * the disk together, at most every two seconds and when a screen leaves the front; never open those files directly.
  * The set of downloaded ids is read once and kept ({@code DownloadTrackPatch.getDownloadedTracks}, not to be changed).
  *

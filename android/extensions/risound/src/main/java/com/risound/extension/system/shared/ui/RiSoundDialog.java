@@ -1,6 +1,6 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
-import static com.risound.extension.system.shared.Colors.contrast;
+import static com.risound.extension.system.shared.ui.Colors.contrast;
 
 import android.app.Dialog;
 import android.content.Context;
@@ -212,7 +212,7 @@ public class RiSoundDialog {
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(surface);
-        boolean expressive = com.risound.extension.ui.settings.BoolSettings.MATERIAL_EXPRESSIVE.get();
+        boolean expressive = com.risound.extension.settings.BoolSettings.MATERIAL_EXPRESSIVE.get();
         // Dialogs are short and content-sized: cap at half of a typical dialog height so the card never pills.
         shape.setCornerRadius(dp(Math.min(com.risound.extension.ui.theme.CardLook.of(context).radiusDp, 28f)));
         shape.setStroke(Math.max(1, dp(1)), (accent & 0x00FFFFFF) | 0x40000000);

@@ -1,5 +1,6 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.core;
 
+import com.risound.extension.download.local.library.LocalMusic;
 import java.io.File;
 import java.util.List;
 
@@ -16,7 +17,7 @@ final class FileEntry extends Entry {
     }
 
     @Override
-    String stored() {
+    public String stored() {
         return "file:" + path;
     }
 
@@ -32,18 +33,18 @@ final class FileEntry extends Entry {
     }
 
     @Override
-    String trackIdToLoad() {
+    public String trackIdToLoad() {
         return null;
     }
 
     @Override
-    String label(List<LocalMusic.Track> imported, TrackTitles.Snapshot titles) {
+    public String label(List<LocalMusic.Track> imported, TrackTitles.Snapshot titles) {
         for (LocalMusic.Track track : imported) if (track.file.getPath().equals(path)) return track.title;
         return file().getName();
     }
 
     @Override
-    boolean isComplete() {
+    public boolean isComplete() {
         return LocalCovers.hasCover(file());
     }
 }

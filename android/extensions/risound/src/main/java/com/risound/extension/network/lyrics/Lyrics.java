@@ -1,6 +1,6 @@
 package com.risound.extension.network.lyrics;
 
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The text of one song. With timings every line starts at a moment of the track; without them it is plain text.

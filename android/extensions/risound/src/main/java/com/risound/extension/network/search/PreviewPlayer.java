@@ -1,6 +1,6 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.Context;
@@ -11,7 +11,7 @@ import android.media.MediaPlayer;
 
 import app.risound.shaded.newpipe.extractor.stream.AudioStream;
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.system.shared.ui.Toasts;
 
 /**
  * Plays one result of the RiSound search so the user can check it is the right track: a tap starts it, another tap

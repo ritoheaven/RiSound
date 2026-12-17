@@ -14,7 +14,7 @@ import java.util.Iterator;
 import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.AppResources;
+import com.risound.extension.system.shared.ui.AppResources;
 import com.risound.extension.ui.theme.RiSoundTheme.Theme;
 
 /**
@@ -35,6 +35,28 @@ final class ThemeTableBuilder {
     };
     /** The part of the themes that is switched on in the settings (the new player). */
     private static final String PLAYER_SKIN_PART = "playerSkin";
+    /**
+     * Light probe: a developer switch, off in shipped builds (turn it on by setting it to true and building again).
+     * While it is on, the dark half of every colour pair this builder writes (dark_mode_*, dialog_dark,
+     * dark_mode_link, m3_sys_color_dark_*, and the night value of design_bottom_sheet_color,
+     * shared_colors_special_action and the orange palette) gets the theme's light look instead of its dark one. The
+     * part of SoundCloud that reads these tokens then turns light while everything with a fixed colour stays dark,
+     * which shows how much of the interface follows the tokens.
+     * <p>
+     * It does not switch the app to day mode: NightMode, ThemeLifecycle and the night configuration are untouched,
+     * so the -night resources of the app (and of the theme's own injected files) are still the ones read.
+     * <p>
+     * The light look of a role is its tokensLight entry when the theme has one under that name (the design tokens
+     * and the palette roles only partly share names, "surface" among them), else its light palette, and its dark
+     * palette for a role it does not define at all. A theme without tokensLight (risound, scarlet, storm, vinyl)
+     * probes with its light palette like the others.
+     * <p>
+     * Measured on 2026-12-17 on the home screen of the monet theme with the probe on: mean luma 45.1 -> 40.2 and
+     * light pixels 8.0% -> 4.9%, so the screen got darker, not lighter: the light palette has almost no SoundCloud
+     * roles and most of the interface does not follow the overridden tokens. Do not turn it on without a full light
+     * token set and a central Compose hook.
+     */
+    private static final boolean LIGHT_PROBE = false;
 
     private final Context context;
     private final Theme theme;
@@ -80,23 +102,39 @@ final class ThemeTableBuilder {
         ThemeFiles.write(arsc, table.build());
     }
 
+    /**
+     * A colour of a role for the dark half of a pair: the dark look, or the light one while {@link #LIGHT_PROBE} is on.
+     * The light look is the theme's tokensLight entry when it has one of that name, else its light palette, and its
+     * dark palette for a role it does not define at all.
+     */
+    private int night(String role) {
+        if (!LIGHT_PROBE) return theme.color(true, role);
+        if (theme.json.optJSONObject("tokensLight") != null) {
+            int token = theme.token(false, role);
+            if (token != ThemeColors.MISSING) return token;
+        }
+        int light = theme.color(false, role);
+        return light != ThemeColors.MISSING ? light : theme.color(true, role);
+    }
+
     private void addColorTokens() {
+        if (LIGHT_PROBE) Logger.printInfo(() -> "Theme: the light probe is on, the dark tokens get the light look");
         for (String[] token : TOKENS) {
-            overrides.color("dark_mode_" + token[1], theme.color(true, token[0]), null);
+            overrides.color("dark_mode_" + token[1], night(token[0]), null);
             overrides.color("light_mode_" + token[1], theme.color(false, token[0]), null);
         }
-        overrides.color("dialog_dark", theme.color(true, "dialog"), null);
+        overrides.color("dialog_dark", night("dialog"), null);
         // The launcher window that follows the start screen, dark like the start screen in both modes.
         overrides.color("risound_launch_background", theme.surface(true), theme.surface(true));
         // The accent is one colour for both modes in SoundCloud; the night value overrides it in dark mode.
-        overrides.color("shared_colors_special_action", theme.accent(false), theme.accent(true));
+        overrides.color("shared_colors_special_action", theme.accent(false), night("special"));
         // Links («Ещё» under a description, links in texts) in the accent, not SoundCloud's blue.
-        overrides.color("dark_mode_link", theme.accent(true), null);
+        overrides.color("dark_mode_link", night("special"), null);
         overrides.color("light_mode_link", theme.accent(false), null);
 
         // BottomSheetDialog and modal sheet background tokens.
         // SoundCloud's bottom sheets read these tokens for their window background colour.
-        overrides.color("design_bottom_sheet_color", theme.color(false, "dialog"), theme.color(true, "dialog"));
+        overrides.color("design_bottom_sheet_color", theme.color(false, "dialog"), night("dialog"));
         // Scrim behind bottom sheets and dialogs, slightly darkened surface.
         int scrimBase = theme.color(true, "surface");
         int scrimColor = (0xCC << 24)
@@ -105,34 +143,34 @@ final class ThemeTableBuilder {
                 | android.graphics.Color.blue(scrimBase);
         overrides.color("design_scrim_color", scrimColor, scrimColor);
         // Material3 surface container tokens consumed by Compose BottomSheet and AlertDialog.
-        overrides.color("m3_sys_color_dark_surface_container", theme.color(true, "dialog"), null);
+        overrides.color("m3_sys_color_dark_surface_container", night("dialog"), null);
         overrides.color("m3_sys_color_light_surface_container", theme.color(false, "dialog"), null);
-        overrides.color("m3_sys_color_dark_surface_container_high", theme.color(true, "highlight"), null);
+        overrides.color("m3_sys_color_dark_surface_container_high", night("highlight"), null);
         overrides.color("m3_sys_color_light_surface_container_high", theme.color(false, "highlight"), null);
-        overrides.color("m3_sys_color_dark_surface_container_highest", theme.color(true, "highlight"), null);
+        overrides.color("m3_sys_color_dark_surface_container_highest", night("highlight"), null);
         overrides.color("m3_sys_color_light_surface_container_highest", theme.color(false, "highlight"), null);
         // Primary container: tonal accent areas in dialogs and chips.
-        overrides.color("m3_sys_color_dark_primary_container", theme.accent(true), null);
+        overrides.color("m3_sys_color_dark_primary_container", night("special"), null);
         overrides.color("m3_sys_color_light_primary_container", theme.accent(false), null);
 
         // Material3 primary tokens for Compose screens, buttons, and tab indicators
-        overrides.color("m3_sys_color_dark_primary", theme.accent(true), null);
+        overrides.color("m3_sys_color_dark_primary", night("special"), null);
         overrides.color("m3_sys_color_light_primary", theme.accent(false), null);
-        overrides.color("m3_sys_color_dark_on_primary", theme.color(true, "surface"), null);
+        overrides.color("m3_sys_color_dark_on_primary", night("surface"), null);
         overrides.color("m3_sys_color_light_on_primary", theme.color(false, "surface"), null);
 
         // Material3 surface and outline tokens for Compose cards, containers, and dividers
-        overrides.color("m3_sys_color_dark_surface", theme.color(true, "surface"), null);
+        overrides.color("m3_sys_color_dark_surface", night("surface"), null);
         overrides.color("m3_sys_color_light_surface", theme.color(false, "surface"), null);
-        overrides.color("m3_sys_color_dark_surface_variant", theme.color(true, "dialog"), null);
+        overrides.color("m3_sys_color_dark_surface_variant", night("dialog"), null);
         overrides.color("m3_sys_color_light_surface_variant", theme.color(false, "dialog"), null);
-        overrides.color("m3_sys_color_dark_outline", theme.color(true, "imageBorders"), null);
+        overrides.color("m3_sys_color_dark_outline", night("imageBorders"), null);
         overrides.color("m3_sys_color_light_outline", theme.color(false, "imageBorders"), null);
-        overrides.color("m3_sys_color_dark_on_surface", theme.color(true, "primary"), null);
+        overrides.color("m3_sys_color_dark_on_surface", night("primary"), null);
         overrides.color("m3_sys_color_light_on_surface", theme.color(false, "primary"), null);
 
         // SoundCloud SDUI & extended orange palette tokens replaced with theme accent
-        int darkAccent = theme.accent(true);
+        int darkAccent = night("special");
         int lightAccent = theme.accent(false);
         String[] orangeTokens = {
                 "extended_palette_orange_200", "extended_palette_orange_300", "extended_palette_orange_400",

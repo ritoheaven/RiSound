@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * Any folder of the phone or of its SD card that the user picked with the system's folder picker.

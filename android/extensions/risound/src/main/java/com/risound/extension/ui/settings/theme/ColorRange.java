@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
 /**
  * The part of the colour square that a picker offers: saturation from 0 up to {@link #saturationMax}, brightness from

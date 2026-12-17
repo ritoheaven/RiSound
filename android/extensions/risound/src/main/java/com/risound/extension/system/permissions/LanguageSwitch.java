@@ -2,8 +2,8 @@ package com.risound.extension.system.permissions;
 
 import static com.risound.extension.system.permissions.WelcomeViews.rounded;
 import static com.risound.extension.system.permissions.WelcomeViews.textView;
-import static com.risound.extension.system.shared.Colors.inverse;
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.ui.Colors.inverse;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
@@ -17,7 +17,7 @@ import android.widget.TextView;
 
 import java.util.function.Consumer;
 
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

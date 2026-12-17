@@ -10,9 +10,9 @@ import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.CallSlot;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.system.shared.Urns;
+import com.risound.extension.system.shared.work.CallSlot;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.system.shared.text.Urns;
 
 /**
  * The Downloads screen of the library shows the tracks and playlists downloaded by RiSound.

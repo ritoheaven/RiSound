@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.stats;
 
 import java.util.Calendar;
 import java.util.Map;

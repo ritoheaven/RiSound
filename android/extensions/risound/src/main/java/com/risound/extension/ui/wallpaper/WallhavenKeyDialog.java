@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.wallpaper;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Dialog;
 import android.text.InputType;
@@ -13,10 +13,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.HelpBadge;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.HelpBadge;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.ToggleRow;
 import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.ui.wallpaper.Wallhaven;
+import com.risound.extension.settings.Settings;
 
 /**
  * The two rare settings of the Wallhaven catalogue, which live in the filter sheet of {@link WallhavenScreen}: the API

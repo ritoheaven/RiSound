@@ -1,5 +1,13 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.likes.ImportedLikes;
+import com.risound.extension.download.local.playlist.PlaylistChanges;
+import com.risound.extension.download.local.playlist.PlaylistTracks;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.io.File;
 import java.lang.reflect.Method;
 import java.util.LinkedHashSet;
@@ -13,9 +21,6 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Rx;
 
 /**
  * Loading the tracks of imported files from SoundCloud's track repository, which reads the tags of the files.
@@ -23,7 +28,7 @@ import com.risound.extension.system.shared.Rx;
  * Reading is slow, so a track is asked for within a short budget, and what is still missing is loaded one file
  * at a time in the background. The loaded tracks are cached; playlists are told to reload when a batch is done.
  */
-final class LocalTrackLoader {
+public final class LocalTrackLoader {
     private static final Map<String, Object> LOCAL_TRACK_CACHE = new ConcurrentHashMap<>();
     /** Files queued for or in a background load: a list refresh does not queue them again. */
     private static final Set<String> LOADING = ConcurrentHashMap.newKeySet();
@@ -97,12 +102,12 @@ final class LocalTrackLoader {
     }
 
     /** True once the track of an imported file is loaded, so a list can draw it right away. */
-    static boolean isLoaded(Object urn) {
+    public static boolean isLoaded(Object urn) {
         return LOCAL_TRACK_CACHE.containsKey(String.valueOf(urn));
     }
 
     /** Called when many imported files change at once, so no file is shown from a stale cache entry. */
-    static void clearCache() {
+    public static void clearCache() {
         LOCAL_TRACK_CACHE.clear();
         LOAD_FAILED_AT.clear();
         FILES.clear();
@@ -112,7 +117,7 @@ final class LocalTrackLoader {
      * Drops the cached track of one imported file (deleted, or its cover changed). The other files stay loaded, so
      * lists that show them (the likes, the imported playlist) do not empty out and fill again one file at a time.
      */
-    static void forget(File file) {
+    public static void forget(File file) {
         for (Map.Entry<String, LoadedFile> entry : FILES.entrySet()) {
             if (entry.getValue().file.equals(file)) forgetKey(entry.getKey());
         }
@@ -195,7 +200,7 @@ final class LocalTrackLoader {
      * @param urns       The {@code LocalTrackUrn}s.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static void queueAll(Object repository, List<Object> urns) {
+    public static void queueAll(Object repository, List<Object> urns) {
         try {
             Method track = trackMethod(repository);
             Object strategy = Enum.valueOf((Class) strategyClass(repository.getClass().getClassLoader()), "SYNC_MISSING");

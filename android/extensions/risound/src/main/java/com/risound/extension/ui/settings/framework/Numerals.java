@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 /** Counts with their words, in the form Russian wants after the number. */
 public final class Numerals {
@@ -8,18 +8,18 @@ public final class Numerals {
     }
 
     /** "1 день", "3 дня", "30 дней"; a year for 365 days. In English "1 day", "3 days". */
-    static String days(long days) {
+    public static String days(long days) {
         if (days == 365) return text("Год", "A year");
         return text(days + " " + russianForm(days, "день", "дня", "дней"), days + (days == 1 ? " day" : " days"));
     }
 
     /** "1 трек", "3 трека", "5 треков". */
-    static String russianTracks(long count) {
+    public static String russianTracks(long count) {
         return count + " " + russianForm(count, "трек", "трека", "треков");
     }
 
     /** "5 треков" or "5 tracks". */
-    static String tracks(long count) {
+    public static String tracks(long count) {
         return text(russianTracks(count), count + (count == 1 ? " track" : " tracks"));
     }
 

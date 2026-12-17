@@ -1,6 +1,6 @@
 package com.risound.extension.system.permissions;
 
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The language of the greeting while it is on screen. It starts in English and the switch on it picks the other

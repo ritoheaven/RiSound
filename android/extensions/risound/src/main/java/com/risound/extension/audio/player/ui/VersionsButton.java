@@ -1,6 +1,6 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -30,13 +30,19 @@ import java.lang.reflect.Method;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
+import com.risound.extension.audio.player.PlayMode;
+import com.risound.extension.audio.player.PlayModeButton;
+import com.risound.extension.audio.player.PlayQueueApi;
+import com.risound.extension.audio.player.PlaybackEvents;
+import com.risound.extension.audio.player.TrackVersions;
+import com.risound.extension.audio.player.VersionSpeed;
 import com.risound.extension.network.lyrics.LyricsHooks;
-import com.risound.extension.download.local.SoundCloudLikes;
-import com.risound.extension.ui.recommendations.DislikeAction;
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.download.local.likes.SoundCloudLikes;
+import com.risound.extension.wave.DislikeAction;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.reflect.Reflect;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

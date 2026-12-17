@@ -1,11 +1,11 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
+import com.risound.extension.download.download.ClientProfiles;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.risound.extension.download.download.ClientProfiles;
 
 /**
  * Picking the SoundCloud upload of a song another service knows by its artists, title and length (a transfer from

@@ -13,8 +13,8 @@ import java.util.concurrent.TimeUnit;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.audio.player.ListeningStats;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.audio.stats.ListeningStats;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * Scrobbling to ListenBrainz and to Last.fm, each off until the user turns it on in the settings and connects an

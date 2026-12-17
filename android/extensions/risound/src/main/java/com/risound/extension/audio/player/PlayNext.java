@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Getters;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Getters;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * Where "Play next" puts a track. The tracks put next play in the order they were tapped, right after the playing one, and then

@@ -1,6 +1,6 @@
 package com.risound.extension.network.region;
 
-import static com.risound.extension.system.shared.Dimens.dp;
+import static com.risound.extension.system.shared.ui.Dimens.dp;
 
 import android.app.Activity;
 import android.content.Context;
@@ -18,8 +18,8 @@ import android.widget.TextView;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.text.Lang;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

@@ -1,6 +1,6 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -11,12 +11,18 @@ import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.risound.extension.audio.player.AudioEqualizer;
+import com.risound.extension.audio.player.SleepTimerScheduler;
+import com.risound.extension.audio.player.SlowedPlayback;
+import com.risound.extension.audio.player.TrackVersions;
+import com.risound.extension.audio.player.VersionSpeed;
+import com.risound.extension.audio.player.VersionStrength;
 
 import java.util.function.Consumer;
 
 import com.risound.extension.audio.player.dsp.EqualizerChoice;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 
 /**
  * The small window of the versions of a track, opened by {@link VersionsButton}: the speed (normal, slowed, sped up), and

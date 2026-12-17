@@ -1,15 +1,15 @@
 package com.risound.extension.audio.player;
 
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The modes the play mode button cycles through: in order, repeat the queue, repeat the track, shuffled. A mode knows
  * how to read itself off a queue, how to put the queue in it and what the button says for it.
  */
-enum PlayMode {
+public enum PlayMode {
     ORDER("risound_play_mode_order", "По порядку", "In order") {
         @Override
-        void applyTo(Object queueManager) throws Exception {
+        public void applyTo(Object queueManager) throws Exception {
             Object queue = PlayQueueApi.queue(queueManager);
             // Leaving the shuffle goes back to the queue from before it, with what was added since.
             if (PlayQueueApi.isShuffled(queue)) {
@@ -21,19 +21,19 @@ enum PlayMode {
     },
     REPEAT_ALL("risound_play_mode_repeat_all", "Повтор очереди", "Repeat queue") {
         @Override
-        void applyTo(Object queueManager) throws Exception {
+        public void applyTo(Object queueManager) throws Exception {
             PlayQueueApi.setRepeat(queueManager, PlayQueueApi.REPEAT_ALL);
         }
     },
     REPEAT_ONE("risound_play_mode_repeat_one", "Повтор трека", "Repeat track") {
         @Override
-        void applyTo(Object queueManager) throws Exception {
+        public void applyTo(Object queueManager) throws Exception {
             PlayQueueApi.setRepeat(queueManager, PlayQueueApi.REPEAT_ONE);
         }
     },
     SHUFFLE("risound_play_mode_shuffle", "Вперемешку", "Shuffle") {
         @Override
-        void applyTo(Object queueManager) throws Exception {
+        public void applyTo(Object queueManager) throws Exception {
             PlayQueueApi.setRepeat(queueManager, PlayQueueApi.REPEAT_NONE);
             // As SoundCloud's own shuffle button: the tracks after the current one are shuffled.
             Object queue = PlayQueueApi.queue(queueManager);
@@ -82,7 +82,7 @@ enum PlayMode {
     }
 
     /** Puts the play queue of the manager in this mode. Main thread only. */
-    abstract void applyTo(Object queueManager) throws Exception;
+    public abstract void applyTo(Object queueManager) throws Exception;
 
     /** The mode of a queue that has tracks in it: shuffled wins, else what it repeats. */
     static PlayMode of(boolean shuffled, String repeatName) {

@@ -1,6 +1,6 @@
 package com.risound.extension.download.transfer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;

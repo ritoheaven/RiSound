@@ -1,12 +1,13 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-import com.risound.extension.system.shared.Rx;
 
 /**
  * Likes SoundCloud tracks for RiSound's own features, through {@code LikeToggler.toggleTrackLike}, the method the heart
@@ -69,13 +70,36 @@ public final class SoundCloudLikes {
         return target;
     }
 
+    /**
+     * Asks for the local like without waiting for its write to the server: the app writes the like to its database
+     * first, so the heart and "Your likes" show it at once. The request to the server is the daily queue's to hold and
+     * send (see {@code DailyLikeQueue}). Off the main thread.
+     *
+     * @return False when the request could not even be made (no like service yet).
+     */
+    public static boolean requestLocalLike(String urn) {
+        try {
+            Object answer = toggled(urn, true);
+            Rx.subscribeIgnoringErrors(answer, failure ->
+                    Logger.printInfo(() -> "Like queue: the local like of " + urn + " ended: " + failure));
+            return true;
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Like queue: could not ask for the local like of " + urn + ": " + ex);
+            return false;
+        }
+    }
+
     private static Throwable setLiked(String urn, boolean liked) throws Exception {
+        return Rx.awaitCompletable(toggled(urn, liked), ANSWER_SECONDS, TimeUnit.SECONDS);
+    }
+
+    /** The Completable of SoundCloud's own like toggle for the track: it writes the database and sends to the server. */
+    private static Object toggled(String urn, boolean liked) throws Exception {
         Object current = toggler;
-        if (current == null) return new IllegalStateException("No LikeToggler yet");
+        if (current == null) throw new IllegalStateException("No LikeToggler yet");
         Class<?> urnClass = Class.forName(URN, false, current.getClass().getClassLoader());
-        Object answer = current.getClass().getMethod("toggleTrackLike", urnClass, boolean.class)
+        return current.getClass().getMethod("toggleTrackLike", urnClass, boolean.class)
                 .invoke(current, trackUrn(urnClass, urn), liked);
-        return Rx.awaitCompletable(answer, ANSWER_SECONDS, TimeUnit.SECONDS);
     }
 
     private static Object trackUrn(Class<?> urnClass, String urn) throws Exception {

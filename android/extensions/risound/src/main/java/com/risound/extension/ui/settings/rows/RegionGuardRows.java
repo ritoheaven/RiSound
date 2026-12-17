@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.rows;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.text.InputType;
 import android.text.TextUtils;
@@ -17,16 +17,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The countries of the IP country block: a tick for the usual ones and a row for codes of any other.
  */
-final class RegionGuardRows {
+public final class RegionGuardRows {
     private final ReVancedSettingsActivity activity;
     private final SettingsUi ui;
 
-    RegionGuardRows(SettingsUi ui) {
+    public RegionGuardRows(SettingsUi ui) {
         this.ui = ui;
         this.activity = ui.activity;
     }
@@ -48,7 +52,7 @@ final class RegionGuardRows {
     }
 
     /** One tick per country, and a row for codes of any other countries. */
-    void addTo(LinearLayout list) {
+    public void addTo(LinearLayout list) {
         TextView label = ui.createText("H6.Special", text("Страны", "Countries"));
         label.setTextColor(ui.accent());
         label.setTextSize(12);

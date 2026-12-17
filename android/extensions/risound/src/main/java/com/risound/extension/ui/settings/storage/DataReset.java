@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.storage;
 
 import android.content.Context;
 

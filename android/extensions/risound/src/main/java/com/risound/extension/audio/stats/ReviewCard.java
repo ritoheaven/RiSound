@@ -1,6 +1,6 @@
 package com.risound.extension.audio.stats;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -13,8 +13,7 @@ import android.text.TextUtils;
 
 import java.util.List;
 
-import com.risound.extension.audio.player.YearReview;
-import com.risound.extension.ui.settings.Numerals;
+import com.risound.extension.ui.settings.framework.Numerals;
 
 /**
  * The card of the year in review drawn into a picture: the same tiles and lists as the desktop card (time listened,

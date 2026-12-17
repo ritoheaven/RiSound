@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.rows;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 
@@ -12,23 +12,27 @@ import com.risound.extension.audio.player.SlowedPlayback;
 import com.risound.extension.audio.player.TrackVersions;
 import com.risound.extension.audio.player.VersionSpeed;
 import com.risound.extension.audio.player.VersionStrength;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.preview.TrackVersionPreviewCard;
 
 /**
  * The rows of the versions of a track in the playback settings: the speed, how slow and how fast, the reverb and the
  * bass boost. The same choices are in the small window of the button in the full-screen player.
  */
-final class VersionRows {
+public final class VersionRows {
     private final SettingsUi ui;
 
-    VersionRows(SettingsUi ui) {
+    public VersionRows(SettingsUi ui) {
         this.ui = ui;
     }
 
     private ActionRow speedRow;
     private TrackVersionPreviewCard previewCard;
 
-    void addTo(LinearLayout list) {
+    public void addTo(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Версии трека", "Versions of the track")));
         previewCard = new TrackVersionPreviewCard(ui.activity, ui);
         list.addView(previewCard);

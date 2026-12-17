@@ -22,8 +22,8 @@ import com.risound.extension.system.debug.sections.PlaybackFileSection;
 import com.risound.extension.system.debug.sections.SignInEnvironmentSection;
 import com.risound.extension.system.debug.sections.WidgetLogSection;
 import com.risound.extension.system.debug.sections.WidgetStateSection;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.ui.Toasts;
 
 /**
  * "Save the logs": puts the header, the sign-in environment, the widget state, the crashes, the widget log, the

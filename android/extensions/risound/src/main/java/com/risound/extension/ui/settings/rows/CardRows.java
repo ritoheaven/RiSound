@@ -1,11 +1,18 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.rows;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 
 import com.risound.extension.ui.theme.CardLook;
 import com.risound.extension.ui.theme.CardSurfaces;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.ScrollingScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
+import com.risound.extension.ui.settings.preview.CardsPreviewCard;
 
 /**
  * "Cards and outlines" on the appearance screen: the switch, and under it the roundness of the corners, the outline
@@ -13,16 +20,16 @@ import com.risound.extension.ui.theme.CardSurfaces;
  * it is its own preview; the Library and the track lists follow when the user goes back to them
  * ({@link CardSurfaces#onActivityResumed}).
  */
-final class CardRows {
+public final class CardRows {
     private final ReVancedSettingsActivity activity;
     private final SettingsUi ui;
 
-    CardRows(SettingsUi ui) {
+    public CardRows(SettingsUi ui) {
         this.ui = ui;
         this.activity = ui.activity;
     }
 
-    void addTo(LinearLayout list) {
+    public void addTo(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Карточки и рамки", "Cards and outlines")));
         CardsPreviewCard previewCard = new CardsPreviewCard(activity, ui);
         list.addView(previewCard);

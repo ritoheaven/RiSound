@@ -1,14 +1,15 @@
-package com.risound.extension.download.local;
-
-import java.util.List;
+package com.risound.extension.download.local.core;
 
 import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.system.shared.text.Lang;
+import java.util.List;
+
 
 /** A SoundCloud track added to a playlist on this phone. */
-final class TrackEntry extends Entry {
+public final class TrackEntry extends Entry {
     /** Starts the stored text of a SoundCloud track entry, and the urn text of a track. */
-    static final String PREFIX = "soundcloud:tracks:";
+    public static final String PREFIX = "soundcloud:tracks:";
 
     private final String stored;
 
@@ -17,7 +18,7 @@ final class TrackEntry extends Entry {
     }
 
     @Override
-    String stored() {
+    public String stored() {
         return stored;
     }
 
@@ -33,18 +34,18 @@ final class TrackEntry extends Entry {
     }
 
     @Override
-    String trackIdToLoad() {
+    public String trackIdToLoad() {
         return DownloadTrackPatch.parseTrackId(stored);
     }
 
     @Override
-    String label(List<LocalMusic.Track> imported, TrackTitles.Snapshot titles) {
+    public String label(List<LocalMusic.Track> imported, TrackTitles.Snapshot titles) {
         String title = cachedTitle(titles);
         return title != null ? title : Lang.text("Трек SoundCloud ", "SoundCloud track ") + DownloadTrackPatch.parseTrackId(stored);
     }
 
     @Override
-    boolean isComplete() {
+    public boolean isComplete() {
         return true;
     }
 }

@@ -2,5 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="#FF141418" />
-    <corners android:radius="@android:dimen/system_app_widget_background_radius" />
+    <!-- A fixed radius: @android:dimen/system_app_widget_background_radius exists only on API 31+, and this
+         module runs from API 24. The player layout draws its own card in the user's radius over this one. -->
+    <corners android:radius="28dp" />
 </shape>

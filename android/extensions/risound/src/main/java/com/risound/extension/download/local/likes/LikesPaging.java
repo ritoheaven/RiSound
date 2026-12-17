@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

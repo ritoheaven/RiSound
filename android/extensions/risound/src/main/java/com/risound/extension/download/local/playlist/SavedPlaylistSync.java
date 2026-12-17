@@ -1,10 +1,18 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
+import android.app.Activity;
 import android.content.SharedPreferences;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.media.Media;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.data.OwnPlaylists;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.reflect.Rx;
+import com.risound.extension.system.update.UpdateChecker;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,13 +22,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.OwnPlaylists;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.offline.offline.PlaylistPreloader;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Rx;
+
+
 
 /**
  * Keeps the "Imported" playlist in step with the app: makes it on this phone when it is missing, and hides or deletes the
@@ -28,6 +34,8 @@ import com.risound.extension.system.shared.Rx;
  */
 final class SavedPlaylistSync {
     private static final String API = "https://api-v2.soundcloud.com/";
+    /** Between two deletes of copies: a burst is what gets an account rate limited. */
+    private static final long DELETE_PAUSE_MS = 2_000;
     // A new key: the playlist this phone used on the server has become one of the copies.
     private static final String COPIES_DELETED = "saved_playlist_copies_deleted_v3";
     /** Titles this playlist had in any language and version. */
@@ -66,7 +74,7 @@ final class SavedPlaylistSync {
     /** Hides copies made by older versions next to the playlist in use. Checked once. */
     private static void hideOtherCopies(SharedPreferences preferences, String urn) {
         if (preferences.contains(SavedPlaylist.DUPLICATES)) return;
-        List<String> found = findCopies(PlaylistPreloader.libraryItems("LOCAL_ONLY"));
+        List<String> found = findCopies(Media.offline().libraryItems("LOCAL_ONLY"));
         found.remove(urn);
         preferences.edit().putStringSet(SavedPlaylist.DUPLICATES, new HashSet<>(found)).apply();
         Logger.printInfo(() -> "Hidden copies of the saved tracks playlist: " + found.size());
@@ -93,8 +101,9 @@ final class SavedPlaylistSync {
                 return;
             }
             JSONArray playlists = new JSONObject(response[1]).getJSONArray("collection");
-            int deleted = 0, failed = 0;
             List<String> copies = new ArrayList<>();
+            List<String> deletable = new ArrayList<>();
+            List<Long> ids = new ArrayList<>();
             for (int i = 0; i < playlists.length(); i++) {
                 JSONObject playlist = playlists.getJSONObject(i);
                 String copy = "soundcloud:playlists:" + playlist.getLong("id");
@@ -115,23 +124,82 @@ final class SavedPlaylistSync {
                     Logger.printInfo(() -> "Hidden, not deleted: " + copy + " was not made by this app");
                     continue;
                 }
-                int code = DownloadTrackPatch.apiDelete(API + "playlists/" + playlist.getLong("id"));
-                Logger.printInfo(() -> "Deleted the empty copy " + copy + " of the saved tracks playlist: HTTP " + code);
-                if (code / 100 == 2 || code == 404) deleted++; else failed++;
+                deletable.add(copy);
+                ids.add(playlist.getLong("id"));
             }
-            // Until the library syncs, the stored rows of the deleted copies stay hidden.
+            // Until the library syncs, the stored rows of the copies stay hidden (deleted or not).
             Set<String> hidden = new HashSet<>(preferences.getStringSet(SavedPlaylist.DUPLICATES, new HashSet<>()));
             hidden.addAll(copies);
-            SharedPreferences.Editor editor = preferences.edit().putStringSet(SavedPlaylist.DUPLICATES, hidden);
-            // Also when there was nothing to delete: the scan is done, and a later start must not delete
-            // anything again (a playlist the user made with the same title in the meantime).
-            if (failed == 0) editor.putBoolean(COPIES_DELETED, true);
-            editor.apply();
-            int count = deleted;
-            Logger.printInfo(() -> "Empty copies of the saved tracks playlist deleted: " + count);
+            preferences.edit().putStringSet(SavedPlaylist.DUPLICATES, hidden).apply();
+            if (deletable.isEmpty()) {
+                // Also when there was nothing to delete: the scan is done, and a later start must not delete
+                // anything again (a playlist the user made with the same title in the meantime).
+                preferences.edit().putBoolean(COPIES_DELETED, true).apply();
+                Logger.printInfo(() -> "Empty copies of the saved tracks playlist deleted: 0");
+                return;
+            }
+            askToDelete(preferences, deletable, ids);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not delete the copies of the saved tracks playlist", ex);
         }
+    }
+
+    /** Asks once, on the screen in front, before copies are deleted on SoundCloud: no screen, no deletion. */
+    private static void askToDelete(SharedPreferences preferences, List<String> copies, List<Long> ids) {
+        Activity activity = UpdateChecker.resumedActivity();
+        if (activity == null) {
+            Logger.printInfo(() -> "Empty copies of the saved tracks playlist kept: no screen to ask on");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                new RiSoundDialog(activity)
+                        .setTitle(Lang.text("Удалить пустые копии «Импортированные»?",
+                                "Delete the empty copies of \"Imported\"?"))
+                        .setMessage(Lang.text(
+                                "Старые версии приложения оставили на вашем профиле SoundCloud пустые копии плейлиста: "
+                                        + copies.size() + ". Удалить их?",
+                                "Older versions left " + copies.size()
+                                        + " empty copies of the playlist on your SoundCloud profile. Delete them?"))
+                        .setCancelable(false)
+                        .setPositiveButton(Lang.text("Удалить", "Delete"), (dialog, which) ->
+                                Utils.runOnBackgroundThread(() -> deleteCopies(preferences, copies, ids)))
+                        .setNegativeButton(Lang.text("Оставить", "Keep"), (dialog, which) ->
+                                // Asked once: a later start does not ask again; the copies stay hidden in the app.
+                                preferences.edit().putBoolean(COPIES_DELETED, true).apply())
+                        .show();
+            } catch (Exception ex) {
+                Logger.printException(() -> "Could not ask about the copies of the saved tracks playlist", ex);
+            }
+        });
+    }
+
+    /** The confirmed deletes, two seconds apart; a rate limit (429) stops them and the rest is tried next start. */
+    private static void deleteCopies(SharedPreferences preferences, List<String> copies, List<Long> ids) {
+        int deleted = 0, failed = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            try {
+                if (i > 0) Thread.sleep(DELETE_PAUSE_MS);
+                int code = DownloadTrackPatch.apiDelete(API + "playlists/" + ids.get(i));
+                String copy = copies.get(i);
+                Logger.printInfo(() -> "Deleted the empty copy " + copy + " of the saved tracks playlist: HTTP " + code);
+                if (code == 429) {
+                    failed++;
+                    break;
+                }
+                if (code / 100 == 2 || code == 404) deleted++; else failed++;
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                failed++;
+                break;
+            } catch (Exception ex) {
+                failed++;
+                Logger.printException(() -> "Could not delete a copy of the saved tracks playlist", ex);
+            }
+        }
+        if (failed == 0) preferences.edit().putBoolean(COPIES_DELETED, true).apply();
+        int count = deleted;
+        Logger.printInfo(() -> "Empty copies of the saved tracks playlist deleted: " + count);
     }
 
     /**

@@ -1,6 +1,6 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.widget.Toast;
@@ -12,7 +12,9 @@ import java.util.Set;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadPlaylistPatch;
-import com.risound.extension.download.local.SoundCloudLikes;
+import com.risound.extension.download.local.likes.DailyLikeQueue;
+import com.risound.extension.download.local.likes.LikeLimit;
+import com.risound.extension.download.local.likes.SoundCloudLikes;
 
 /**
  * "Like all in the list" of the "My Wave" tab: likes the tracks the list holds at the moment of the tap, one at a time
@@ -20,11 +22,13 @@ import com.risound.extension.download.local.SoundCloudLikes;
  * alone. One run at a time; the work is off the main thread and survives leaving the page. The end says how many of
  * the tracks are in the likes, asked from the server, and says so when SoundCloud refused.
  */
-final class WaveLikes {
+public final class WaveLikes {
     private static final long PAUSE_MS = 250;
     private static final long FAILURE_PAUSE_MS = 3_000;
     /** SoundCloud refused this many likes in a row: it stopped taking them. */
     private static final int FAILURES_IN_ROW = 5;
+    /** The most likes one run gives: a burst is what the server takes an account for. */
+    public static final int MAX_PER_RUN = 25;
 
     private static volatile boolean running;
     private static volatile int total;
@@ -43,10 +47,10 @@ final class WaveLikes {
     }
 
     /** @return False when a run is already going on. */
-    static synchronized boolean start(Context context, List<String> urns) {
+    public static synchronized boolean start(Context context, List<String> urns) {
         if (running) return false;
         Context app = context.getApplicationContext();
-        total = urns.size();
+        total = Math.min(urns.size(), MAX_PER_RUN);
         finished = 0;
         running = true;
         Utils.runOnBackgroundThread(() -> {
@@ -74,14 +78,24 @@ final class WaveLikes {
                     "The likes are not read yet: open the library and try again"));
             return;
         }
-        List<String> plan = WaveBatch.likePlan(urns, already);
-        finished = urns.size() - plan.size();
-        int liked = finished;
+        List<String> all = WaveBatch.likePlan(urns, already);
+        boolean capped = all.size() > MAX_PER_RUN;
+        List<String> plan = capped ? new java.util.ArrayList<>(all.subList(0, MAX_PER_RUN)) : all;
+        total = plan.size();
+        finished = 0;
+        int liked = already.size();
         int failures = 0;
         boolean stopped = false;
+        boolean paused = false;
         Logger.printInfo(() -> "My Wave: liking " + plan.size() + " of " + urns.size() + " tracks");
         for (String urn : plan) {
-            Throwable failure = SoundCloudLikes.like(urn);
+            // The server refused likes, or the day's window is full: the rest of the run would not be kept.
+            if (!LikeLimit.tryAcquire() || !DailyLikeQueue.allowedNow()) {
+                paused = true;
+                break;
+            }
+            // The like is counted in the one window of the account before it is asked for (as the queue's are).
+            Throwable failure = DailyLikeQueue.likeCounted(urn);
             if (failure == null) {
                 failures = 0;
                 liked++;
@@ -99,7 +113,15 @@ final class WaveLikes {
         }
         int inLikes = onServer(urns, liked);
         String summary = WaveBatch.likedSummary(inLikes, urns.size(), stopped);
-        Logger.printInfo(() -> "My Wave: " + summary);
+        if (paused) {
+            summary += text(". Лайки на паузе: дневной лимит SoundCloud или его ограничение, попробуйте позже.",
+                    ". Likes are paused: SoundCloud's daily limit or a restriction, try later.");
+        } else if (capped) {
+            summary += text(". За один раз ставлю не больше " + MAX_PER_RUN + ", запустите ещё раз для остальных.",
+                    ". At most " + MAX_PER_RUN + " a run, run it again for the rest.");
+        }
+        String result = summary;
+        Logger.printInfo(() -> "My Wave: " + result);
         toast(context, summary);
     }
 

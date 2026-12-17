@@ -1,26 +1,27 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.download.ClientProfiles;
+import com.risound.extension.download.local.ui.LocalActivity;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.ClientProfiles;
+
 
 /**
  * Downloads a list of tracks through the RiSound search, for filling a playlist from a computer:
  * <pre>
  * adb push list.txt /sdcard/Android/data/PACKAGE/files/batch/list.txt
- * adb shell am start -n PACKAGE/com.risound.extension.download.local.BatchActivity --es file list.txt --es playlist "Title"
+ * adb shell am start -n PACKAGE/com.risound.extension.download.local.library.BatchActivity --es file list.txt --es playlist "Title"
  * </pre>
  * Each line of the list is {@code artist<TAB>title}. Only a result by the same artist with a matching
  * title is downloaded. Progress goes to {@code list.txt.report}; lines already reported as done are

@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -15,20 +15,24 @@ import android.widget.TextView;
 
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.DesignTokens;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.storage.DataReset;
+import com.risound.extension.ui.settings.transfer.TransferScreen;
 
 /** A screen that is a list under a toolbar, in a scroll view. */
-abstract class ScrollingScreen extends SettingsScreen {
+public abstract class ScrollingScreen extends SettingsScreen {
     private static final java.util.Map<String, Integer> SAVED_SCROLL_POSITIONS = new java.util.HashMap<>();
     private ScrollView screenScroll;
 
-    ScrollingScreen(SettingsUi ui) {
+    public ScrollingScreen(SettingsUi ui) {
         super(ui);
     }
 
     /** A screen with the toolbar and a scrolling list. Returns the root; the list is the last child of the scroll view. */
-    LinearLayout createScreen(LinearLayout[] listOut) {
+    protected LinearLayout createScreen(LinearLayout[] listOut) {
         LinearLayout root = ui.createRoot();
         root.addView(ui.createToolbar());
 
@@ -60,7 +64,7 @@ abstract class ScrollingScreen extends SettingsScreen {
     }
 
     @Override
-    void onSaveInstanceState(android.os.Bundle outState) {
+    public void onSaveInstanceState(android.os.Bundle outState) {
         super.onSaveInstanceState(outState);
         if (screenScroll != null) {
             int y = screenScroll.getScrollY();
@@ -71,13 +75,13 @@ abstract class ScrollingScreen extends SettingsScreen {
         }
     }
 
-    void saveCurrentScroll() {
+    public void saveCurrentScroll() {
         if (screenScroll != null && this instanceof SectionScreen) {
             SAVED_SCROLL_POSITIONS.put(((SectionScreen) this).id(), screenScroll.getScrollY());
         }
     }
 
-    View createTitle(String title, boolean withLogo) {
+    protected View createTitle(String title, boolean withLogo) {
         LinearLayout titleRow = new LinearLayout(activity);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -107,17 +111,15 @@ abstract class ScrollingScreen extends SettingsScreen {
             // Clickable version pill opening update history
             TextView versionChip = new TextView(activity);
             versionChip.setText("v" + com.risound.extension.system.update.UpdateChecker.VERSION);
-            versionChip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-            versionChip.setTypeface(android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD));
-            versionChip.setTextColor(ui.themeColor("themeColorPrimary"));
+            DesignTokens.caption(versionChip, ui.secondary());
             versionChip.setGravity(Gravity.CENTER_VERTICAL);
             versionChip.setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3));
             GradientDrawable chipBg = new GradientDrawable();
-            chipBg.setCornerRadius(ui.dp(100));
-            chipBg.setColor(0x18FFFFFF);
-            chipBg.setStroke(Math.max(1, ui.dp(1)), com.risound.extension.system.shared.Colors.withAlpha(accent, 0x44));
+            chipBg.setCornerRadius(ui.pillRadius());
+            chipBg.setColor(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x1F));
+            chipBg.setStroke(Math.max(1, ui.dp(1)), com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x44));
             android.graphics.drawable.RippleDrawable chipRipple = new android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(com.risound.extension.system.shared.Colors.withAlpha(accent, 0x33)),
+                    android.content.res.ColorStateList.valueOf(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x1F)),
                     chipBg, null);
             versionChip.setBackground(chipRipple);
             versionChip.setClickable(true);
@@ -141,12 +143,11 @@ abstract class ScrollingScreen extends SettingsScreen {
             backupBtn.setColorFilter(accent);
             int p = ui.dp(8);
             backupBtn.setPadding(p, p, p, p);
-            GradientDrawable btnBg = new GradientDrawable();
-            btnBg.setColor(0x18FFFFFF);
-            btnBg.setCornerRadius(ui.dp(12));
-            backupBtn.setBackground(btnBg);
+            backupBtn.setBackground(ui.ripple(ui.dp(20)));
+            backupBtn.setContentDescription(com.risound.extension.system.shared.text.Lang.text(
+                    "Резервная копия настроек", "Back up settings"));
             backupBtn.setOnClickListener(v -> activity.startActivity(ui.screenIntent(TransferScreen.ID)));
-            LinearLayout.LayoutParams backupParams = new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36));
+            LinearLayout.LayoutParams backupParams = new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40));
             backupParams.rightMargin = ui.dp(6);
             titleRow.addView(backupBtn, backupParams);
 
@@ -154,23 +155,22 @@ abstract class ScrollingScreen extends SettingsScreen {
             ImageView resetBtn = new ImageView(activity);
             android.graphics.drawable.Drawable resetIcon = SettingsIcons.icon(activity, "retry");
             if (resetIcon != null) resetBtn.setImageDrawable(resetIcon);
-            resetBtn.setColorFilter(0x88FFFFFF);
+            resetBtn.setColorFilter(ui.secondary());
             resetBtn.setPadding(p, p, p, p);
-            GradientDrawable resetBg = new GradientDrawable();
-            resetBg.setColor(0x18FFFFFF);
-            resetBg.setCornerRadius(ui.dp(12));
-            resetBtn.setBackground(resetBg);
+            resetBtn.setBackground(ui.ripple(ui.dp(20)));
+            resetBtn.setContentDescription(com.risound.extension.system.shared.text.Lang.text(
+                    "Сброс кэша приложения", "Reset app cache"));
             resetBtn.setOnClickListener(v -> {
                 new RiSoundDialog(activity)
-                        .setTitle(com.risound.extension.system.shared.Lang.text("Сброс кэша приложения", "Reset app cache"))
-                        .setMessage(com.risound.extension.system.shared.Lang.text(
+                        .setTitle(com.risound.extension.system.shared.text.Lang.text("Сброс кэша приложения", "Reset app cache"))
+                        .setMessage(com.risound.extension.system.shared.text.Lang.text(
                                 "Очистить временный кэш SoundCloud и обновить списки треков? Ваши настройки, импортированные треки и логин сохранятся.",
                                 "Clear temporary SoundCloud cache and refresh track lists? Settings, imported tracks, and login will be kept."))
-                        .setPositiveButton(com.risound.extension.system.shared.Lang.text("Сбросить", "Reset"), (d, w) -> {
+                        .setPositiveButton(com.risound.extension.system.shared.text.Lang.text("Сбросить", "Reset"), (d, w) -> {
                             // Deleting the data takes seconds and must not run on the main thread: the app froze
                             // until Android offered to close it. The app restarts when it is done.
                             android.content.Context context = activity.getApplicationContext();
-                            android.widget.Toast.makeText(activity, com.risound.extension.system.shared.Lang.text(
+                            android.widget.Toast.makeText(activity, com.risound.extension.system.shared.text.Lang.text(
                                     "Очищаю кэш…", "Clearing cache…"), android.widget.Toast.LENGTH_LONG).show();
                             Utils.runOnBackgroundThread(() -> {
                                 try {
@@ -185,7 +185,7 @@ abstract class ScrollingScreen extends SettingsScreen {
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();
             });
-            LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36));
+            LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40));
             titleRow.addView(resetBtn, resetParams);
         }
         return titleRow;
@@ -193,7 +193,7 @@ abstract class ScrollingScreen extends SettingsScreen {
 
     /** Scrolls to the row the search led to and lets it glow in the theme's accent a couple of times. */
     @Override
-    void revealRow(String title) {
+    public void revealRow(String title) {
         if (screenScroll == null || screenScroll.getChildCount() == 0) return;
         View content = screenScroll.getChildAt(0);
         View row = findRow(content, title);

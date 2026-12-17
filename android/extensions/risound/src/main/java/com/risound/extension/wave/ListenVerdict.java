@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 /**
  * What one listen says about the taste. Switched off in the first seconds is a no: such a track is never offered again

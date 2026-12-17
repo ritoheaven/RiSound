@@ -1,9 +1,9 @@
 package com.risound.extension.audio.player;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.ui.recommendations.MyWave;
-import com.risound.extension.ui.recommendations.WaveMemory;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.wave.MyWave;
+import com.risound.extension.wave.WaveMemory;
 
 /**
  * Injection points of SoundCloud's player that more than one feature follows: an item starts, the player reports its

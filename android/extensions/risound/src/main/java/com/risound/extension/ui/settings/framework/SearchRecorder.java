@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import com.risound.extension.ui.settings.search.SearchEntry;
 import com.risound.extension.ui.settings.search.SearchIndex;
@@ -7,7 +7,7 @@ import com.risound.extension.ui.settings.search.SearchIndex;
  * Collects the rows of the settings screens for the search while the screens are built off screen. When nothing
  * collects, every method does nothing, so a screen built to be shown costs nothing extra.
  */
-final class SearchRecorder {
+public final class SearchRecorder {
     private SearchIndex collector;
     /** The section being built for the index, null for the main screen. */
     private SectionScreen section;
@@ -34,7 +34,7 @@ final class SearchRecorder {
     }
 
     /** True while the screens are only read for the search. */
-    boolean isIndexing() {
+    public boolean isIndexing() {
         return indexing;
     }
 

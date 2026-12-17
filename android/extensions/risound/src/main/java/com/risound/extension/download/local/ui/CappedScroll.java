@@ -1,17 +1,17 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.ui;
 
 import android.content.Context;
 import android.view.MotionEvent;
 import android.widget.ScrollView;
 
 /** A list that scrolls inside the dialog's own scrolling body, and keeps the touches that are meant for it. */
-final class CappedScroll extends ScrollView {
+public final class CappedScroll extends ScrollView {
     int limit = Integer.MAX_VALUE;
     /** Runs once the list was scrolled or laid out again, to ask for the covers that came into view. */
-    Runnable onViewportChanged;
+    public Runnable onViewportChanged;
     private boolean viewportPending;
 
-    CappedScroll(Context context) {
+    public CappedScroll(Context context) {
         super(context);
     }
 

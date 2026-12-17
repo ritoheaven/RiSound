@@ -16,8 +16,8 @@ import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.returnType
 
-private const val SHEET_CLASS_DESCRIPTOR = "Lcom/risound/extension/audio/player/PlayerSheet;"
-private const val LAYERS_CLASS_DESCRIPTOR = "Lcom/risound/extension/audio/player/PlayerArtworkLayers;"
+private const val SHEET_CLASS_DESCRIPTOR = "Lcom/risound/extension/audio/player/ui/PlayerSheet;"
+private const val LAYERS_CLASS_DESCRIPTOR = "Lcom/risound/extension/audio/player/ui/PlayerArtworkLayers;"
 
 private const val ARTWORK_VIEW = "Lcom/soundcloud/android/artwork/PlayerTrackArtworkView;"
 private const val SHAPEABLE_IMAGE_VIEW = "Lcom/google/android/material/imageview/ShapeableImageView;"

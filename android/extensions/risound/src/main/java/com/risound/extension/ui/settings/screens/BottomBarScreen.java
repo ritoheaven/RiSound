@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.view.Gravity;
@@ -16,47 +16,53 @@ import java.util.List;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.ui.navbar.TabChoice;
 import com.risound.extension.ui.navbar.TabKind;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.BoolSetting;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.ToggleRow;
 
 /**
  * Which tabs the bottom bar of SoundCloud has: a tick per tab, Library always on. A change applies after the app
  * restarts, and the screen offers the restart as soon as something changed. Hooks: {@code navbar/BottomTabs}.
  */
-final class BottomBarScreen extends SectionScreen {
-    static final String ID = "bottombar";
+public final class BottomBarScreen extends SectionScreen {
+    public static final String ID = "bottombar";
 
-    BottomBarScreen(SettingsUi ui) {
+    public BottomBarScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Нижняя панель", "Bottom bar");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Какие вкладки показывать внизу, в каком порядке и на какой запускаться",
                 "Which tabs the bottom bar shows, in what order, and which one the app starts on");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "home";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("вкладки панель меню навигация лента убрать скрыть порядок переставить стартовая запуск главная поиск библиотека upgrade",
                 "tabs bar menu navigation feed remove hide order reorder move start launch home search library upgrade");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         int shown = 1;
         for (TabKind kind : TabKind.values()) if (!kind.hiddenSetting().get()) shown++;
         if (!BoolSettings.HIDE_UPGRADE_TAB.get()) shown++;
@@ -65,7 +71,7 @@ final class BottomBarScreen extends SectionScreen {
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Вкладки", "Tabs")));
         TextView note = ui.createText("Body.Secondary", text(
                 "Отметьте вкладки, которые нужны, и стрелками расставьте их в нужном порядке. Библиотека остаётся "

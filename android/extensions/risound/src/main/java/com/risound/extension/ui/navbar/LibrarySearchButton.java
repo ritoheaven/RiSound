@@ -9,8 +9,8 @@ import android.view.ViewGroup;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.system.shared.text.Lang;
 import com.risound.extension.system.update.UpdateChecker;
 
 /**

@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.stats;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -14,57 +14,62 @@ import java.util.List;
 import java.util.TimeZone;
 
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.audio.player.ListenBuckets;
-import com.risound.extension.audio.player.ListeningStats;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.audio.stats.ListenBuckets;
+import com.risound.extension.audio.stats.ListeningStats;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.audio.stats.ReviewDialogs;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.Numerals;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsGroup;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * What was listened to and for how long, kept on this phone only. The results are three cards: the totals with a bar
  * chart of the time by day, month or year, the top tracks and the top artists, each top a ranked list whose thin bar
  * shows the plays against the most played.
  */
-final class StatsScreen extends SectionScreen {
-    static final String ID = "stats";
+public final class StatsScreen extends SectionScreen {
+    public static final String ID = "stats";
 
-    StatsScreen(SettingsUi ui) {
+    public StatsScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Статистика прослушиваний", "Listening statistics");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Сколько и что вы слушали — только на этом телефоне", "What and how much you listened to, on this phone only");
     }
 
     @Override
-    boolean searched() {
+    public boolean searched() {
         return false;
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "stats";
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return ListeningStats.isEnabled() ? text("Сбор включён, данные только на телефоне", "Collecting, data stays on the phone")
                 : text("Сбор выключен", "Collection is off");
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         // The cards of the numbers are filled in the background.
         LinearLayout content = ui.createColumn();
         list.addView(ui.createSubHeading(text("Сбор", "Collection")));

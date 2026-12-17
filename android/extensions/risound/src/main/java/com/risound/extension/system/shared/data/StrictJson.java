@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.data;
 
 import java.io.IOException;
 import java.util.ArrayList;

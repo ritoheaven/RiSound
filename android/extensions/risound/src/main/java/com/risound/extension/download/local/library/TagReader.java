@@ -1,10 +1,12 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.MediaMetadataRetriever;
 import android.os.SystemClock;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalPrefs;
 import java.io.File;
 import java.util.HashSet;
 import java.util.Locale;
@@ -13,8 +15,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
+
 
 /**
  * The tags the search and the order of "Imported" need: title, artist, album, year, track number and bit rate of each

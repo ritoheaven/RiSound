@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
 
 import java.util.ArrayList;
 import java.util.Collection;

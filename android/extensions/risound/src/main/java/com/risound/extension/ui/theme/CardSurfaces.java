@@ -24,11 +24,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.audio.player.MiniPlayerRipple;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.audio.player.ui.MiniPlayerRipple;
+import com.risound.extension.system.shared.ui.Colors;
 import kotlin.Unit;
 
-import com.risound.extension.system.shared.KotlinUnit;
+import com.risound.extension.system.shared.reflect.KotlinUnit;
 import kotlin.jvm.functions.Function1;
 
 /**
@@ -199,7 +199,7 @@ public final class CardSurfaces {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(card.fill);
         shape.setCornerRadius(shapeRadius);
-        if (com.risound.extension.ui.settings.BoolSettings.CARDS_ENABLED.get() && card.outline != 0) {
+        if (com.risound.extension.settings.BoolSettings.CARDS_ENABLED.get() && card.outline != 0) {
             shape.setStroke(Math.max(1, Math.round(density)), card.outline);
         }
         GradientDrawable mask = new GradientDrawable();
@@ -556,7 +556,7 @@ public final class CardSurfaces {
             Canvas canvas = AndroidCanvas_androidKt.getNativeCanvas(drawing.getCanvas());
             bounds.set(side, ends, width - side, height - ends);
             if ((card.fill >>> 24) != 0) canvas.drawRoundRect(bounds, radius, radius, fill);
-            if (com.risound.extension.ui.settings.BoolSettings.CARDS_ENABLED.get() && card.outline != 0) {
+            if (com.risound.extension.settings.BoolSettings.CARDS_ENABLED.get() && card.outline != 0) {
                 float half = line.getStrokeWidth() / 2f;
                 bounds.inset(half, half);
                 canvas.drawRoundRect(bounds, Math.max(0f, radius - half), Math.max(0f, radius - half), line);

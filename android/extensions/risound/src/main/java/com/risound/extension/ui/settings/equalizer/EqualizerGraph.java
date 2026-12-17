@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.equalizer;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -16,7 +16,7 @@ import android.view.animation.DecelerateInterpolator;
 
 import java.util.Locale;
 
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The equalizer as a curve: a smooth line through the band levels with a soft fill under it, a handle on every

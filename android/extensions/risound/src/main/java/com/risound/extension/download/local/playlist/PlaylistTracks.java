@@ -1,8 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.ResourceType;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.download.local.core.LocalPrefs;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.core.TrackEntry;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,11 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.ResourceType;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.Rx;
+
 
 /**
  * The tracks each playlist shows, local additions included, remembered on this device.
@@ -205,7 +208,7 @@ public final class PlaylistTracks {
     }
 
     /** The playlists that hold an imported file. */
-    static List<String> playlistsWithImportedTracks() {
+    public static List<String> playlistsWithImportedTracks() {
         load();
         List<String> result = new ArrayList<>();
         for (Map.Entry<String, List<String>> entry : lists.entrySet()) {
@@ -344,7 +347,7 @@ public final class PlaylistTracks {
      *
      * @param count The number of tracks SoundCloud gives.
      */
-    static int shownCount(String playlistUrn, int count) {
+    public static int shownCount(String playlistUrn, int count) {
         load();
         return withLocalTracks(playlistUrn, count);
     }
@@ -354,7 +357,7 @@ public final class PlaylistTracks {
      *
      * @param count The number of tracks SoundCloud gives.
      */
-    static int serverCount(String playlistUrn, int count) {
+    public static int serverCount(String playlistUrn, int count) {
         load();
         Integer server = serverSizes.get(playlistUrn);
         return server == null ? count : Math.max(count, server);

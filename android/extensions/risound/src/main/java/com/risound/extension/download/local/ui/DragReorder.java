@@ -1,9 +1,8 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.ui;
 
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import com.risound.extension.system.shared.Reflect;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -11,7 +10,8 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.system.shared.reflect.Reflect;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-import app.revanced.extension.shared.Logger;
+
 
 /**
  * Drag to rearrange rows of a SoundCloud list: a long press starts the rearrange mode, the rows wiggle

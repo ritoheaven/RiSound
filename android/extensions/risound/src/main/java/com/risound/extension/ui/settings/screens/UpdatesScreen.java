@@ -1,64 +1,70 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Intent;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.update.UpdateChecker;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.storage.DataReset;
+import com.risound.extension.ui.settings.transfer.SettingsTransferRows;
 
 /**
  * Update checks, links to the project, the backup of the settings to a file ({@link SettingsTransferRows}) and the reset
  * of SoundCloud's data.
  */
-final class UpdatesScreen extends SectionScreen {
-    static final String ID = "updates";
+public final class UpdatesScreen extends SectionScreen {
+    public static final String ID = "updates";
 
     /** Export and import of the settings; the file picker answers to this screen. */
     private final SettingsTransferRows transfer;
 
-    UpdatesScreen(SettingsUi ui) {
+    public UpdatesScreen(SettingsUi ui) {
         super(ui);
         transfer = new SettingsTransferRows(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Обновления и данные", "Updates and data");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Версия " + UpdateChecker.VERSION + ", проверка обновлений, резервная копия настроек, сброс данных SoundCloud",
                 "Version " + UpdateChecker.VERSION + ", update check, settings backup, SoundCloud data reset");
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("экспорт импорт настроек резервная копия бэкап перенос на новый телефон переустановка восстановить",
                 "export import settings backup restore transfer new phone reinstall");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Версия ", "Version ") + UpdateChecker.VERSION;
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "update";
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Версия", "Version")));
         list.addView(ui.createActionRow(
                 text("Проверить обновления", "Check for updates"),
@@ -113,7 +119,7 @@ final class UpdatesScreen extends SectionScreen {
     }
 
     @Override
-    void onActivityResult(int requestCode, int resultCode, Intent data) {
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
         transfer.onActivityResult(requestCode, resultCode, data);
     }
 

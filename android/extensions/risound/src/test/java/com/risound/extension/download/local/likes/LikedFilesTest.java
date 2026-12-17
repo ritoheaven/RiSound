@@ -1,14 +1,14 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
-
 import org.junit.Test;
+
+
 
 public class LikedFilesTest {
     private static final File SONG = new File("/imported/Night Drive.mp3");

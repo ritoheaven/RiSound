@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Comparator;
 
-import com.risound.extension.system.shared.AtomicFiles;
+import com.risound.extension.system.shared.data.AtomicFiles;
 
 /**
  * Answers of the lyrics search kept on the phone, one small file per track named after its URN, so a track that was

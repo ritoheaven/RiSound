@@ -1,9 +1,9 @@
 package com.risound.extension.ui.wallpaper;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.ComposeFollow;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.ComposeFollow;
 
 /**
  * What lies behind SoundCloud's top bar (the back button, "Search in …", the filter) over the wallpaper, chosen in

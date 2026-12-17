@@ -18,7 +18,7 @@ import com.risound.extension.system.debug.sections.CrashSection;
 import com.risound.extension.system.debug.sections.HeaderSection;
 import com.risound.extension.system.debug.sections.LogcatSection;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 /** Launcher and manual log export in a process without SoundCloud's application graph or screen hooks. */
 public final class RecoveryActivity extends Activity {

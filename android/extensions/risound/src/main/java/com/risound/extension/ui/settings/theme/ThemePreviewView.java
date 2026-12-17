@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -13,7 +13,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CustomTheme;
 import com.risound.extension.ui.theme.ThemeEffect;

@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.view.Gravity;
@@ -9,9 +9,10 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CustomTheme;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The drawing of the app that stays on top of {@link CustomThemeScreen} while its settings scroll below. A theme that

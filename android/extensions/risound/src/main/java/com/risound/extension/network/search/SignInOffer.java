@@ -1,12 +1,12 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.system.permissions.WelcomePermissions;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 
 /** The question "Sign in to YouTube Music?" for a track that YouTube gives only to an account. */
 final class SignInOffer {

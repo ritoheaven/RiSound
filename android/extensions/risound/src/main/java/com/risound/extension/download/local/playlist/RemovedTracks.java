@@ -1,7 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.content.SharedPreferences;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.download.local.core.Entry;
+import com.risound.extension.download.local.core.LocalPrefs;
+import com.risound.extension.download.local.core.PositionStore;
+import com.risound.extension.download.local.core.TrackEntry;
+import com.risound.extension.download.local.library.DownloadImporter;
+import com.risound.extension.download.local.library.TrackAnswer;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,9 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.DownloadTrackPatch;
+
 
 /**
  * Tracks that SoundCloud deleted keep their place in playlists.
@@ -33,7 +39,7 @@ import com.risound.extension.download.download.DownloadTrackPatch;
  */
 @SuppressWarnings("unused")
 public final class RemovedTracks {
-    static final String PREFERENCES_NAME = "risound_removed_tracks";
+    public static final String PREFERENCES_NAME = "risound_removed_tracks";
     /** The SoundCloud tracks of a playlist, one urn per line, in SoundCloud's order. */
     private static final String SNAPSHOT_PREFIX = "snapshot_";
     /** Deleted tracks kept in a playlist: urn to its position. */
@@ -43,7 +49,7 @@ public final class RemovedTracks {
     /** Deleted tracks that were not downloaded: shown greyed out. */
     private static final String DELETED = "deleted";
 
-    static final String TRACK_PREFIX = TrackEntry.PREFIX;
+    public static final String TRACK_PREFIX = TrackEntry.PREFIX;
     private static final String TRACK_URL = "https://api-v2.soundcloud.com/tracks/";
     /** A sync that returns far fewer tracks may be broken; at most this many tracks are checked at once. */
     private static final int MAX_CHECKS = 30;
@@ -247,12 +253,12 @@ public final class RemovedTracks {
     /** The empty reads of each playlist in a row, while its kept list is not empty. */
     private static final java.util.Map<String, Integer> emptyReads = new java.util.concurrent.ConcurrentHashMap<>();
 
-    static void rememberTitle(String urn, String title, String artist) {
+    public static void rememberTitle(String urn, String title, String artist) {
         DownloadImporter.rememberTitle(urn, title, artist);
     }
 
     /** Whether the title of this track is still to be remembered: a downloaded track not titled in this run. */
-    static boolean wantsTitle(String urn) {
+    public static boolean wantsTitle(String urn) {
         return DownloadImporter.wantsTitle(urn);
     }
 

@@ -1,6 +1,8 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
+
+import com.risound.extension.audio.player.TimerFormat;
 
 /** "In time": the music stops after hours and minutes counted from now. The value is the minutes to wait. */
 final class InTimeMode implements TimerMode {

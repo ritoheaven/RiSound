@@ -1,7 +1,7 @@
 package com.risound.extension.network.region;
 
-import static com.risound.extension.system.shared.Dimens.dp;
-import static com.risound.extension.system.shared.Dimens.dpExact;
+import static com.risound.extension.system.shared.ui.Dimens.dp;
+import static com.risound.extension.system.shared.ui.Dimens.dpExact;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -19,8 +19,8 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import com.risound.extension.system.shared.HelpBadge;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.ui.HelpBadge;
+import com.risound.extension.system.shared.text.Lang;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

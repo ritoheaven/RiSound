@@ -1,9 +1,10 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.core;
 
 import android.content.SharedPreferences;
-
-import org.json.JSONObject;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.network.network.RegionGuard;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -11,17 +12,16 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import org.json.JSONObject;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.network.network.RegionGuard;
+
+
 
 /**
  * Titles of SoundCloud tracks that were added to playlists on this phone, cached so the lists can name them
  * offline. One worker loads the missing ones one after another.
  */
-final class TrackTitles {
+public final class TrackTitles {
     private static final String TITLES = "titles";
     private static final String TRACK_URL = "https://api-v2.soundcloud.com/tracks/";
 
@@ -33,7 +33,7 @@ final class TrackTitles {
     }
 
     /** The cached titles read once, for a whole list: reading them again for every entry parses the whole map each time. */
-    static final class Snapshot {
+    public static final class Snapshot {
         private final JSONObject titles;
 
         private Snapshot(JSONObject titles) {
@@ -50,7 +50,7 @@ final class TrackTitles {
         }
     }
 
-    static Snapshot snapshot() {
+    public static Snapshot snapshot() {
         return new Snapshot(readTitles());
     }
 
@@ -58,17 +58,17 @@ final class TrackTitles {
      * A readable name for an entry: the cached SoundCloud title. Reads and parses all the cached titles: for a list
      * take one {@link #snapshot} and ask {@link #get(String, Snapshot)}.
      */
-    static String get(String entry) {
+    public static String get(String entry) {
         return get(entry, snapshot());
     }
 
     /** The same from titles read before. */
-    static String get(String entry, Snapshot titles) {
+    public static String get(String entry, Snapshot titles) {
         return Entry.parse(entry).cachedTitle(titles);
     }
 
     /** Loads and caches the title of a SoundCloud track entry, so local lists can show it offline. */
-    static void remember(String entry) {
+    public static void remember(String entry) {
         rememberAll(Collections.singletonList(entry));
     }
 
@@ -77,7 +77,7 @@ final class TrackTitles {
      * after another, so a merge of hundreds of tracks is not hundreds of threads and requests at once.
      * Entries that already wait for their turn are not queued again.
      */
-    static void rememberAll(Collection<String> entries) {
+    public static void rememberAll(Collection<String> entries) {
         rememberAll(entries, null);
     }
 
@@ -90,7 +90,7 @@ final class TrackTitles {
      *
      * @return Whether titles are being loaded (and {@code done} will run).
      */
-    static boolean rememberAll(Collection<String> entries, Runnable done) {
+    public static boolean rememberAll(Collection<String> entries, Runnable done) {
         List<String> uncached = new ArrayList<>();
         Snapshot titles = snapshot();
         Set<String> gone = missing();

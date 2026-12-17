@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -8,9 +8,10 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CustomTheme;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The choice of the mode of the custom theme: always dark, always light, or as the phone is. Three chips side by side,

@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

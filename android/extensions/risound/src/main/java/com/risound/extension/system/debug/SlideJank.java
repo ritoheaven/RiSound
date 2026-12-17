@@ -17,7 +17,7 @@ import java.util.Locale;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.debug.PlaybackLog;
-import com.risound.extension.audio.player.PlayerSheet;
+import com.risound.extension.audio.player.ui.PlayerSheet;
 
 /**
  * Measures how smooth the player sheet is while it is pulled up and down, and writes one line per slide to the

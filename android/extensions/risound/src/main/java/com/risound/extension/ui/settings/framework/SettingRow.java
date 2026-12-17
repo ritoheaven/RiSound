@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
@@ -13,10 +13,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.risound.extension.ui.settings.search.SearchEntry;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.HelpBadge;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.DesignTokens;
+import com.risound.extension.system.shared.ui.HelpBadge;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
+import com.risound.extension.settings.BoolSettings;
 
 /**
  * One row of a settings card: an icon in a tinted tile, a title with a dimmer summary under it, and at the end a
@@ -25,7 +27,7 @@ import static com.risound.extension.system.shared.Lang.text;
  *
  * <p>While the screens are only read for the search, nothing that costs time (icons, help sheets) is made.
  */
-class SettingRow extends LinearLayout implements CardItem {
+public class SettingRow extends LinearLayout implements CardItem {
     private static final int TILE_DP = 36;
     private static final int TILE_GAP_DP = 14;
     /** The value at the end may take this share of the row; a longer one goes under the text. */
@@ -58,8 +60,9 @@ class SettingRow extends LinearLayout implements CardItem {
         light = ui.search.isIndexing();
         setOrientation(VERTICAL);
         setMinimumHeight(ui.dp(56));
-        setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
-        setBackgroundResource(ui.themeAttribute(android.R.attr.selectableItemBackground));
+        setPadding(ui.dp(DesignTokens.CARD_PADDING), ui.dp(DesignTokens.ROW_VERTICAL),
+                ui.dp(DesignTokens.CARD_PADDING), ui.dp(DesignTokens.ROW_VERTICAL));
+        setBackground(ui.ripple(0));
 
         line = new LinearLayout(ui.activity);
         line.setOrientation(HORIZONTAL);
@@ -95,20 +98,7 @@ class SettingRow extends LinearLayout implements CardItem {
         trailingParams.leftMargin = ui.dp(8);
         line.addView(trailing, trailingParams);
 
-        if (com.risound.extension.ui.settings.BoolSettings.MATERIAL_EXPRESSIVE.get()) {
-            float targetScale = 0.985f;
-            setOnTouchListener((v, event) -> {
-                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                    v.animate().scaleX(targetScale).scaleY(targetScale).setDuration(120)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
-                        || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(200)
-                            .setInterpolator(new android.view.animation.OvershootInterpolator(1.5f)).start();
-                }
-                return false;
-            });
-        }
+        DesignTokens.press(this);
     }
 
     @Override
@@ -151,12 +141,12 @@ class SettingRow extends LinearLayout implements CardItem {
     // region What screens use
 
     /** The title, also what the search takes to a row. */
-    TextView title() {
+    public TextView title() {
         return titleView;
     }
 
     /** The summary under the title; a screen changes its text while it counts or loads. Empty text hides it. */
-    TextView description() {
+    public TextView description() {
         return summaryView;
     }
 
@@ -166,7 +156,7 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     /** The icon of the row in a tinted tile, by key (see {@link SettingsIcons}). Does nothing for a missing icon. */
-    SettingRow icon(String key) {
+    public SettingRow icon(String key) {
         if (light || tile != null) return this;
         tileIcon = SettingsIcons.icon(ui.activity, key);
         if (tileIcon == null) return this;
@@ -190,7 +180,7 @@ class SettingRow extends LinearLayout implements CardItem {
      * Replaces the automatic summary with a hand-written short one. The whole description stays available behind the
      * "?" at the end of the row, so no text is lost.
      */
-    SettingRow brief(String summary) {
+    public SettingRow brief(String summary) {
         summaryView.setText(summary);
         if (!hasDetails && fullText != null && !fullText.isEmpty() && !fullText.equals(summary)) details(fullText);
         return this;
@@ -202,7 +192,7 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     /** Words people use for this row that its text does not say; the search finds the row by them. */
-    SettingRow keywords(String words) {
+    public SettingRow keywords(String words) {
         if (searchEntry != null) searchEntry.addKeywords(words);
         return this;
     }
@@ -215,7 +205,7 @@ class SettingRow extends LinearLayout implements CardItem {
         badge.setOnClickListener(null);
         badge.setClickable(false);
         FrameLayout hit = new FrameLayout(ui.activity);
-        hit.setBackgroundResource(ui.themeAttribute(android.R.attr.selectableItemBackgroundBorderless));
+        hit.setBackground(ui.ripple(ui.dp(24)));
         hit.setContentDescription(text("Подробнее", "More"));
         hit.setOnClickListener(v -> HelpBadge.show(ui.activity, paragraphs));
         hit.addView(badge, new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18), Gravity.CENTER));
@@ -225,7 +215,7 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     /** The chosen value in the accent colour at the end of the row, followed by an arrow; a second call changes it. */
-    SettingRow value(String value) {
+    public SettingRow value(String value) {
         boolean first = valueView == null;
         plainValue(value);
         if (first) chevron();
@@ -233,11 +223,11 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     /** A value in the accent colour at the end of the row, without an arrow (a slider's number). Returns its view. */
-    TextView plainValue(String value) {
+    public TextView plainValue(String value) {
         if (valueView == null) {
             valueView = new TextView(ui.activity);
             ui.style(valueView, "Body.Primary");
-            valueView.setTextColor(ui.accent());
+            DesignTokens.value(valueView, ui.accent());
             valueView.setSingleLine(true);
             valueView.setEllipsize(TextUtils.TruncateAt.END);
             valueView.setMaxWidth(ui.dp(150));
@@ -252,7 +242,7 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     /** An arrow at the end: the row opens something. */
-    SettingRow chevron() {
+    public SettingRow chevron() {
         if (light) return this;
         ImageView arrow = new ImageView(ui.activity);
         Drawable drawable = SettingsIcons.icon(ui.activity, "chevron");
@@ -268,7 +258,7 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     /** The title and the icon in the colour of errors: for deleting and resetting rows. */
-    SettingRow danger() {
+    public SettingRow danger() {
         danger = true;
         titleView.setTextColor(ui.error());
         paintTile();
@@ -291,7 +281,7 @@ class SettingRow extends LinearLayout implements CardItem {
     }
 
     /** Puts a view at the end of the row, such as a toggle or a tick. */
-    void addTrailing(View view, int width, int height) {
+    public void addTrailing(View view, int width, int height) {
         trailing.addView(view, new LayoutParams(width, height));
         trailing.setVisibility(VISIBLE);
     }
@@ -318,8 +308,7 @@ class SettingRow extends LinearLayout implements CardItem {
         SummaryView(SettingsUi ui) {
             super(ui.activity);
             ui.style(this, "Body.Secondary");
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-            setAlpha(0.8f);
+            DesignTokens.rowSummary(this);
             setVisibility(GONE);
         }
 

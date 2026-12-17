@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
@@ -6,7 +6,7 @@ import android.graphics.drawable.Drawable;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.risound.extension.system.shared.AppResources;
+import com.risound.extension.system.shared.ui.AppResources;
 
 /**
  * Finds the icon of a settings row by a short key such as "wallpaper" or "storage". The row's own picture
@@ -14,7 +14,7 @@ import com.risound.extension.system.shared.AppResources;
  * drawables in the order of the table below; a key without any picture gives null and the row simply has no icon. So a
  * missing resource can never break a screen. Used by {@link SettingRow}.
  */
-final class SettingsIcons {
+public final class SettingsIcons {
     private static final String OWN_PREFIX = "risound_set_";
     /** Key to SoundCloud drawables to try, best first. Keys with only an own picture are not listed. */
     private static final Map<String, String[]> SOUNDCLOUD = new HashMap<>();
@@ -104,7 +104,7 @@ final class SettingsIcons {
     }
 
     /** The picture for the key, or null when neither the own picture nor a SoundCloud one exists. */
-    static Drawable icon(Context context, String key) {
+    public static Drawable icon(Context context, String key) {
         for (String name : candidates(key)) {
             int id = AppResources.identifier(context, name, "drawable");
             if (id == 0) continue;

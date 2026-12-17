@@ -1,7 +1,7 @@
 package com.risound.extension.audio.player;
 
 import android.content.Context;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Reflect;
 import android.net.ConnectivityManager;
 import android.os.SystemClock;
 
@@ -14,7 +14,7 @@ import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadTrackPatch;
 import com.risound.extension.download.download.PrefetchedTracks;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Loads the next track of the queue whole while the current one plays, so it starts at once and does not stop on a

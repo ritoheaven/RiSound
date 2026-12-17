@@ -1,6 +1,6 @@
 package com.risound.extension.network.network;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.app.Application;
@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.download.local.LocalSheet;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.download.local.ui.LocalSheet;
+import com.risound.extension.settings.Settings;
 import com.risound.extension.system.update.UpdateChecker;
 
 /**

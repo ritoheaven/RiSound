@@ -7,53 +7,62 @@
  * else's) on this device, get covers, can be rearranged by drag (playlists in the library, tracks in a playlist) and
  * merged ("Merge playlists"). A watched folder is imported automatically; a batch list can fill a playlist from a PC.
  *
+ * <p>The work is split by concern, each package documented in its own {@code package-info}:
+ * <ul>
+ * <li>{@code core} - the entry model, urn reflection, preferences, files and covers that everything builds on.</li>
+ * <li>{@code library} - imported audio files: import, tags, playback, the "Imported" playlist's search and order,
+ * the watched folder, batch downloads, matching a song to its SoundCloud upload.</li>
+ * <li>{@code playlist} - playlists that live on this phone: local additions to any playlist, the "Imported" playlist,
+ * the saved queue, own order, export, covers.</li>
+ * <li>{@code likes} - imported files among "Your likes", SoundCloud's like limit and the daily like queue.</li>
+ * <li>{@code merge} - "Merge playlists": the dialog and the job behind it.</li>
+ * <li>{@code ui} - the Views shared by these screens: menus, sheets, pickers, drag and drop.</li>
+ * </ul>
+ *
  * <p>Entry points (Kotlin: {@code local/*Patch.kt}; {@code ImportActivity}, {@code BatchActivity} are declared in the
  * manifest by {@code LocalMusicPatch.kt}; {@code settings.SettingsEntry.addImportEntry} is hooked by
  * {@code ImportEntryPatch.kt}):
  * <ul>
- * <li>{@code LocalMusic.setPlaybackInitiator}; {@code LocalAdditions.tracksWithLocalFiles/withoutLocalAdditions/
- * onPlaylistOpened/removeFromPlaylist/keepInCleanup} (the last one in SoundCloud's database cleanup) and the menu rows (also called from {@code download/DownloadTrackPatch.java});
- * {@code PlaylistTracks.beforeItems/cellTracksCount/tagCell/withDownloadedCount}; {@code PlaylistHeader.onBind/
- * addDownloadedCount}; {@code SavedPlaylist.hideFromLists/setPlaylistOperations/setPostsStorage/useStoredPlaylist}.</li>
- * <li>{@code ImportedLikes.pagedLikes/playItems/withImportedCount/withoutLocalTracks/setTrackRepository} and
- * {@code LikeHearts.isFilled/isLocalTrack/setStateProvider/toggle}
- * (the choice per file is {@code LikeChoices}: liked on import while {@code like_on_import} is on, liked or unliked by the user; the track menu row "Like" is in {@code AdditionsMenus}); {@code LocalCovers.addCoverUrl/coverOr/
- * playlistArtwork}; {@code PlaylistOrder.applyOrder/attach/orderScreenItems}, {@code TrackOrder.attach};
- * {@code TrackCellMarks.addImportedIcon/cellModifier/onTap}.</li>
- * <li>Screen hook (no patch, in {@code update.UpdateChecker}): {@code WatchFolder.onActivityResumed}.</li>
+ * <li>{@code library.LocalMusic.setPlaybackInitiator}; {@code playlist.LocalAdditions.tracksWithLocalFiles/
+ * withoutLocalAdditions/onPlaylistOpened/removeFromPlaylist/keepInCleanup} (the last one in SoundCloud's database
+ * cleanup) and the menu rows (also called from {@code download/DownloadTrackPatch.java});
+ * {@code playlist.PlaylistTracks.beforeItems/cellTracksCount/tagCell/withDownloadedCount};
+ * {@code playlist.PlaylistHeader.onBind/addDownloadedCount};
+ * {@code playlist.SavedPlaylist.hideFromLists/setPlaylistOperations/setPostsStorage/useStoredPlaylist}.</li>
+ * <li>{@code likes.ImportedLikes.pagedLikes/playItems/withImportedCount/withoutLocalTracks/setTrackRepository} and
+ * {@code likes.LikeHearts.isFilled/isLocalTrack/setStateProvider/toggle}
+ * (the choice per file is {@code likes.LikeChoices}: liked on import while {@code like_on_import} is on, liked or
+ * unliked by the user; the track menu row "Like" is in {@code playlist.AdditionsMenus});
+ * {@code core.LocalCovers.addCoverUrl/coverOr/playlistArtwork};
+ * {@code playlist.PlaylistOrder.applyOrder/attach/orderScreenItems}, {@code playlist.TrackOrder.attach};
+ * {@code ui.TrackCellMarks.addImportedIcon/cellModifier/onTap}.</li>
+ * <li>Screen hook (no patch, in {@code update.UpdateChecker}): {@code library.WatchFolder.onActivityResumed}.</li>
  * </ul>
- *
- * <p>Main classes (thin facades first, work in the classes beside them): {@code LocalMusic} (import and play),
- * {@code LocalAdditions} (-> {@code AdditionsStore}, {@code LocalTrackLoader}, {@code LocalFileTracks},
- * {@code AdditionsMenus}; entries are {@code Entry} = {@code FileEntry} or {@code TrackEntry}), {@code ImportedLikes}
- * (-> {@code LikesFeed}, {@code LikesPaging}, {@code LikeChoices}, {@code LikeObjects}), {@code LocalCovers}
- * (-> {@code CoverImages}), {@code PlaylistMerge} (-> {@code MergePicker}, {@code MergeJob}, {@code MergePlan},
- * {@code MergeReport}), {@code DragReorder} with {@code ManualOrder}, {@code RemovedTracks} (tracks SoundCloud deleted
- * keep their place), {@code SavedPlaylist}/{@code SavedPlaylistSync}, {@code BatchRunner}/{@code TrackFinder}.
- *
- * <p>The quality of an imported file ("FLAC 24/96", "MP3 320") shows in the line under its title: {@code QualityMarks},
- * hooks {@code onLineStart/withMark} at the start and every return of {@code MetaLabelsKt.e}; the words are
- * {@code QualityLabel}, the marks are kept in the preferences {@code risound_quality}.
  *
  * <p>Settings ({@code settings.Settings}): {@code imported_in_likes}, {@code like_on_import}, {@code saved_playlist},
  * {@code saved_playlist_hidden}, {@code playlist_order}. Own preference files: {@code risound_local_additions},
  * {@code risound_local_covers}, {@code risound_playlist_tracks}, {@code risound_removed_tracks},
- * {@code risound_watch_folder}. Screen: {@code settings.LocalMusicScreen}.
+ * {@code risound_watch_folder}; {@code risound_like_limit} keeps the like limit of each account apart (keys of
+ * {@code system.login.AccountStore}), and the like queue is a file per account under {@code RiSound-transfer}. Screen:
+ * {@code settings.LocalMusicScreen}.
  *
- * <p>{@code LocalPlaylists}: "Imported" lives on this phone only (the "For you" playlist of earlier versions is taken out once by {@code LegacyForYou}), as rows of SoundCloud's own database under numbers
- * the server never gives. The patch keeps the sync, the requests for a changed track and "Add music" away from these numbers, and
- * {@code AdditionsMenus} takes what needs a page on SoundCloud out of their menu (public, share, repost, like, copy, edit, delete).
+ * <p>{@code playlist.LocalPlaylists}: "Imported" lives on this phone only (the "For you" playlist of earlier versions
+ * is taken out once by {@code library.LegacyForYou}), as rows of SoundCloud's own database under numbers the server
+ * never gives. The patch keeps the sync, the requests for a changed track and "Add music" away from these numbers, and
+ * {@code playlist.AdditionsMenus} takes what needs a page on SoundCloud out of their menu (public, share, repost,
+ * like, copy, edit, delete).
+ *
  * <p>Gotchas:
  * <ul>
  * <li>Methods named in patches must not be renamed. Local urns (a {@code LocalTrackUrn} made from a file path) must
  * never reach the {@code Likes} table or the server; the hooks above filter them out.</li>
- * <li>SoundCloud's classes are reached by reflection ({@code LocalUrns}, {@code PlaylistOps}, {@code Rx}); 
- * {@code local.LocalUrns} finds and makes SoundCloud's {@code Urn} objects by reflection, while {@code shared.Urns} only
- * parses urn strings such as {@code soundcloud:tracks:123}.</li>
- * <li>Pure rules without Android ({@code MergePlan}, {@code LikesPaging}, {@code LikeChoices}, {@code LikedFiles},
- * {@code TrackMatcher}, {@code SongChoice}, {@code Debounced}) are covered by JUnit tests; keep them Android-free.
- * {@code SongChoice} is public for the transfer from Yandex Music ({@code transfer}): it picks the SoundCloud upload
- * of a song known by its artists, title and length.</li>
+ * <li>SoundCloud's classes are reached by reflection ({@code core.LocalUrns}, {@code playlist.PlaylistOps},
+ * {@code shared.reflect.Rx}); {@code core.LocalUrns} finds and makes SoundCloud's {@code Urn} objects by reflection, while
+ * {@code shared.text.Urns} only parses urn strings such as {@code soundcloud:tracks:123}.</li>
+ * <li>Pure rules without Android ({@code merge.MergePlan}, {@code likes.LikesPaging}, {@code likes.LikeChoices},
+ * {@code likes.LikedFiles}, {@code library.TrackMatcher}, {@code library.SongChoice}, {@code core.Debounced}) are
+ * covered by JUnit tests; keep them Android-free. {@code library.SongChoice} is public for the transfer from
+ * Yandex Music ({@code transfer}): it picks the SoundCloud upload of a song known by its artists, title and length.</li>
  * </ul>
  */
 package com.risound.extension.download.local;

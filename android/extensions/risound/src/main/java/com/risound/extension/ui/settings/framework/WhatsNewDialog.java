@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.graphics.Typeface;
@@ -9,15 +9,16 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.update.UpdateChecker;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.settings.Settings;
 
 /**
  * Shows a "What's New / Update History" dialog once per app version when RiSound settings are opened,
  * and can be reopened manually from the clickable version chip in the header.
  */
-final class WhatsNewDialog {
+public final class WhatsNewDialog {
     private static final String KEY_LAST_SEEN = "risound_last_seen_changelog_version";
 
     private WhatsNewDialog() {
@@ -31,7 +32,7 @@ final class WhatsNewDialog {
         }
     }
 
-    static void showIfUpdated(Activity activity) {
+    public static void showIfUpdated(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
         String current = versionName(activity);
         String seen = Settings.getString(KEY_LAST_SEEN, "");

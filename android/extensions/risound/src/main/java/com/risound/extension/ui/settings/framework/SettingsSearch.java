@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -36,12 +36,13 @@ import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.ui.settings.search.SearchIndex;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
 
 /**
  * The search of the main screen: the button in the title row, the field that grows out of it, and the results that
  * take the place of the section rows. It reads every settings screen once into a {@link SearchIndex}.
  */
-final class SettingsSearch {
+public final class SettingsSearch {
     /** The screens are read for the search only after the main screen has come in: its animation is not held up. */
     private static final long INDEX_DELAY_MS = 600;
     /** A query is looked up once the typing has paused this long, not on every letter. */
@@ -73,7 +74,7 @@ final class SettingsSearch {
     private String pendingQuery;
     private SearchResults resultsBuilder;
 
-    SettingsSearch(SettingsUi ui, Consumer<LinearLayout> mainRows, List<SectionScreen> sections) {
+    public SettingsSearch(SettingsUi ui, Consumer<LinearLayout> mainRows, List<SectionScreen> sections) {
         this.ui = ui;
         this.activity = ui.activity;
         this.mainRows = mainRows;
@@ -90,11 +91,11 @@ final class SettingsSearch {
     }
 
     /** The section rows of the main screen; they give way to the results while the search is open. */
-    LinearLayout sections() {
+    public LinearLayout sections() {
         return searchSections;
     }
 
-    LinearLayout results() {
+    public LinearLayout results() {
         return searchResults;
     }
 
@@ -184,7 +185,7 @@ final class SettingsSearch {
     };
 
     /** The title row with the search button at its end, and the field that grows out of the button. */
-    View createHeader(View title) {
+    public View createHeader(View title) {
         FrameLayout header = new FrameLayout(activity);
         searchSections = new SettingsPage(ui);
         searchResults = new LinearLayout(activity);
@@ -196,7 +197,7 @@ final class SettingsSearch {
         searchButton = createSearchButton(accent);
         LinearLayout titleRow = (LinearLayout) title;
         titleRow.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
-        titleRow.addView(searchButton, new LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)));
+        titleRow.addView(searchButton, new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)));
         header.addView(titleRow, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -226,8 +227,11 @@ final class SettingsSearch {
         disc.setShape(GradientDrawable.OVAL);
         disc.setColor(RiSoundTheme.palette(activity, "highlight"));
         disc.setStroke(ui.dp(1), (accent & 0x00FFFFFF) | 0x40000000);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.OVAL);
+        mask.setColor(0xFFFFFFFF);
         button.setBackground(new RippleDrawable(
-                ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000), disc, null));
+                ColorStateList.valueOf(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x1F)), disc, mask));
         button.setImageDrawable(new SearchGlyph(SearchGlyph.MAGNIFIER, ui.themeColor("themeColorPrimary")));
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
         button.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
@@ -242,7 +246,7 @@ final class SettingsSearch {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(RiSoundTheme.palette(activity, "highlight"));
-        shape.setCornerRadius(ui.dp(26));
+        shape.setCornerRadius(ui.pillRadius());
         shape.setStroke(ui.dp(1), (accent & 0x00FFFFFF) | 0x66000000);
         bar.setBackground(shape);
 
@@ -288,14 +292,14 @@ final class SettingsSearch {
         clear.setImageDrawable(new SearchGlyph(SearchGlyph.CROSS, ui.themeColor("themeColorPrimary")));
         clear.setScaleType(ImageView.ScaleType.FIT_CENTER);
         clear.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
-        clear.setBackgroundResource(ui.themeAttribute(android.R.attr.selectableItemBackgroundBorderless));
+        clear.setBackground(ui.ripple(ui.dp(20)));
         clear.setContentDescription(text("Закрыть поиск", "Close search"));
         // Clears what was typed; with an empty field it closes the search.
         clear.setOnClickListener(v -> {
             if (searchField.length() > 0) searchField.setText("");
             else closeSearch();
         });
-        bar.addView(clear, new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
+        bar.addView(clear, new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)));
         return bar;
     }
 
@@ -396,7 +400,7 @@ final class SettingsSearch {
     }
 
     /** Closes the search if it is open; true if it was, so the back press is spent. */
-    boolean closeIfOpen() {
+    public boolean closeIfOpen() {
         if (!searchOpen) return false;
         closeSearch();
         return true;

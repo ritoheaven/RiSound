@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -8,7 +8,7 @@ import app.revanced.extension.shared.Utils;
 /**
  * Settings of the ReVanced SoundCloud patches, stored in a separate preferences file.
  * <p>
- * The settings backup ({@link TransferPlan}) carries every key of this file except {@link TransferPlan#SETTINGS_NEVER}:
+ * The settings backup ({@code TransferPlan}) carries every key of this file except {@code TransferPlan#SETTINGS_NEVER}:
  * a new key that is tied to this phone (a path, a cache, a running state) or holds a secret must be added there. Names
  * ending in {@code _key} or holding words like token, secret, password, cookie, session or auth are kept out by
  * themselves.

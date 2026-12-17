@@ -1,8 +1,8 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -32,8 +32,10 @@ import java.util.WeakHashMap;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.local.SavedQueue;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.audio.player.PlayModeButton;
+import com.risound.extension.audio.player.PlayQueueApi;
+import com.risound.extension.download.local.playlist.SavedQueue;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.ui.theme.CardLook;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.ThemeEffect;
@@ -181,8 +183,8 @@ public final class QueueSwipe {
                     downX = event.getRawX();
                     downY = event.getRawY();
                     swiping = false;
-                    long deadDp = com.risound.extension.ui.settings.Settings.getLong(
-                            com.risound.extension.ui.settings.Settings.EDGE_DEAD_ZONE_DP, 24L);
+                    long deadDp = com.risound.extension.settings.Settings.getLong(
+                            com.risound.extension.settings.Settings.EDGE_DEAD_ZONE_DP, 24L);
                     if (deadDp > 0) {
                         android.util.DisplayMetrics dm = row.getResources().getDisplayMetrics();
                         float deadPx = deadDp * dm.density;
@@ -287,8 +289,8 @@ public final class QueueSwipe {
             Context context = row.getContext();
             try {
                 if (action == Action.PLAY_NEXT) {
-                    if (com.risound.extension.ui.settings.Settings.getLong(
-                            com.risound.extension.ui.settings.Settings.QUEUE_SWIPE_LEFT, 0L) == 1L) {
+                    if (com.risound.extension.settings.Settings.getLong(
+                            com.risound.extension.settings.Settings.QUEUE_SWIPE_LEFT, 0L) == 1L) {
                         removeFromQueue(context, item);
                     } else {
                         playNext(context, item);
@@ -323,7 +325,7 @@ public final class QueueSwipe {
 
     /**
      * The track of the row plays next, after the tracks put next before it, as the "Play next" of the menus does
-     * ({@link PlayNext}). The track is put there as a copy: its own row stays in the queue where it was, so swiping a row of
+     * ({@link com.risound.extension.audio.player.PlayNext}). The track is put there as a copy: its own row stays in the queue where it was, so swiping a row of
      * the queue screen duplicates the track instead of moving it. A track already put next is put there once more.
      */
     private static void playNext(Context context, Object uiItem) throws Exception {
@@ -513,7 +515,7 @@ public final class QueueSwipe {
         };
         // "About track" only works with the row's own overflow listener: no listener, no option.
         String[] options = originalOverflow == null ? new String[]{all[0], all[1], all[2]} : all;
-        new com.risound.extension.system.shared.RiSoundDialog(context)
+        new com.risound.extension.system.shared.ui.RiSoundDialog(context)
                 .setTitle(text("Действия с треком", "Track actions"))
                 .setItems(options, (dialog, which) -> {
                     try {

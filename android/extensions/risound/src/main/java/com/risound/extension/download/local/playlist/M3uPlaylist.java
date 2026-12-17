@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import java.util.List;
 

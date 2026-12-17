@@ -1,6 +1,6 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Dialog;
 import android.content.Context;
@@ -14,8 +14,12 @@ import android.widget.Toast;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
+import com.risound.extension.audio.player.TrackSpeed;
+import com.risound.extension.audio.player.TrackSpeeds;
+import com.risound.extension.audio.player.TrackVersions;
+import com.risound.extension.audio.player.VersionSpeed;
 import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 
 /**
  * "Set up playback…" in the menu of a track, and the small window it opens: the speed this one track always plays

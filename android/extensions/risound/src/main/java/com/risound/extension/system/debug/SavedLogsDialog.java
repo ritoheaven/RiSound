@@ -5,8 +5,8 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.text.Lang;
 
 /** "The logs are saved": where the file is, and a button that sends it. */
 final class SavedLogsDialog {

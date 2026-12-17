@@ -3,7 +3,7 @@ package com.risound.extension.network.region;
 import java.lang.reflect.Field;
 import java.util.List;
 
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * Tells the label "Not available in your country" among the labels of a track. SoundCloud draws it as an icon with a

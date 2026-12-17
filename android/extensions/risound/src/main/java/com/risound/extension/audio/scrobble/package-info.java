@@ -8,10 +8,10 @@
  * cannot be sent (no network) waits in a queue of at most 100 listens per service and is sent later. Same rule and
  * limits as RiSound Desktop.
  *
- * <p>Entry points (no patch of their own): {@code ListeningStats.onPlaybackItem} calls
- * {@code Scrobbler.onTrackStarted(urn, length)} and {@code ListeningStats.onPlayerState} calls
+ * <p>Entry points (no patch of their own): {@code stats.ListeningStats.onPlaybackItem} calls
+ * {@code Scrobbler.onTrackStarted(urn, length)} and {@code stats.ListeningStats.onPlayerState} calls
  * {@code Scrobbler.onPlayingChanged(playing)}; both only post to a worker thread. The artist and title come from
- * {@code ListeningStats.namesOf(urn)}.
+ * {@code stats.ListeningStats.namesOf(urn)}.
  *
  * <p>Classes: {@code Scrobbler} (hooks, queues, threads, settings API), {@code HeardTime} (the half-or-four-minutes rule),
  * {@code ListenQueue} (the persisted queue), {@code ListenBrainzClient}, {@code LastFmClient} (signing, approval flow),

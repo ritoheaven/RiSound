@@ -4,8 +4,8 @@ import android.os.Handler;
 import android.os.SystemClock;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Smooth transition between tracks: the end of a track fades out, and the next track, when the first one ended by

@@ -29,7 +29,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
 private const val MUSIC_API = "Lcom/soundcloud/android/playlistimport/musicapi/data/MusicApi;"
-private const val TRANSFER_TILES = "Lcom/risound/extension/ui/settings/TransferTiles;"
+private const val TRANSFER_TILES = "Lcom/risound/extension/ui/settings/transfer/TransferTiles;"
 
 private val BytecodePatchContext.playlistImportSettingsScreenMethod by gettingFirstMethodDeclaratively {
     name("a")

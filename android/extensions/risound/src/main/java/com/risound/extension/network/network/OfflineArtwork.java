@@ -11,7 +11,7 @@ import java.util.Comparator;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.AtomicFiles;
+import com.risound.extension.system.shared.data.AtomicFiles;
 
 /**
  * Covers for when there is no network.

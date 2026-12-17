@@ -1,6 +1,6 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 
@@ -17,11 +17,11 @@ import java.util.concurrent.Future;
 
 import app.risound.shaded.newpipe.extractor.stream.AudioStream;
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.download.local.ImportedLikes;
-import com.risound.extension.download.local.LocalCovers;
-import com.risound.extension.download.local.LocalMusic;
-import com.risound.extension.system.shared.Toasts;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.download.local.likes.ImportedLikes;
+import com.risound.extension.download.local.core.LocalCovers;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.system.shared.ui.Toasts;
+import com.risound.extension.settings.Settings;
 
 /**
  * Downloads of RiSound search results into the imported music. What is downloading and what is done survives leaving
@@ -140,7 +140,7 @@ final class DownloadQueue {
      */
     static void askToStartAll(Context screen, List<OtherSource.Track> tracks) {
         if (!waiting.isEmpty() || inBatch) {
-            new com.risound.extension.system.shared.RiSoundDialog(screen)
+            new com.risound.extension.system.shared.ui.RiSoundDialog(screen)
                     .setTitle(text("Остановить загрузки?", "Stop the downloads?"))
                     .setMessage(text("Скачанные треки останутся, остальные не будут скачиваться.",
                             "The tracks downloaded stay, the rest are not downloaded."))
@@ -166,7 +166,7 @@ final class DownloadQueue {
                     + megabytes + " MB needed"));
             return;
         }
-        new com.risound.extension.system.shared.RiSoundDialog(screen)
+        new com.risound.extension.system.shared.ui.RiSoundDialog(screen)
                 .setTitle(text("Скачать " + left.size() + " треков?", "Download " + left.size() + " tracks?"))
                 .setMessage(text("Около " + megabytes + " МБ, в плейлист «Импортированные». Остановить можно этой же строкой.",
                         "About " + megabytes + " MB, to the imported music. The same row stops them."))

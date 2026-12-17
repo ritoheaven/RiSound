@@ -19,9 +19,9 @@ import app.revanced.patcher.returnType
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
-private const val LIKES = "Lcom/risound/extension/download/local/ImportedLikes;"
-private const val HEARTS = "Lcom/risound/extension/download/local/LikeHearts;"
-private const val SOUNDCLOUD_LIKES = "Lcom/risound/extension/download/local/SoundCloudLikes;"
+private const val LIKES = "Lcom/risound/extension/download/local/likes/ImportedLikes;"
+private const val HEARTS = "Lcom/risound/extension/download/local/likes/LikeHearts;"
+private const val SOUNDCLOUD_LIKES = "Lcom/risound/extension/download/local/likes/SoundCloudLikes;"
 
 private const val ROOM_LIKES_STORAGE = "Lcom/soundcloud/android/collections/data/likes/RoomLikesReadStorage;"
 private const val OBSERVABLE = "Lio/reactivex/rxjava3/core/Observable;"

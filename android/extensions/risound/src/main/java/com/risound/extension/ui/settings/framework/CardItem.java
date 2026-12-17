@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 /**
  * Marks a view that belongs inside a card of {@link SettingsGroup}: a {@link SettingRow} or a {@link SubRows}. A

@@ -1,6 +1,6 @@
 package com.risound.extension.system.login;
 
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -14,7 +14,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.risound.extension.system.debug.LogExport;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * A "Save logs" pill in the top corner of the sign-in screens. Before the user is signed in the settings of RiSound

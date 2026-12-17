@@ -14,7 +14,7 @@ import java.util.Set;
 
 import app.revanced.extension.shared.Utils;
 import app.revanced.extension.shared.debug.PlaybackLog;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Reflect;
 import timber.log.Timber;
 
 /**
@@ -64,7 +64,7 @@ public final class PlaybackTimeline extends Timber.Tree {
 
     /** On by default: when a user reports a bug, the log of the last two days is already there. */
     public static boolean isEnabled() {
-        return com.risound.extension.ui.settings.Settings.getBoolean(ENABLED, true);
+        return com.risound.extension.settings.Settings.getBoolean(ENABLED, true);
     }
 
     /** Injection point. Called at the start of the application. */

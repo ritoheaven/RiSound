@@ -7,15 +7,14 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.media.AudioManager;
 import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 
 import com.risound.extension.audio.player.AudioLevel;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.ThemeEffect;
 
@@ -26,8 +25,9 @@ import com.risound.extension.ui.theme.ThemeEffect;
  * and zero allocations in {@link #onDraw(Canvas)}.
  */
 public final class WaveLines extends View {
-    private static final long VOLUME_EVERY_MS = 500;
     private static final int RAYS = 48;
+    /** How much of the spectrum's circle one unit of phase turns; slow, so the shape reads. */
+    private static final float SPIN = 0.12f;
 
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -46,13 +46,13 @@ public final class WaveLines extends View {
     private final float[] rayCurrent = new float[RAYS];
     private final float[] rayCos = new float[RAYS];
     private final float[] raySin = new float[RAYS];
+    private final float[] bandValues = new float[AudioLevel.BANDS];
 
     private final int accent;
     private final int secondary;
     private final int contrastInk;
     private final int viewHeight;
     private final float dp;
-    private final AudioManager audio;
 
     private boolean playing;
     private boolean loading;
@@ -65,8 +65,6 @@ public final class WaveLines extends View {
     private float loadingAngle;
     private float loadingAlpha;
     private long lastFrame;
-    private float volume = 0.6f;
-    private long volumeAt;
     private float markProgress;
     private float press;
     private boolean touching;
@@ -79,7 +77,6 @@ public final class WaveLines extends View {
         this.contrastInk = Colors.contrast(this.accent);
         this.dp = Dimens.dpExact(context, 1);
         this.viewHeight = Dimens.dp(context, 210);
-        this.audio = context.getSystemService(AudioManager.class);
 
         for (int i = 0; i < RAYS; i++) {
             double rad = (2.0 * Math.PI * i) / RAYS;
@@ -239,11 +236,12 @@ public final class WaveLines extends View {
         lastFrame = now;
 
         boolean animating = running && viewVisible && !still;
+        float signal = animating ? AudioLevel.current() : -1f;
+        boolean live = playing && signal >= 0f;
+        if (live) AudioLevel.bands(bandValues);
         if (animating) {
-            float signal = AudioLevel.current();
-            float vol = playing && signal < 0f ? Math.max(0.35f, getSystemVolume(now)) : 0f;
-            level = WaveLevel.follow(level, WaveLevel.target(playing, signal, vol, now / 1000.0), seconds);
-            if (!playing && level < 0.005f) level = 0f;
+            float target = live ? WaveLevel.target(true, signal, 0f, now / 1000.0) : WaveLevel.idle(now / 1000.0);
+            level = WaveLevel.follow(level, target, seconds);
             if (playing || level > 0.005f) {
                 phase += seconds * (playing ? (2.2f + level * 2.8f) : 1.0f);
                 orbitAngle = (orbitAngle + seconds * (48f + level * 64f)) % 360f;
@@ -274,20 +272,27 @@ public final class WaveLines extends View {
         glowPaint.setAlpha(Math.round(255 * (0.30f + 0.60f * level + 0.10f * press)));
         canvas.drawCircle(cx, cy, Math.min(width * 0.44f, 104f * dp), glowPaint);
 
-        // 2. 48 radial audio-reactive petals
+        // 2. 48 radial petals, each reading the spectrum between two bands
         float baseR = 44f * dp;
         float lerp = animating ? Math.min(1f, seconds * 12f) : 1f;
+        float spin = phase * SPIN;
         for (int i = 0; i < RAYS; i++) {
-            float target = 0f;
-            if (playing || level > 0.005f) {
-                float h1 = (float) Math.sin(i * 0.26f + phase * 1.4f);
-                float h2 = (float) Math.cos(i * 0.52f - phase * 0.9f);
-                float h3 = (float) Math.sin(i * 0.91f + phase * 2.1f);
-                float wave = 0.5f + 0.5f * (0.50f * h1 + 0.32f * h2 + 0.18f * h3);
-                target = Math.max(0.08f, wave * (0.28f + 0.72f * level));
+            float target;
+            if (live) {
+                float pos = i * (AudioLevel.BANDS / (float) RAYS) - spin;
+                pos %= AudioLevel.BANDS;
+                if (pos < 0f) pos += AudioLevel.BANDS;
+                int band = (int) pos;
+                int next = band + 1 == AudioLevel.BANDS ? 0 : band + 1;
+                float frac = pos - band;
+                target = bandValues[band] + (bandValues[next] - bandValues[band]) * frac;
+            } else if (animating) {
+                target = WaveLevel.idleRay(i, phase);
+            } else {
+                target = playing ? 0.5f : 0f;
             }
             rayCurrent[i] += (target - rayCurrent[i]) * lerp;
-            if (!playing && rayCurrent[i] < 0.005f) rayCurrent[i] = 0f;
+            if (!playing && !animating && rayCurrent[i] < 0.005f) rayCurrent[i] = 0f;
 
             float len = (3.5f + 34f * rayCurrent[i]) * dp;
             int rayAlpha = Math.round(255 * (0.20f + 0.72f * rayCurrent[i]));
@@ -353,15 +358,6 @@ public final class WaveLines extends View {
             canvas.drawRoundRect(cx + gap, cy - size * grow, cx + gap + bar, cy + size * grow, round, round, markPaint);
         }
         markPaint.setAlpha(255);
-    }
-
-    private float getSystemVolume(long now) {
-        if (audio == null) return 0.6f;
-        if (volumeAt != 0 && now - volumeAt < VOLUME_EVERY_MS) return volume;
-        volumeAt = now;
-        int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        volume = max <= 0 ? 0.6f : audio.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) max;
-        return volume;
     }
 
     private void scheduleNext() {

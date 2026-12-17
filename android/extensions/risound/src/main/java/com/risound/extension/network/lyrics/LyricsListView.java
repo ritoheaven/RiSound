@@ -23,8 +23,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The lyrics as a column of lines you can scroll.

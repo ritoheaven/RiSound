@@ -1,13 +1,14 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.core;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-
+import com.risound.extension.download.local.library.LocalMusic;
 import java.io.File;
 import java.util.Collections;
-
 import org.junit.Test;
+
+
 
 public class EntryTest {
     @Test

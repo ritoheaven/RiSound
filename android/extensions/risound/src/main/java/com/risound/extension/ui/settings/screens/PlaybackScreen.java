@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -10,53 +10,61 @@ import com.risound.extension.audio.player.MixWithOtherApps;
 import com.risound.extension.audio.player.NextTrackPreload;
 import com.risound.extension.audio.player.OriginIslandBridge;
 import com.risound.extension.audio.player.PlayerComments;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
+import com.risound.extension.ui.settings.preview.CrossfadeCurveGraph;
+import com.risound.extension.ui.settings.preview.PlayerButtonsPreviewBar;
+import com.risound.extension.ui.settings.rows.VersionRows;
 
 /**
  * Transitions between tracks, loading the next track ahead, the comments in the player, retrying, mixing with other
  * apps, the lyrics, playing offline.
  */
-final class PlaybackScreen extends SectionScreen {
+public final class PlaybackScreen extends SectionScreen {
     static final String ID = "playback";
 
-    PlaybackScreen(SettingsUi ui) {
+    public PlaybackScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Плавный переход между треками, загрузка следующего трека, комментарии в плеере, тексты песен, офлайн",
                 "Smooth transitions, loading the next track, comments in the player, lyrics, offline");
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Воспроизведение", "Playback");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "playback";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("плеер музыка играть тексты песен офлайн переход затухание кроссфейд комментарии предзагрузка vivo origin island superx",
                 "player music play lyrics offline transition fade crossfade comments preload vivo origin island superx");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Плавный переход: ", "Smooth transition: ") + (BoolSettings.CROSSFADE.get() ? text("вкл", "on") : text("выкл", "off"))
                 + text(" · тексты: ", " · lyrics: ") + (BoolSettings.LYRICS_ENABLED.get() ? text("вкл", "on") : text("выкл", "off"));
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         addTransitionRows(list);
         addPlayerRows(list);
         new VersionRows(ui).addTo(list);

@@ -1,9 +1,8 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
-import static com.risound.extension.system.shared.Colors.contrast;
-import static com.risound.extension.system.shared.Colors.withAlpha;
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.ui.Colors.contrast;
+import static com.risound.extension.system.shared.ui.Colors.withAlpha;
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -20,16 +19,23 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalPrefs;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.core.TrackTitles;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.playlist.PlaylistChanges;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.ui.theme.RiSoundTheme;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.ui.theme.RiSoundTheme;
+
+
 
 /**
  * Search and order of the "Imported" playlist. Set in one window from the playlist's "⋮" ("Search and sort"), so
@@ -39,7 +45,7 @@ import com.risound.extension.ui.theme.RiSoundTheme;
  * are applied to the track list SoundCloud asks for ({@link LocalAdditions}), for the screen and for playback alike,
  * so the track tapped is the track that plays. Only the tags kept by {@link TagReader} are read, never the files.
  */
-final class ImportedView {
+public final class ImportedView {
     private static final String PREFERENCES = "risound_imported_view";
     private static final String SORT = "sort";
 
@@ -79,7 +85,7 @@ final class ImportedView {
      *
      * @param ordered The {@code List<Urn>} of the playlist, in its own order.
      */
-    static Object apply(Object ordered) {
+    public static Object apply(Object ordered) {
         if (!isActive() || !(ordered instanceof List)) return ordered;
         List<?> urns = (List<?>) ordered;
         List<ImportedQuery.Item> items = new ArrayList<>(urns.size());
@@ -142,7 +148,7 @@ final class ImportedView {
     }
 
     /** The part of the line under the playlist's title while a search or an order is on; null otherwise. */
-    static String headerPart() {
+    public static String headerPart() {
         if (!isActive()) return null;
         StringBuilder part = new StringBuilder();
         if (!query.isEmpty()) part.append("«").append(query).append('»');
@@ -191,7 +197,7 @@ final class ImportedView {
     // region Window
 
     /** The window: a search field, "lossless only" and the orders. */
-    static void show(Context context) {
+    public static void show(Context context) {
         new Window(context).show();
     }
 

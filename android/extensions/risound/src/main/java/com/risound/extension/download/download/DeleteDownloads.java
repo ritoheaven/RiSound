@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.offline.offline.NativeOffline;
+import com.risound.extension.media.Media;
 
 /**
  * Removes the downloads of tracks, whichever way they were made: a file of RiSound, or a protected track that lives in
@@ -25,7 +25,7 @@ final class DeleteDownloads {
     /** Whether the track has a download to remove: a file, a track being packed, or a copy in SoundCloud's library. */
     static boolean has(String trackId) {
         return DownloadTrackPatch.isDownloaded(trackId) || DownloadProgress.isAssembling(trackId)
-                || NativeOffline.isInLibrary(trackId);
+                || Media.offline().isInLibrary(trackId);
     }
 
     /**
@@ -41,8 +41,8 @@ final class DeleteDownloads {
         // The protected tracks go back to SoundCloud as one batch: each one taken back on its own restarted SoundCloud's
         // offline service, fifty times for a playlist of fifty.
         List<String> inLibrary = new ArrayList<>();
-        for (String id : trackIds) if (NativeOffline.isInLibrary(id)) inLibrary.add(id);
-        NativeOffline.cancelAll(app, inLibrary);
+        for (String id : trackIds) if (Media.offline().isInLibrary(id)) inLibrary.add(id);
+        Media.offline().cancelAll(app, inLibrary);
         for (String id : trackIds) {
             if (DownloadTrackPatch.deleteDownload(app, id)) {
                 deleted++;

@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 import java.util.ArrayList;
 import java.util.Arrays;

@@ -11,7 +11,7 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.system.power.PowerSavingPatch;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Entry point injected into {@code OkHttpClient.Builder.build()}, so it reaches every OkHttp client
@@ -250,6 +250,12 @@ public final class NetworkPatch {
                 RegionGuard.throwIfBlocked(host);
                 if (PowerSavingPatch.isBackgroundReportBlocked(host, path)) {
                     throw new IOException("RiSound: background report blocked to save power");
+                }
+                // The server refused likes: the like is not sent until the pause passes, so the account is not
+                // charged for one that would not be kept.
+                if (LikeWrites.mustHold(host, path, request)) {
+                    Logger.printInfo(() -> "Like request held: likes are paused");
+                    return blockedResponse(request);
                 }
                 Object response;
                 try {

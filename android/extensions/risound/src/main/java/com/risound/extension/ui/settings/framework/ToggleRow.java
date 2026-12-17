@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import android.widget.CompoundButton;
 
@@ -6,7 +6,7 @@ import android.widget.CompoundButton;
  * A row with a switch at the end; the whole row is the tap target. The tile of the icon is lit while the switch is on.
  * Made by SettingsUi.createToggleRow.
  */
-final class ToggleRow extends SettingRow {
+public final class ToggleRow extends SettingRow {
     private CompoundButton toggle;
 
     ToggleRow(SettingsUi ui, String title, CharSequence summary) {
@@ -38,7 +38,7 @@ final class ToggleRow extends SettingRow {
     }
 
     /** Keeps the switch as it is: the row cannot be changed and looks it. */
-    void lock() {
+    public void lock() {
         if (toggle != null) toggle.setEnabled(false);
         setOnClickListener(null);
         setClickable(false);
@@ -46,7 +46,7 @@ final class ToggleRow extends SettingRow {
     }
 
     /** Moves the switch without asking the user; the listener of the row hears it as any change. */
-    void setChecked(boolean checked) {
+    public void setChecked(boolean checked) {
         if (toggle != null) toggle.setChecked(checked);
     }
 }

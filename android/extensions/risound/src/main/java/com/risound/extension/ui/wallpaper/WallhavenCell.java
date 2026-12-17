@@ -17,8 +17,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * One cell of the catalogue grid: the picture over a shimmering skeleton, with a small mark on

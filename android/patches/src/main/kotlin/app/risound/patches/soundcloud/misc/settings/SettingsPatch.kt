@@ -33,7 +33,7 @@ private const val SETTINGS_ENTRY_CLASS_DESCRIPTOR =
     "Lcom/risound/extension/ui/settings/SettingsEntry;"
 
 private const val LANGUAGE_CHOICE_CLASS_DESCRIPTOR =
-    "Lcom/risound/extension/ui/settings/LanguageChoice;"
+    "Lcom/risound/extension/ui/settings/screens/LanguageChoice;"
 
 /** SoundCloud opens a subscription offer from Downloads for accounts without offline settings. */
 private val BytecodePatchContext.offlineSettingsOfferMethod by gettingFirstMethodDeclaratively {

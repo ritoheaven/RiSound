@@ -1,7 +1,7 @@
 package com.risound.extension.network.ads;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /** Entry points injected into SoundCloud's player-ad controller. */
 @SuppressWarnings("unused")

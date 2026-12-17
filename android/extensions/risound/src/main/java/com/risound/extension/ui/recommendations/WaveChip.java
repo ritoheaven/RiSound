@@ -1,6 +1,6 @@
 package com.risound.extension.ui.recommendations;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -15,8 +15,8 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
 
 /**
  * A source chip of the "My Wave" tab, in the mockup's shape: 32 dp high, corners of 16 dp. Turned on it has a border

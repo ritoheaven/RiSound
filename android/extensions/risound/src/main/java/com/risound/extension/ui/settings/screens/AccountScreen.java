@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -8,44 +8,46 @@ import android.widget.Toast;
 import com.risound.extension.system.login.AccountSheet;
 import com.risound.extension.network.search.YouTubeAccount;
 import com.risound.extension.network.search.YouTubeLoginActivity;
-import com.risound.extension.system.shared.HelpBadge;
+import com.risound.extension.system.shared.ui.HelpBadge;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /** The YouTube Music account the RiSound search signs in with, for the tracks YouTube gives only to adults. */
-final class AccountScreen extends SectionScreen {
-    static final String ID = "account";
+public final class AccountScreen extends SectionScreen {
+    public static final String ID = "account";
 
-    AccountScreen(SettingsUi ui) {
+    public AccountScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Аккаунты", "Accounts");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Смена аккаунтов SoundCloud, аккаунт YouTube Music для поиска",
                 "Switching SoundCloud accounts, YouTube Music account for the search");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return YouTubeAccount.isSignedIn() ? text("Вход выполнен", "Signed in") : text("Не указан", "Not set");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "account";
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         boolean signedIn = YouTubeAccount.isSignedIn();
         shownSignedIn = signedIn;
         list.addView(ui.createSubHeading(text("SoundCloud", "SoundCloud")));
@@ -94,7 +96,7 @@ final class AccountScreen extends SectionScreen {
     private boolean shownSignedIn;
 
     @Override
-    void onRestart() {
+    public void onRestart() {
         // The screen is made again only when the sign-in page changed the state: a return from another app made the
         // whole settings screen again each time.
         if (YouTubeAccount.isSignedIn() != shownSignedIn) activity.recreate();

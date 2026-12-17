@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * A tile of {@link CustomThemeScreen} for one colour of the theme: a disc in the colour, its name and its hex code.

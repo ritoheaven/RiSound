@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
 import android.content.Context;
 import android.content.res.Resources;

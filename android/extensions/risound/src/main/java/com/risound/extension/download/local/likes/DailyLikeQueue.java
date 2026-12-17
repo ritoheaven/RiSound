@@ -1,14 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
-import static com.risound.extension.system.shared.Lang.text;
-
-import android.accounts.Account;
-import android.accounts.AccountManager;
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.TimedCache;
+import com.risound.extension.system.login.AccountStore;
+import com.risound.extension.system.shared.data.AtomicFiles;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -22,19 +23,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.AppResources;
-import com.risound.extension.system.shared.AtomicFiles;
+
+
 
 /**
  * The likes of transferred tracks, {@link LikeQueueState#PER_DAY} in any 24 hours. SoundCloud takes about fifty likes a day
  * and, when more are given, bars the account from liking for a day, so a transfer that was asked to like everything puts
- * the tracks in this queue instead of liking them at once: fifty are given, the rest wait until the window lets them through.
- * The queue never likes more than fifty in any 24 hours, counting every like of the account made by hand
+ * the tracks in this queue instead of liking them at once: the day's limit is given, the rest wait until the window lets
+ * them through. The app's own database takes every like of the queue at once (the heart and "Your likes" show them),
+ * and only their writes to the server wait for the window: the network gate holds those the queue does not send. The queue never likes more than that in any 24 hours, counting every like of the account made by hand
  * ({@link #onManualLike}) and those of My Wave's and the transfer's "Like all" ({@link #likeCounted}); a like is counted
- * before it is asked for, and one whose result is not known stays counted. Those two features have limits of their own and
- * are NOT held to fifty in 24 hours: they only make the queue wait.
+ * before it is asked for, and one whose result is not known stays counted. Those two features have run limits of their
+ * own (a list, a transfer), but their likes count in this one window too.
  * The queue is kept in a file after every like, so a restart or a phone that ended the app goes on where it stopped.
  * Each account has a queue of its own: it waits for the account it was made for, and is given only while that account
  * is the one signed in.
@@ -77,6 +77,10 @@ public final class DailyLikeQueue {
     private static final QueueWork.OffMainLoad<LikeQueueState> VIEW_LOAD = new QueueWork.OffMainLoad<>(
             Utils::runOnBackgroundThread, () -> Utils.runOnMainThread(VIEW_LISTENER::run));
     private static final AtomicBoolean TIMER_SET = new AtomicBoolean();
+    /** The track whose server write the run is sending now: its request is the one let through (see {@link #tryAllowSending}). */
+    private static volatile String sendingUrn;
+    /** Whether the one request of {@link #sendingUrn} was let through yet: a retried request is held after it. */
+    private static final AtomicBoolean SENDING_PENDING = new AtomicBoolean();
     private static volatile long noticeAt;
 
     private DailyLikeQueue() {
@@ -101,6 +105,8 @@ public final class DailyLikeQueue {
             save();
         }
         schedule();
+        // The likes show at once in the app; only their writes to the server wait for the window.
+        applyLocalLikes();
         Logger.printInfo(() -> "Like queue: " + inPlaylistOrder.size() + " tracks offered, " + count + " queued");
         return count;
     }
@@ -167,27 +173,36 @@ public final class DailyLikeQueue {
         int given = 0;
         try {
             liftAndSave();
+            applyLocalLikes();
             int failures = 0;
             String owner = null;
             while (true) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
                 String urn;
+                boolean requested;
                 synchronized (LOCK) {
                     LikeQueueState current = load();
                     if (current == null || current.isEmpty() || current.allowance(moment()) == 0) break;
                     urn = current.peek();
+                    requested = current.isRequested(urn);
                     owner = stateOwner;
                 }
-                Set<String> liked = SoundCloudLikes.alreadyLiked(Collections.singletonList(urn));
-                if (liked == null) break;
-                if (liked.contains(urn)) {
-                    synchronized (LOCK) {
-                        LikeQueueState current = queueOf(owner);
-                        if (current == null) break;
-                        current.skipped(urn);
-                        save();
+                // The server refused likes: none is sent until the pause passes, the queue keeps its tracks.
+                if (!LikeLimit.tryAcquire()) break;
+                // A track whose local like was asked for is in the app's database already: that answer would say it is
+                // liked and skip the write to the server the queue still owes. Only tracks from an older queue are checked.
+                if (!requested) {
+                    Set<String> liked = SoundCloudLikes.alreadyLiked(Collections.singletonList(urn));
+                    if (liked == null) break;
+                    if (liked.contains(urn)) {
+                        synchronized (LOCK) {
+                            LikeQueueState current = queueOf(owner);
+                            if (current == null) break;
+                            current.skipped(urn);
+                            save();
+                        }
+                        continue;
                     }
-                    continue;
                 }
                 // Counted before the like is asked for, and the account is looked at once more: a like that reaches the server
                 // and is not known to have, a process that dies meanwhile, an account switched under the run all stay
@@ -207,7 +222,32 @@ public final class DailyLikeQueue {
                     Logger.printInfo(() -> "Like queue: the count could not be written, no like is given");
                     break;
                 }
-                Throwable failure = likeMarkedOwn(urn);
+                // This one write is let through by the network gate; any other retried like waits (see LikeWrites).
+                sendingUrn = urn;
+                SENDING_PENDING.set(true);
+                Throwable failure;
+                boolean sent;
+                try {
+                    failure = likeMarkedOwn(urn);
+                } finally {
+                    sent = !SENDING_PENDING.get();
+                    sendingUrn = null;
+                    SENDING_PENDING.set(false);
+                }
+                if (failure == null && !sent) {
+                    // The app took the like for given already and wrote nothing to the server: not counted as done, so
+                    // the like is not silently lost; it goes to the back and is tried again later.
+                    Logger.printInfo(() -> "Like queue: no write to the server for " + urn + ", it stays queued");
+                    synchronized (LOCK) {
+                        LikeQueueState current = queueOf(owner);
+                        if (current != null) {
+                            current.postponed(urn);
+                            save();
+                        }
+                    }
+                    Thread.sleep(FAILURE_PAUSE_MS);
+                    continue;
+                }
                 if (failure == null) {
                     failures = 0;
                     given++;
@@ -235,6 +275,8 @@ public final class DailyLikeQueue {
                     current.postponed(urn);
                     save();
                 }
+                // The refusal may have taken the local like back: asked for again, the heart stays filled while it waits.
+                applyLocalLikes();
                 if (++failures >= FAILURES_IN_ROW) break;
                 Thread.sleep(FAILURE_PAUSE_MS);
             }
@@ -273,12 +315,102 @@ public final class DailyLikeQueue {
         return likeMarkedOwn(urn);
     }
 
-    /** Counts one like now in the window of the account signed in; false when that could not be written. */
+    /**
+     * Counts one like now in the window of the account signed in; false when the window is full or the count could not
+     * be written. The limit is tested in the same locked step as the count, so every like path shares one window.
+     */
     static boolean countOne() {
         synchronized (LOCK) {
             LikeQueueState current = load();
             if (current == null) return false;
-            return current.countAndKeep(moment(), DailyLikeQueue::save);
+            return current.countIfAllowed(moment(), DailyLikeQueue::save) == LikeQueueState.Counted.COUNTED;
+        }
+    }
+
+    /** How many likes the queue gives in any 24 hours: the number the transfer screen shows. */
+    public static int perDay() {
+        return LikeQueueState.PER_DAY;
+    }
+
+    /** Whether the 24-hour window of the account signed in lets one more like through now. */
+    public static boolean allowedNow() {
+        synchronized (LOCK) {
+            LikeQueueState current = load();
+            return current != null && current.allowance(moment()) > 0;
+        }
+    }
+
+    /**
+     * Asks SoundCloud for the local like of every waiting track that has none yet: its database gets it, so the heart
+     * and "Your likes" show it at once, while the write to the server still waits for the window and the like governor.
+     * Off the main thread; never throws.
+     */
+    static void applyLocalLikes() {
+        try {
+            if (!SoundCloudLikes.isReady()) return;
+            List<String> fresh;
+            synchronized (LOCK) {
+                LikeQueueState current = load();
+                if (current == null) return;
+                fresh = current.unrequested();
+                if (fresh.isEmpty()) return;
+                for (String urn : fresh) current.markRequested(urn);
+                save();
+            }
+            List<String> failed = new java.util.ArrayList<>();
+            for (String urn : fresh) if (!requestLocalLike(urn)) failed.add(urn);
+            if (failed.isEmpty()) return;
+            // The app did not take the request: not marked as asked, so the next look tries again.
+            synchronized (LOCK) {
+                LikeQueueState current = load();
+                if (current == null) return;
+                for (String urn : failed) current.unmarkRequested(urn);
+                save();
+            }
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Like queue: could not ask for the local likes", ex);
+        }
+    }
+
+    /** Asks for one local like, marked as the queue's own so the heart hook does not count it as a like by hand. */
+    private static boolean requestLocalLike(String urn) {
+        OWN.add(urn);
+        try {
+            return SoundCloudLikes.requestLocalLike(urn);
+        } finally {
+            // A moment of grace: the hook that tells the likes apart runs a little after the call.
+            HANDLER.postDelayed(() -> OWN.remove(urn), 15_000);
+        }
+    }
+
+    /**
+     * Whether a write to the server for the track {@code trackId} may go now: only the one the run is sending, and
+     * only once. Called from the network gate, on a network thread.
+     */
+    public static boolean tryAllowSending(String trackId) {
+        String sending = sendingUrn;
+        if (sending == null || trackId == null || !sending.endsWith(":" + trackId)) return false;
+        return SENDING_PENDING.compareAndSet(true, false);
+    }
+
+    /**
+     * The user took the like away from a track that waits in the queue: it leaves the queue, so the queue does not like
+     * it again. Off the main thread.
+     */
+    static void forget(String urn) {
+        synchronized (LOCK) {
+            LikeQueueState current = load();
+            if (current == null || !current.forget(urn)) return;
+            save();
+        }
+    }
+
+    /** Whether the track waits in the queue: its write to the server is the queue's to send. */
+    public static boolean isPendingTrackId(String trackId) {
+        if (trackId == null || trackId.isEmpty()) return false;
+        synchronized (LOCK) {
+            LikeQueueState current = load();
+            return current != null && current.queues("soundcloud:tracks:" + trackId);
         }
     }
 
@@ -599,22 +731,18 @@ public final class DailyLikeQueue {
         VIEW_LISTENER.clear(listener);
     }
 
+    /** The name of the account signed in, kept a moment: the account manager is a binder call. Null when nobody is. */
+    static String ownerName() {
+        return VIEW_OWNER.get(android.os.SystemClock.uptimeMillis(), DailyLikeQueue::currentOwner);
+    }
+
     /**
      * The name of the SoundCloud account signed in on this phone ("username-user id"), or null when nobody is signed in
-     * or there is no context. Found as AccountSwitch finds it.
+     * or there is no context. {@link AccountStore} tells the ACTIVE account when the account manager holds several,
+     * instead of taking the first of an unordered list.
      */
     private static String currentOwner() {
-        Context context = Utils.getContext();
-        if (context == null) return null;
-        try {
-            int id = AppResources.identifier(context, "account_type", "string");
-            String type = id != 0 ? context.getString(id) : context.getPackageName() + ".account";
-            Account[] accounts = AccountManager.get(context).getAccountsByType(type);
-            return accounts.length == 0 ? null : accounts[0].name;
-        } catch (RuntimeException ex) {
-            Logger.printException(() -> "Like queue: could not read the account", ex);
-            return null;
-        }
+        return AccountStore.currentKey();
     }
 
     /** The file of the queue of this account, or null without a context. */

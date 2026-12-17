@@ -1,8 +1,8 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Colors.withAlpha;
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.ui.Colors.withAlpha;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -103,7 +103,7 @@ final class SearchScreen {
         status.setPadding(dpTruncated(context, 32), dpTruncated(context, 48), dpTruncated(context, 32), 0);
         results.addView(status, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        spinner = new com.risound.extension.system.shared.A9Loader(context, look.primary);
+        spinner = new com.risound.extension.system.shared.ui.A9Loader(context, look.primary);
         FrameLayout.LayoutParams spinnerParams = new FrameLayout.LayoutParams(dpTruncated(context, 36), dpTruncated(context, 36),
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         spinnerParams.topMargin = dpTruncated(context, 48);
@@ -325,7 +325,7 @@ final class SearchScreen {
     }
 
     private static String tracks(long count) {
-        if (!com.risound.extension.system.shared.Lang.russian()) return count + (count == 1 ? " track" : " tracks");
+        if (!com.risound.extension.system.shared.text.Lang.russian()) return count + (count == 1 ? " track" : " tracks");
         long tens = count % 100, ones = count % 10;
         String word = tens >= 11 && tens <= 14 ? "треков" : ones == 1 ? "трек" : ones >= 2 && ones <= 4 ? "трека" : "треков";
         return count + " " + word;

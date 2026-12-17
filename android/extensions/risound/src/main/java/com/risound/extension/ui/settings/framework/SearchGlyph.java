@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -8,14 +8,14 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 
 /** The magnifier and the cross of the settings search, drawn as lines in one colour so they follow the theme. */
-final class SearchGlyph extends Drawable {
-    static final int MAGNIFIER = 0;
-    static final int CROSS = 1;
+public final class SearchGlyph extends Drawable {
+    public static final int MAGNIFIER = 0;
+    public static final int CROSS = 1;
 
     private final int kind;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    SearchGlyph(int kind, int color) {
+    public SearchGlyph(int kind, int color) {
         this.kind = kind;
         paint.setColor(color);
         paint.setStyle(Paint.Style.STROKE);

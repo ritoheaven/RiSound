@@ -10,11 +10,11 @@ import java.util.Map;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.local.LocalAdditions;
-import com.risound.extension.download.local.LocalMusic;
-import com.risound.extension.download.local.RemovedTracks;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Urns;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.download.local.playlist.RemovedTracks;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.text.Urns;
 
 /**
  * Deletes the files of downloaded tracks nobody listened to for a while (Settings → RiSound → Storage), off by
@@ -72,7 +72,7 @@ public final class UnplayedDownloads {
         }
 
         static Listens read() {
-            return new Listens(com.risound.extension.audio.player.ListeningStats.lastListens());
+            return new Listens(com.risound.extension.audio.stats.ListeningStats.lastListens());
         }
 
         /** By file path, for imported tracks: their listens are kept under their urn, which holds the path. */
@@ -260,7 +260,7 @@ public final class UnplayedDownloads {
     /** Written together at most every two seconds: every start of a track writes it. */
     private static SharedPreferences preferences() {
         Context context = Utils.getContext();
-        return context == null ? null : com.risound.extension.system.shared.BatchedPreferences.of(
+        return context == null ? null : com.risound.extension.system.shared.data.BatchedPreferences.of(
                 context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE));
     }
 }

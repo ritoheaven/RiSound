@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.text;
 
 import android.net.Uri;
 import java.util.Set;

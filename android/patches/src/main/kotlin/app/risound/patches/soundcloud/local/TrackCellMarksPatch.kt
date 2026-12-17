@@ -26,9 +26,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
-    "Lcom/risound/extension/download/local/TrackCellMarks;"
+    "Lcom/risound/extension/download/local/ui/TrackCellMarks;"
 
-private const val QUALITY_MARKS = "Lcom/risound/extension/download/local/QualityMarks;"
+private const val QUALITY_MARKS = "Lcom/risound/extension/download/local/library/QualityMarks;"
 
 private const val CELL_ICON_DESCRIPTOR = "Lcom/soundcloud/android/ui/components/compose/listviews/CellIcon;"
 

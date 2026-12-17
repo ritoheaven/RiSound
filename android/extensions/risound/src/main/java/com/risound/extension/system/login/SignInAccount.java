@@ -13,9 +13,9 @@ import java.lang.ref.WeakReference;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.system.debug.LogExport;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.ui.Toasts;
 
 /**
  * SoundCloud's sign-in puts the new account into Android's account manager ({@code AccountOperations}, patched by

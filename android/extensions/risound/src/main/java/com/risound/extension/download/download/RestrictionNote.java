@@ -7,7 +7,7 @@ import android.content.Context;
 import android.widget.Toast;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.update.UpdateChecker;
 
 /**

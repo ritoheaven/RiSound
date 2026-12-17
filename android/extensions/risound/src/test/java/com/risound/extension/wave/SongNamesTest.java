@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;

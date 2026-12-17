@@ -1,12 +1,12 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
+import com.risound.extension.system.shared.text.SearchText;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-import com.risound.extension.system.shared.SearchText;
 
 /**
  * The search and the order of the "Imported" playlist, without Android: which tracks match the words typed, whether

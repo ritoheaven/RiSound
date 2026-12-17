@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -13,10 +13,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Toasts;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.system.update.UpdateChecker;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The two rows that save the settings to a file and load them back (a new phone, a reinstall), with the system's own file
@@ -28,7 +30,7 @@ import com.risound.extension.system.update.UpdateChecker;
  * it brings and that it replaces the current settings, and only after "Import" the values are written and the app restarts
  * (the theme, the bottom bar and many switches are read once, at start).
  */
-final class SettingsTransferRows {
+public final class SettingsTransferRows {
     static final int REQUEST_EXPORT = 7201;
     static final int REQUEST_IMPORT = 7202;
 
@@ -38,13 +40,13 @@ final class SettingsTransferRows {
     private final ReVancedSettingsActivity activity;
     private final SettingsUi ui;
 
-    SettingsTransferRows(SettingsUi ui) {
+    public SettingsTransferRows(SettingsUi ui) {
         this.ui = ui;
         this.activity = ui.activity;
     }
 
     /** The heading and the backup rows. */
-    void addTo(LinearLayout list) {
+    public void addTo(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Резервная копия настроек", "Settings backup")));
         list.addView(ui.createActionRow(
                 text("Экспорт настроек в файл", "Export settings to a file"),
@@ -129,7 +131,7 @@ final class SettingsTransferRows {
      *
      * @return True if the request was one of ours (cancelled or not).
      */
-    boolean onActivityResult(int requestCode, int resultCode, Intent data) {
+    public boolean onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode != REQUEST_EXPORT && requestCode != REQUEST_IMPORT) return false;
         if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return true;
         if (requestCode == REQUEST_EXPORT) export(data.getData());

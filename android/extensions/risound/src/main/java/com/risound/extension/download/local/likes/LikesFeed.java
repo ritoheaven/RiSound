@@ -1,12 +1,12 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Rx;
 
 /**
  * The first page of "Your likes" as one live list: the rows of the database with the imported files placed among

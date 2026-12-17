@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;

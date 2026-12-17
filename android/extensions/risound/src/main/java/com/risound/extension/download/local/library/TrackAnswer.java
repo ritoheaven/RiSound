@@ -1,7 +1,7 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 /** What SoundCloud's API answers when asked whether a track still exists, from the HTTP code. */
-enum TrackAnswer {
+public enum TrackAnswer {
     /** The track exists (it may be private to somebody else). */
     EXISTS,
     /** The track was deleted. */
@@ -12,7 +12,7 @@ enum TrackAnswer {
     UNCLEAR;
 
     /** @param code The HTTP code as text, "-1" when there was no valid response. */
-    static TrackAnswer of(String code) {
+    public static TrackAnswer of(String code) {
         if ("404".equals(code)) return DELETED;
         if (code.startsWith("2") || "403".equals(code)) return EXISTS;
         if ("-1".equals(code) || "401".equals(code) || "429".equals(code) || code.startsWith("5")) return API_FAILED;

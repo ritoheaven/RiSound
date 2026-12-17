@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import org.json.JSONObject;
 

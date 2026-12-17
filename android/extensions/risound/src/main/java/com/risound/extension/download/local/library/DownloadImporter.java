@@ -1,29 +1,35 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
-import org.json.JSONObject;
-
-import java.io.File;
-import java.io.InputStream;
-import java.util.HashSet;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.Set;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadIndex;
 import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.download.local.core.FileIo;
+import com.risound.extension.download.local.core.LocalPrefs;
+import com.risound.extension.download.local.core.TrackTitles;
+import com.risound.extension.download.local.playlist.PlaylistChanges;
+import com.risound.extension.download.local.playlist.RemovedTracks;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import java.io.File;
+import java.io.InputStream;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.json.JSONObject;
+
+
+
 
 /**
  * Downloaded tracks that SoundCloud deleted become imported tracks: the downloaded file is copied into the imported
  * files, once, with a readable name made from the title remembered while the track was on screen.
  */
-final class DownloadImporter {
+public final class DownloadImporter {
     /** Track id to the imported copy of its download. */
     private static final String CONVERTED = "converted";
     /** Track id to "title — artist", remembered for downloaded tracks while they are on screen. */
@@ -53,7 +59,7 @@ final class DownloadImporter {
      *
      * @return The imported file, or null if the track was not downloaded or its file cannot be read.
      */
-    static synchronized File importDownload(String id) {
+    public static synchronized File importDownload(String id) {
         SharedPreferences preferences = preferences();
         Context context = Utils.getContext();
         if (preferences == null || context == null) return null;
@@ -90,7 +96,7 @@ final class DownloadImporter {
      * Tracks deleted before their playlists were watched: every downloaded track is checked once a week,
      * and the deleted ones become imported tracks. They show up in "Imported".
      */
-    static void sweepDownloads() {
+    public static void sweepDownloads() {
         SharedPreferences preferences = preferences();
         if (preferences == null) return;
         if (System.currentTimeMillis() - preferences.getLong(LAST_SWEEP, 0) < SWEEP_INTERVAL_MS) return;
@@ -160,7 +166,7 @@ final class DownloadImporter {
      * Whether a file in the imported music is the copy of a downloaded track that SoundCloud deleted.
      * Nothing can bring such a file back, so it is never deleted as unplayed.
      */
-    static boolean isConvertedCopy(File file) {
+    public static boolean isConvertedCopy(File file) {
         SharedPreferences preferences = preferences();
         if (preferences == null || file == null) return false;
         try {
@@ -186,7 +192,7 @@ final class DownloadImporter {
     }
 
     /** Whether the title of this track is still to be remembered: a downloaded track not titled in this run. */
-    static boolean wantsTitle(String urn) {
+    public static boolean wantsTitle(String urn) {
         String id = DownloadTrackPatch.parseTrackId(urn);
         return id != null && !titledIds.contains(id) && DownloadTrackPatch.isDownloaded(id);
     }
@@ -195,7 +201,7 @@ final class DownloadImporter {
      * Remembers the name of a downloaded track shown on screen, so its imported copy gets a readable name. The names
      * of a screenful of cells are written together, in one change of the file a moment later.
      */
-    static void rememberTitle(String urn, String title, String artist) {
+    public static void rememberTitle(String urn, String title, String artist) {
         String id = DownloadTrackPatch.parseTrackId(urn);
         if (id == null || title == null || titledIds.contains(id) || !DownloadTrackPatch.isDownloaded(id)) return;
         titledIds.add(id);

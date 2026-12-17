@@ -9,7 +9,7 @@ import java.io.File;
 import java.io.FileInputStream;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.AtomicFiles;
+import com.risound.extension.system.shared.data.AtomicFiles;
 
 /**
  * The pictures a theme recolours (the loading animation, the hearts behind page titles) as the app ships them.

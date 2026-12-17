@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
@@ -22,9 +22,11 @@ import android.widget.TextView;
 import java.util.List;
 import java.util.Locale;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CustomTheme;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The sheet that picks one colour of the custom theme. It rises from the bottom and leaves the top of the screen free,

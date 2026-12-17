@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.wallpaper;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.content.Intent;
@@ -17,8 +17,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.ui.wallpaper.WallpaperStore;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.ui.settings.framework.OwnPicture;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.settings.Settings;
 
 /**
  * The wallpaper rows of the appearance screen: the switch, the dim and the blur sliders, and the buttons that choose
@@ -27,11 +30,11 @@ import com.risound.extension.ui.wallpaper.WallpaperStore;
  * The Wallhaven key and the 18+ switch are not here: they moved into the filters of the catalogue
  * ({@link WallhavenFilterSheet}), where they are used.
  */
-final class WallpaperRows {
+public final class WallpaperRows {
     private final ReVancedSettingsActivity activity;
     private final SettingsUi ui;
 
-    WallpaperRows(SettingsUi ui) {
+    public WallpaperRows(SettingsUi ui) {
         this.ui = ui;
         this.activity = ui.activity;
     }
@@ -41,7 +44,7 @@ final class WallpaperRows {
      * sliders are not shown, but the search still knows them; the screen is built again once a picture
      * is chosen.
      */
-    void addTo(LinearLayout list) {
+    public void addTo(LinearLayout list) {
         // The search finds the whole group by these words, which the rows do not all say.
         ui.recordForSearch(text("Обои", "Wallpaper"), text("Фон приложения: картинка, Wallhaven, "
                         + "затемнение, размытие, ключ API, 18+",
@@ -173,13 +176,13 @@ final class WallpaperRows {
     }
 
     /** The request code of {@link #pickOwnPicture}, for the screen's {@code onActivityResult}. */
-    static final int REQUEST_OWN_PICTURE = 7101;
+    public static final int REQUEST_OWN_PICTURE = 7101;
 
     /**
      * The picture the user picked: copied into the cache, kept as the wallpaper the same way a catalogue picture is
      * (an odd file is refused with a message), then the screen is built again with it.
      */
-    static void onPicturePicked(ReVancedSettingsActivity activity, Uri picture) {
+    public static void onPicturePicked(ReVancedSettingsActivity activity, Uri picture) {
         Toast.makeText(activity, text("Ставлю обои…", "Setting the wallpaper…"), Toast.LENGTH_SHORT).show();
         Context context = activity.getApplicationContext();
         Utils.runOnBackgroundThread(() -> {

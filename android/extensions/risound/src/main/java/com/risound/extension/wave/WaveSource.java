@@ -1,11 +1,11 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Where "My Wave" gets its offers from; the user ticks the ones they like. SoundCloud's own related tracks need nothing;

@@ -72,10 +72,10 @@ val generateLastFmKey = tasks.register("generateLastFmKey") {
     inputs.property("key", lastFmApiKey)
     outputs.dir(lastFmKeySources)
     doLast {
-        val file = lastFmKeySources.resolve("com/risound/extension/ui/recommendations/LastFmKey.java")
+        val file = lastFmKeySources.resolve("com/risound/extension/wave/LastFmKey.java")
         file.parentFile.mkdirs()
         file.writeText(
-            "package com.risound.extension.ui.recommendations;\n\n" +
+            "package com.risound.extension.wave;\n\n" +
                 "final class LastFmKey {\n    static final String API_KEY = \"$lastFmApiKey\";\n\n" +
                 "    private LastFmKey() {\n    }\n}\n",
         )

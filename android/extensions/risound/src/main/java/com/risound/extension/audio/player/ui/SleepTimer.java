@@ -1,6 +1,6 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Dialog;
 import android.content.Context;
@@ -15,8 +15,10 @@ import java.lang.reflect.Field;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
+import com.risound.extension.audio.player.SleepTimerScheduler;
+import com.risound.extension.audio.player.TimerFormat;
 import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * The sleep timer: music pauses after a set time ("in 30 minutes") or at a set clock time ("at 23:30").

@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Resolves host names through a chosen DNS server instead of the system one, for this app only.
@@ -179,7 +179,7 @@ public final class CustomDns {
         try {
             java.net.InetAddress[] found = java.net.InetAddress.getAllByName(host);
             StringBuilder text = new StringBuilder(
-                    com.risound.extension.system.shared.Lang.text("DNS телефона", "Phone DNS") + ", "
+                    com.risound.extension.system.shared.text.Lang.text("DNS телефона", "Phone DNS") + ", "
                             + (System.currentTimeMillis() - start) + " ms: ");
             for (int i = 0; i < Math.min(found.length, 3); i++) {
                 if (i > 0) text.append(", ");

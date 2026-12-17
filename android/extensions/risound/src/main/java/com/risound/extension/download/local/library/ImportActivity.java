@@ -1,7 +1,6 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -11,7 +10,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalCovers;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.playlist.PlaylistExport;
+import com.risound.extension.download.local.playlist.PlaylistHeader;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import com.risound.extension.download.local.ui.LocalActivity;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,8 +27,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
+
+
 
 /**
  * An invisible screen that opens the system file picker, imports the picked audio files and,
@@ -53,7 +59,7 @@ public final class ImportActivity extends LocalActivity {
     private static final Set<Uri> COPYING = ConcurrentHashMap.newKeySet();
 
     /** Asks where to save a playlist as M3U8 ({@link PlaylistExport}); the file name is suggested. */
-    static void exportPlaylist(Context context, String playlistUrn, String fileName) {
+    public static void exportPlaylist(Context context, String playlistUrn, String fileName) {
         try {
             context.startActivity(newIntent(context).putExtra(EXTRA_EXPORT_PLAYLIST, playlistUrn)
                     .putExtra(EXTRA_EXPORT_NAME, fileName));

@@ -1,8 +1,8 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import static org.junit.Assert.assertEquals;
-
 import org.junit.Test;
+
 
 public class QualityLabelTest {
     @Test

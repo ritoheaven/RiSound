@@ -19,8 +19,8 @@ import android.graphics.drawable.LayerDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.wallpaper.ClassNames;
 import com.risound.extension.ui.wallpaper.TopBarLook;
 import com.risound.extension.ui.wallpaper.TopBarStyle;

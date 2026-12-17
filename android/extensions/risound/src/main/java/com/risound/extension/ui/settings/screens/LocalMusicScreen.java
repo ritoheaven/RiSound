@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -21,14 +21,17 @@ import java.util.Locale;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.local.LocalAdditions;
-import com.risound.extension.download.local.LocalMusic;
-import com.risound.extension.download.local.QualityMarks;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.download.local.library.QualityMarks;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /** "My files": the audio files imported from the phone, with the button to import more. */
-final class LocalMusicScreen extends SettingsScreen {
-    static final String ID = "local_music";
+public final class LocalMusicScreen extends SettingsScreen {
+    public static final String ID = "local_music";
 
     private static final int REQUEST_IMPORT = 1;
 
@@ -40,12 +43,12 @@ final class LocalMusicScreen extends SettingsScreen {
     /** Bumped by every reload, so an older read that finishes late cannot replace a newer list. */
     private int localLoadGeneration;
 
-    LocalMusicScreen(SettingsUi ui) {
+    public LocalMusicScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    View create() {
+    public View create() {
         LinearLayout root = ui.createRoot();
         root.addView(ui.createToolbar());
 
@@ -185,7 +188,7 @@ final class LocalMusicScreen extends SettingsScreen {
     }
 
     @Override
-    void onActivityResult(int requestCode, int resultCode, Intent data) {
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode != REQUEST_IMPORT || resultCode != Activity.RESULT_OK || data == null) return;
         List<Uri> uris = new ArrayList<>();
         if (data.getClipData() != null) {

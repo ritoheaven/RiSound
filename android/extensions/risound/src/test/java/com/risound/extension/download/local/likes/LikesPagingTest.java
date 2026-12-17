@@ -1,8 +1,8 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import static org.junit.Assert.assertEquals;
-
 import org.junit.Test;
+
 
 public class LikesPagingTest {
     private static final String RECENT = "RECENT|";

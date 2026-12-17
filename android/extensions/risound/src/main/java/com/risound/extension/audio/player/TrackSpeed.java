@@ -52,7 +52,7 @@ public final class TrackSpeed {
     }
 
     /** The version, or null for an exact percent. */
-    VersionSpeed version() {
+    public VersionSpeed version() {
         return version;
     }
 

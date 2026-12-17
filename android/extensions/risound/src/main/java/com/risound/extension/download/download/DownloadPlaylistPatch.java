@@ -123,7 +123,7 @@ public final class DownloadPlaylistPatch {
                 // Run later, outside the try above: a failure here must not reach SoundCloud's menu.
                 try {
                     addRow(dialog, playlistId);
-                    com.risound.extension.download.local.LocalAdditions.addPlaylistMenuRow(dialog, "soundcloud:playlists:" + playlistId, menuData);
+                    com.risound.extension.download.local.playlist.LocalAdditions.addPlaylistMenuRow(dialog, "soundcloud:playlists:" + playlistId, menuData);
                 } catch (Exception ex) {
                     Logger.printException(() -> "Could not add the rows to the playlist menu", ex);
                 }
@@ -225,7 +225,7 @@ public final class DownloadPlaylistPatch {
                     return;
                 }
 
-                Utils.runOnMainThread(() -> new com.risound.extension.system.shared.RiSoundDialog(context)
+                Utils.runOnMainThread(() -> new com.risound.extension.system.shared.ui.RiSoundDialog(context)
                         .setTitle(text("Удалить скачанные треки?", "Delete downloaded tracks?"))
                         .setMessage(text("Будут удалены файлы " + downloaded.size() + " треков из папки " + DownloadIndex.placeOf(downloaded) + ". "
                                         + "Импортированные с телефона треки останутся.",
@@ -325,7 +325,7 @@ public final class DownloadPlaylistPatch {
         }
 
         // Tracks added on the phone are not on the server: without them a playlist made of them looks empty.
-        for (String entry : com.risound.extension.download.local.LocalAdditions.getShownEntries("soundcloud:playlists:" + playlistId)) {
+        for (String entry : com.risound.extension.download.local.playlist.LocalAdditions.getShownEntries("soundcloud:playlists:" + playlistId)) {
             if (entry.startsWith("file:")) {
                 if (imported != null) imported[0]++;
                 continue;
@@ -618,7 +618,7 @@ public final class DownloadPlaylistPatch {
 
         // Tracks that this tap would start: the ones RiSound saves as files plus the DRM ones handed to SoundCloud.
         int toStart = downloadable.size() + drmIds.size();
-        com.risound.extension.system.shared.RiSoundDialog builder = new com.risound.extension.system.shared.RiSoundDialog(context);
+        com.risound.extension.system.shared.ui.RiSoundDialog builder = new com.risound.extension.system.shared.ui.RiSoundDialog(context);
         // Everything available is on the phone: the playlist counts as downloaded.
         if (playlistId != null && toStart == 0 && downloading == 0 && downloaded > 0 && notChecked == 0) {
             setPlaylistDownloaded(playlistId, true);
@@ -659,7 +659,7 @@ public final class DownloadPlaylistPatch {
                             // DRM tracks go to SoundCloud's own offline download, queued as one batch so the native
                             // service starts once instead of spamming a notification per track.
                             if (!drmIds.isEmpty()) {
-                                com.risound.extension.offline.offline.NativeOffline.makeAvailableAll(context, drmIds);
+                                com.risound.extension.media.Media.offline().makeAvailableAll(context, drmIds);
                             }
                         })
                 .show();

@@ -1,7 +1,8 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.content.SharedPreferences;
-
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalPrefs;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -9,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-import app.revanced.extension.shared.Utils;
+
 
 /**
  * An order the user arranged by dragging, kept on this phone as one preferences value: the urns from first to

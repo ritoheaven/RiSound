@@ -5,8 +5,8 @@ import android.content.Context;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Urns;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.text.Urns;
 import com.risound.extension.system.update.UpdateChecker;
 
 /**

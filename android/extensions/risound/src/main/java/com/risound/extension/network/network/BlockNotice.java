@@ -3,8 +3,8 @@ package com.risound.extension.network.network;
 import android.content.Context;
 
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.ui.Toasts;
 
 /** The toast that says SoundCloud was switched off, and why. */
 final class BlockNotice {

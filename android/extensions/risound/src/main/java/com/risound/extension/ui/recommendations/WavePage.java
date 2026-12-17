@@ -1,6 +1,6 @@
 package com.risound.extension.ui.recommendations;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -34,14 +34,19 @@ import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.audio.player.CurrentPlayState;
 import com.risound.extension.audio.player.MediaKeys;
-import com.risound.extension.audio.player.TrackTitleResolver;
+import com.risound.extension.audio.stats.TrackTitleResolver;
 import com.risound.extension.download.download.WaveDownloads;
-import com.risound.extension.download.local.LocalAdditions;
-import com.risound.extension.ui.settings.WaveScreenLauncher;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.ui.settings.screens.WaveScreenLauncher;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.wave.MyWave;
+import com.risound.extension.wave.WaveBatch;
+import com.risound.extension.wave.WaveLikes;
+import com.risound.extension.wave.WaveSession;
+import com.risound.extension.wave.WaveSource;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -313,11 +318,26 @@ public final class WavePage extends Fragment {
     private void likeAll(Context context) {
         List<String> tracks = snapshot(context);
         if (tracks.isEmpty()) return;
+        int most = Math.min(tracks.size(), WaveLikes.MAX_PER_RUN);
+        // A burst of likes is what the server limits an account for: the user is told before it starts.
+        new RiSoundDialog(context)
+                .setTitle(text("Лайкнуть все треки?", "Like every track?"))
+                .setMessage(text("Будет поставлено до " + most + " лайков подряд. SoundCloud ограничивает лайки: лишние "
+                                + "могут не сохраниться, а аккаунт может быть ограничен. Продолжить?",
+                        "Up to " + most + " likes will be given in a row. SoundCloud limits likes: extra ones may not be "
+                                + "kept and the account may be limited. Continue?"))
+                .setPositiveButton(text("Лайкнуть", "Like"), (dialog, which) -> startLikeAll(context, tracks))
+                .setNegativeButton(text("Отмена", "Cancel"), null)
+                .show();
+    }
+
+    private void startLikeAll(Context context, List<String> tracks) {
         if (!WaveLikes.start(context, tracks)) {
             Toast.makeText(context, text("Лайки уже ставятся", "The likes are already being given"), Toast.LENGTH_SHORT).show();
             return;
         }
-        Toast.makeText(context, text("Ставлю лайки: " + tracks.size(), "Liking: " + tracks.size()), Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, text("Ставлю лайки: " + Math.min(tracks.size(), WaveLikes.MAX_PER_RUN),
+                "Liking: " + Math.min(tracks.size(), WaveLikes.MAX_PER_RUN)), Toast.LENGTH_SHORT).show();
     }
 
     /** One chip per source, flooded with the accent when it is on. At least one stays on. */

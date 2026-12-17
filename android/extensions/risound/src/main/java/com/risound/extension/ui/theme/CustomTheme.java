@@ -3,7 +3,7 @@ package com.risound.extension.ui.theme;
 import org.json.JSONObject;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * The colours and effects the user chose for the "Custom theme": one accent, a background for the dark look and one for the

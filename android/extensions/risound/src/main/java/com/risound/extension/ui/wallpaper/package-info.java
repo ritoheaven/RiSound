@@ -48,8 +48,9 @@
  * {@code risound_wallpaper_blur}, {@code risound_wallpaper_top_bar}, {@code risound_wallpaper_source} (the catalogue shown),
  * {@code risound_wallhaven_key}, {@code risound_wallhaven_adult}, {@code risound_wallhaven_last} (the last search).
  * Files: {@code files/risound/wallpaper/current.jpg} (as chosen) and {@code view.jpg}
- * (baked), kept by "Reset data". Screens: {@code settings.WallpaperRows}, {@code WallhavenScreen},
- * {@code WallpaperPreviewScreen}, {@code WallhavenKeyDialog}.
+ * (baked), kept by "Reset data". Screens: {@code WallhavenScreen}, {@code WallpaperPreviewScreen},
+ * {@code WallhavenFilterSheet}, {@code WallhavenKeyDialog}, the appearance rows {@code WallpaperRows} and the chip
+ * {@code WallpaperChip}.
  *
  * <p>Gotchas: SoundCloud's views are recognised by class name and by colour ({@code ClassNames},
  * {@code SurfaceColours}) because the extension has no compile dependency on them; a SoundCloud update can change

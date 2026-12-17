@@ -4,9 +4,9 @@ import java.lang.reflect.Method;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Rx;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.Rx;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * Makes playlist and album screens show what is stored on the device immediately.

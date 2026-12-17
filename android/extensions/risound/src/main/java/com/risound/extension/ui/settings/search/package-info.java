@@ -5,8 +5,8 @@
  * stems), synonyms ("память" finds storage), typos, and text typed on the wrong keyboard layout; under the results a
  * "did you mean" line and neighbouring words are offered. Each hit says why it was found.
  *
- * <p>Entry points: none from Kotlin patches. The Android side, {@code settings.SettingsSearch},
- * {@code settings.SearchRecorder}, fills a {@code SearchIndex} with
+ * <p>Entry points: none from Kotlin patches. The Android side, {@code framework.SettingsSearch},
+ * {@code framework.SearchRecorder}, fills a {@code SearchIndex} with
  * {@code SearchEntry} rows while the screens are built off screen, and calls {@code SearchIndex.search(query, limit)}
  * (also {@code searchAsTyped}, {@code searchAny}, {@code correctionsFor}) and {@code Suggestions.didYouMean/related}.
  *

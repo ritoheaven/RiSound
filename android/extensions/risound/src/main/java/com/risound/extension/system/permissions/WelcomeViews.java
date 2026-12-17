@@ -1,6 +1,6 @@
 package com.risound.extension.system.permissions;
 
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
 
 import android.content.Context;
 import android.graphics.Typeface;

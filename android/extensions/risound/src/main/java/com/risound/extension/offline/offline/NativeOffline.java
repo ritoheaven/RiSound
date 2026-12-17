@@ -19,10 +19,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.DownloadProgress;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.system.shared.Rx;
+import com.risound.extension.media.Media;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.system.shared.reflect.Rx;
 
 /**
  * Hands a DRM-protected track to SoundCloud's own offline download, which RiSound's own downloader cannot save
@@ -94,7 +93,7 @@ public final class NativeOffline {
         Utils.runOnBackgroundThread(() -> {
             Object operations = offlineOperations.get();
             if (operations == null) {
-                DownloadTrackPatch.showToast(context, DownloadTrackPatch.text(
+                Media.downloads().showToast(context, Media.downloads().text(
                         "Не удалось начать скачивание", "Could not start the download"));
                 Logger.printInfo(() -> "No offline operations captured yet");
                 return;
@@ -115,7 +114,7 @@ public final class NativeOffline {
                     if (completable != null) {
                         Rx.subscribeIgnoringErrors(completable, error -> {
                             justRequested.remove(trackId);
-                            DownloadProgress.onNativeChanged();
+                            Media.downloads().onNativeChanged();
                             Logger.printInfo(() -> "The native offline request of " + trackId + " failed: " + error);
                         });
                     }
@@ -130,11 +129,11 @@ public final class NativeOffline {
             if (queued == 0) return;
             lastRequestAt = System.currentTimeMillis();
             waitCheckedAt = 0;
-            DownloadProgress.onNativeChanged();
+            Media.downloads().onNativeChanged();
             // The request that SoundCloud never shows as its state stops looking like a download after a while.
-            Utils.runOnMainThreadDelayed(DownloadProgress::onNativeChanged, SHOW_REQUEST_MS + 500);
+            Utils.runOnMainThreadDelayed(Media.downloads()::onNativeChanged, SHOW_REQUEST_MS + 500);
             // On mobile data a request that does nothing is told to wait for Wi-Fi once the downloader has been idle.
-            Utils.runOnMainThreadDelayed(DownloadProgress::onNativeWaitChanged, WifiWait.IDLE_MS + 500);
+            Utils.runOnMainThreadDelayed(Media.downloads()::onNativeWaitChanged, WifiWait.IDLE_MS + 500);
             try {
                 startWorker(operations);
             } catch (Throwable ex) {
@@ -189,7 +188,7 @@ public final class NativeOffline {
                 watchNetwork(context);
                 // Requests of an earlier run get the same grace as a fresh one before they count as waiting for Wi-Fi.
                 lastRequestAt = System.currentTimeMillis();
-                Utils.runOnMainThreadDelayed(DownloadProgress::onNativeWaitChanged, WifiWait.IDLE_MS + 500);
+                Utils.runOnMainThreadDelayed(Media.downloads()::onNativeWaitChanged, WifiWait.IDLE_MS + 500);
                 scheduleCheck(context.getApplicationContext());
             });
         });
@@ -224,7 +223,7 @@ public final class NativeOffline {
                 // Downloaded, or gone from the library (removed in SoundCloud): nothing more to follow.
                 forget(context, trackId);
                 if ("UNAVAILABLE".equals(state)) {
-                    DownloadTrackPatch.showToast(context, DownloadTrackPatch.text(
+                    Media.downloads().showToast(context, Media.downloads().text(
                             "SoundCloud не даёт сохранить этот трек офлайн", "SoundCloud does not let this track be saved offline"));
                 }
                 continue;
@@ -232,7 +231,7 @@ public final class NativeOffline {
             if (metered) {
                 // SoundCloud downloads only over Wi-Fi unless told otherwise in its settings: the request waits for it.
                 if (toldWifi.add(trackId)) {
-                    DownloadTrackPatch.showToast(context, DownloadTrackPatch.text(
+                    Media.downloads().showToast(context, Media.downloads().text(
                             "Защищённый трек SoundCloud скачает по Wi-Fi", "SoundCloud downloads the protected track over Wi-Fi"));
                 }
                 continue;
@@ -245,7 +244,7 @@ public final class NativeOffline {
         if (!failed.isEmpty()) {
             // One batch, one restart of SoundCloud's worker and one message, however many tracks of a playlist failed.
             cancelAll(context, failed);
-            DownloadTrackPatch.showToast(context, DownloadTrackPatch.text(
+            Media.downloads().showToast(context, Media.downloads().text(
                     "Не удалось сохранить защищённый трек: SoundCloud отдаёт такие треки для офлайна только с подпиской Go+",
                     "Could not save the protected track: SoundCloud gives such tracks for offline only with Go+"));
         }
@@ -343,7 +342,7 @@ public final class NativeOffline {
             waitCheckedAt = 0;
             // Unmetered: SoundCloud goes on with its requests, so the counter and the polling take them up at once.
             // Metered: they count as waiting only after the downloader has been idle for a while, so it is asked then.
-            Utils.runOnMainThreadDelayed(DownloadProgress::onNativeWaitChanged, metered ? WifiWait.IDLE_MS + 500 : 0);
+            Utils.runOnMainThreadDelayed(Media.downloads()::onNativeWaitChanged, metered ? WifiWait.IDLE_MS + 500 : 0);
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not read the change of the network", ex);
         }
@@ -429,7 +428,7 @@ public final class NativeOffline {
             Logger.printException(() -> "Could not take back the native offline requests", ex);
         }
         if (taken == 0) return;
-        DownloadProgress.onNativeChanged();
+        Media.downloads().onNativeChanged();
         int count = taken;
         Logger.printInfo(() -> count + " native offline request(s) taken back");
     }
@@ -485,7 +484,7 @@ public final class NativeOffline {
                 if (!"DOWNLOADED".equals(name) && !"REQUESTED".equals(name) && !"DOWNLOADING".equals(name)) continue;
                 // Seen at work: the short gap between two tracks of a queue is not an idle downloader.
                 if ("DOWNLOADING".equals(name)) busyAt = System.currentTimeMillis();
-                String id = DownloadTrackPatch.parseTrackId(entry.getKey());
+                String id = Media.downloads().parseTrackId(entry.getKey());
                 if (id != null) states.put(id, name);
             }
             return states;

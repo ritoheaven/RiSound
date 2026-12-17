@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 /** SoundCloud calls a track "sounds" in some places and "tracks" in others; the filters use "tracks". */
 final class TrackUrn {

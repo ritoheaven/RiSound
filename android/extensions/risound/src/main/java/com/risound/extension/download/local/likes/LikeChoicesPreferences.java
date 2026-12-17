@@ -1,12 +1,12 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
+import app.revanced.extension.shared.Utils;
 import java.util.HashSet;
 import java.util.Set;
 
-import app.revanced.extension.shared.Utils;
+
 
 /** Keeps {@link LikeChoices} in the preferences of the local additions. */
 final class LikeChoicesPreferences implements LikeChoices.Storage {

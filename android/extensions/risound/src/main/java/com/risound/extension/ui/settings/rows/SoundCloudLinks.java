@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.rows;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -14,6 +14,7 @@ import android.widget.Toast;
 import java.util.Map;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.settings.Settings;
 
 /**
  * Links to soundcloud.com opening in RiSound. Android hands such links to an app by itself only when the site has
@@ -22,7 +23,7 @@ import app.revanced.extension.shared.Logger;
  * allows it once in the system's "Open by default" page of RiSound ("Add links", tick the soundcloud.com addresses).
  * This row says whether that is done and opens the page.
  */
-final class SoundCloudLinks {
+public final class SoundCloudLinks {
     private static final String MAIN_HOST = "soundcloud.com";
 
     private SoundCloudLinks() {
@@ -46,7 +47,7 @@ final class SoundCloudLinks {
     }
 
     /** The line under the row: whether links open here, and what the tap does. */
-    static String describe(Context context) {
+    public static String describe(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return text("Android спрашивает, чем открыть ссылку: выберите RiSound и «Всегда».",
                     "Android asks what to open a link with: choose RiSound and \"Always\".");
@@ -61,7 +62,7 @@ final class SoundCloudLinks {
     }
 
     /** Opens the system's "Open by default" page of RiSound, with a hint of what to tick there. */
-    static void open(Context context) {
+    public static void open(Context context) {
         Intent intent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 ? new Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
                 Uri.parse("package:" + context.getPackageName()))

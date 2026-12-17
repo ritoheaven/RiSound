@@ -1,6 +1,7 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
+import com.risound.extension.ui.settings.framework.Numerals;
 
 /**
  * The words the user reads while exporting and importing settings: the question before an import, what went wrong, what

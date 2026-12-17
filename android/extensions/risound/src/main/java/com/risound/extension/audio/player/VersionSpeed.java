@@ -1,6 +1,6 @@
 package com.risound.extension.audio.player;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 /**
  * The speed of a version of a track. The pitch follows the speed, as on a record played faster or slower: slowed is

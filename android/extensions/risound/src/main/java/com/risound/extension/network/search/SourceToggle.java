@@ -1,8 +1,8 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Colors.withAlpha;
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.ui.Colors.withAlpha;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -15,7 +15,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.HelpBadge;
+import com.risound.extension.system.shared.ui.HelpBadge;
 
 /**
  * The switch under the search field: "SoundCloud" or "RiSound". The RiSound half holds its name and a small "?" that

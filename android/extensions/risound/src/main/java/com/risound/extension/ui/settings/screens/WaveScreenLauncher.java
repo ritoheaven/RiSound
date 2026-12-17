@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
 import android.content.Context;
 import android.content.Intent;

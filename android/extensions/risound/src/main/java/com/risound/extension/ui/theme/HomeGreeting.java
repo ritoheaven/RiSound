@@ -25,12 +25,12 @@ import java.util.List;
 import java.util.Locale;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.audio.player.PlayerSheet;
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.system.shared.AppResources;
-import com.risound.extension.system.shared.ClearBackground;
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.audio.player.ui.PlayerSheet;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.system.shared.ui.AppResources;
+import com.risound.extension.system.shared.ui.ClearBackground;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The greeting at the top of the home screen ("ПРИВЕТ, &lt;имя&gt; / Что послушаем?") of a theme that puts it

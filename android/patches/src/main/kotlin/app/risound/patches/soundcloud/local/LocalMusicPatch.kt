@@ -12,7 +12,7 @@ private val importActivityPatch = resourcePatch {
         document("AndroidManifest.xml").use { document ->
             document.addApplicationComponent(
                 "activity",
-                "android:name" to "com.risound.extension.download.local.ImportActivity",
+                "android:name" to "com.risound.extension.download.local.library.ImportActivity",
                 "android:exported" to "false",
                 "android:theme" to "@android:style/Theme.Translucent.NoTitleBar",
                 "android:excludeFromRecents" to "true",
@@ -54,7 +54,7 @@ private val importActivityPatch = resourcePatch {
             // Only a sender holding DUMP itself (the adb shell) may start it; the app never starts it.
             document.addApplicationComponent(
                 "activity",
-                "android:name" to "com.risound.extension.download.local.BatchActivity",
+                "android:name" to "com.risound.extension.download.local.library.BatchActivity",
                 "android:exported" to "true",
                 "android:permission" to "android.permission.DUMP",
                 "android:theme" to "@android:style/Theme.Translucent.NoTitleBar",

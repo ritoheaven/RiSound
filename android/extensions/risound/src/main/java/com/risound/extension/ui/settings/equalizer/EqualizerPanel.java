@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.equalizer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
@@ -18,8 +18,11 @@ import java.util.List;
 
 import com.risound.extension.audio.player.AudioEqualizer;
 import com.risound.extension.audio.player.dsp.EqualizerChoice;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /** A drop-down of presets over a curve of the bands that can be dragged; the user's own presets in the same list. */
 final class EqualizerPanel {
@@ -161,7 +164,7 @@ final class EqualizerPanel {
         }
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(row.getPaddingLeft(), row.getPaddingTop(), row.getPaddingRight(), row.getPaddingBottom());
-        header.setBackgroundResource(ui.themeAttribute(android.R.attr.selectableItemBackground));
+        header.setBackground(ui.ripple(0));
         if (chevron.getParent() != null) ((ViewGroup) chevron.getParent()).removeView(chevron);
         header.addView(chevron, new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)));
         header.setContentDescription(text("Пресет: ", "Preset: ") + title);
@@ -216,7 +219,7 @@ final class EqualizerPanel {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundResource(ui.themeAttribute(android.R.attr.selectableItemBackground));
+        row.setBackground(ui.ripple(0));
         row.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
 
         View curve = new View(activity);

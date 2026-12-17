@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.SearchText;
+import com.risound.extension.system.shared.text.SearchText;
 
 /**
  * The search of "Your likes" also finds a track by a line of its lyrics: the lyrics already on the phone (found online
@@ -161,7 +161,7 @@ public final class LyricsSearch {
         String words = lastWords;
         String[] parts = words.isEmpty() ? new String[0] : words.split(" ");
         if (SearchText.containsAll(SearchText.normalize(title + " " + artist), parts)) return null;
-        return com.risound.extension.system.shared.Lang.text("в тексте", "in lyrics");
+        return com.risound.extension.system.shared.text.Lang.text("в тексте", "in lyrics");
     }
 
     /** The search was left: the marks go. */

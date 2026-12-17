@@ -4,7 +4,7 @@ import java.io.File;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * SoundCloud keeps the parts of streamed tracks in a cache of 120 MB (500 MB outside ad countries)

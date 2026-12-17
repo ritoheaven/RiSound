@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The bar pinned to the bottom of {@link CustomThemeScreen}: a line that says whether there are changes that are not

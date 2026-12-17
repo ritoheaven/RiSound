@@ -8,9 +8,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.PlaybackStreams;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.PlaybackStreams;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * Retries playback errors on a flaky connection instead of showing "Track cannot be streamed".

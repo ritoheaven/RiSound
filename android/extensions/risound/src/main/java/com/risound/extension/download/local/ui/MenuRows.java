@@ -1,27 +1,27 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.ui;
 
 import android.app.Dialog;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-
-import java.util.function.Consumer;
-
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadTrackPatch;
+import java.util.function.Consumer;
+
+
 
 /**
  * Rows that RiSound adds to SoundCloud's bottom-sheet menus of a track and of a playlist. The row itself is made
  * like SoundCloud's own action list items; this class makes the rows close the menu first and puts them in place.
  */
-final class MenuRows {
+public final class MenuRows {
     private MenuRows() {
     }
 
     /** The menu of a track: its list of items and the container the list lies in, where extra rows are placed beside it. */
-    static final class TrackMenu {
+    public static final class TrackMenu {
         private final View items;
         private final LinearLayout container;
 
@@ -31,30 +31,30 @@ final class MenuRows {
         }
 
         /** @return The menu, or null if the dialog is not a track menu. */
-        static TrackMenu find(Dialog dialog) {
+        public static TrackMenu find(Dialog dialog) {
             View items = dialog.findViewById(Utils.getResourceIdentifier(ResourceType.ID, "menuItems"));
             if (items == null || !(items.getParent() instanceof LinearLayout)) return null;
             return new TrackMenu(items, (LinearLayout) items.getParent());
         }
 
         /** Removes the row an earlier call put in, found by its tag: the menu is rebuilt while it is open. */
-        void removeTagged(String tag) {
+        public void removeTagged(String tag) {
             MenuRows.removeTagged(container, tag);
         }
 
         /** Adds the row right below the list of items. */
-        void addBelowItems(ViewGroup row) {
+        public void addBelowItems(ViewGroup row) {
             insertAfter(container, items, row);
         }
 
         /** Adds the row right after another row. */
-        void addAfter(ViewGroup previous, ViewGroup row) {
+        public void addAfter(ViewGroup previous, ViewGroup row) {
             insertAfter(container, previous, row);
         }
     }
 
     /** The list of the playlist menu, or null if the dialog is not a playlist menu. */
-    static LinearLayout playlistMenuItems(Dialog dialog) {
+    public static LinearLayout playlistMenuItems(Dialog dialog) {
         return dialog.findViewById(Utils.getResourceIdentifier(ResourceType.ID, "playlistBottomSheetMenuItems"));
     }
 
@@ -64,7 +64,7 @@ final class MenuRows {
      *
      * @param opener Gets the activity, or the dialog's context if it has none.
      */
-    static ViewGroup opening(Dialog dialog, String label, String iconName, Consumer<Context> opener) {
+    public static ViewGroup opening(Dialog dialog, String label, String iconName, Consumer<Context> opener) {
         Context context = dialog.getContext();
         return DownloadTrackPatch.createMenuRow(context, label, iconName, v -> {
             Context activity = dialog.getOwnerActivity() != null ? dialog.getOwnerActivity() : context;
@@ -74,7 +74,7 @@ final class MenuRows {
     }
 
     /** A row that closes the menu and then runs the action. */
-    static ViewGroup running(Dialog dialog, String label, String iconName, Runnable action) {
+    public static ViewGroup running(Dialog dialog, String label, String iconName, Runnable action) {
         return DownloadTrackPatch.createMenuRow(dialog.getContext(), label, iconName, v -> {
             dialog.dismiss();
             action.run();
@@ -82,7 +82,7 @@ final class MenuRows {
     }
 
     /** Adds the row at the end of the list. */
-    static void append(LinearLayout list, ViewGroup row) {
+    public static void append(LinearLayout list, ViewGroup row) {
         list.addView(row, layoutParams());
     }
 

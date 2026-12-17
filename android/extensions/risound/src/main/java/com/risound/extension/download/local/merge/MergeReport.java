@@ -1,18 +1,19 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
-
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalText;
+import com.risound.extension.network.network.RegionGuard;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Toasts;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.network.network.RegionGuard;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Toasts;
+
+
 
 /** What a merge did, and the message about it at the end. */
 final class MergeReport {

@@ -1,31 +1,43 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.risound.extension.system.shared.ui.DesignTokens;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
+import com.risound.extension.ui.settings.framework.CardSurface;
+import com.risound.extension.ui.settings.framework.ScrollingScreen;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsIcons;
+import com.risound.extension.ui.settings.framework.SettingsLayout;
+import com.risound.extension.ui.settings.framework.SettingsScreens;
+import com.risound.extension.ui.settings.framework.SettingsSearch;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.WhatsNewDialog;
 
 /** The main screen: the search and the sections in groups, each section opens as its own screen. */
-final class MainScreen extends ScrollingScreen {
+public final class MainScreen extends ScrollingScreen {
     private final List<SectionScreen> sections;
     private final SettingsSearch search;
 
-    MainScreen(SettingsUi ui) {
+    public MainScreen(SettingsUi ui) {
         super(ui);
         sections = SettingsScreens.sections(ui);
         search = new SettingsSearch(ui, this::addSectionRows, sections);
     }
 
     @Override
-    View create() {
+    public View create() {
         LinearLayout[] holder = new LinearLayout[1];
         LinearLayout root = createScreen(holder);
         LinearLayout list = holder[0];
@@ -88,12 +100,12 @@ final class MainScreen extends ScrollingScreen {
 
         SectionScreen appearance = byId.remove(AppearanceScreen.ID);
         SectionScreen playback = byId.remove(PlaybackScreen.ID);
-        row1.addView(createBentoTile(AppearanceScreen.ID, appearance, com.risound.extension.system.shared.Lang.text("Оформление", "Appearance"),
-                com.risound.extension.system.shared.Lang.text("Темы, акценты, стиль", "Themes, Monet, style"), "appearance"));
+        row1.addView(createBentoTile(AppearanceScreen.ID, appearance, com.risound.extension.system.shared.text.Lang.text("Оформление", "Appearance"),
+                com.risound.extension.system.shared.text.Lang.text("Темы, акценты, стиль", "Themes, Monet, style"), "appearance"));
         View div1 = new View(activity);
         row1.addView(div1, new LinearLayout.LayoutParams(ui.dp(8), 1));
-        row1.addView(createBentoTile(PlaybackScreen.ID, playback, com.risound.extension.system.shared.Lang.text("Плеер и звук", "Player & Sound"),
-                com.risound.extension.system.shared.Lang.text("Эквалайзер, таймер, DSP", "Equalizer, timer, DSP"), "playback"));
+        row1.addView(createBentoTile(PlaybackScreen.ID, playback, com.risound.extension.system.shared.text.Lang.text("Плеер и звук", "Player & Sound"),
+                com.risound.extension.system.shared.text.Lang.text("Эквалайзер, таймер, DSP", "Equalizer, timer, DSP"), "playback"));
 
         grid.addView(row1);
 
@@ -105,12 +117,12 @@ final class MainScreen extends ScrollingScreen {
 
         SectionScreen wave = byId.remove(WaveScreen.ID);
         SectionScreen widget = byId.remove(WidgetSettingsScreen.ID);
-        row2.addView(createBentoTile(WaveScreen.ID, wave, com.risound.extension.system.shared.Lang.text("Моя волна", "My Wave"),
-                com.risound.extension.system.shared.Lang.text("Поток, дедупликация", "Stream, deduplication"), "mix"));
+        row2.addView(createBentoTile(WaveScreen.ID, wave, com.risound.extension.system.shared.text.Lang.text("Моя волна", "My Wave"),
+                com.risound.extension.system.shared.text.Lang.text("Поток, дедупликация", "Stream, deduplication"), "mix"));
         View div2 = new View(activity);
         row2.addView(div2, new LinearLayout.LayoutParams(ui.dp(8), 1));
-        row2.addView(createBentoTile(WidgetSettingsScreen.ID, widget, com.risound.extension.system.shared.Lang.text("Виджеты", "Widgets"),
-                com.risound.extension.system.shared.Lang.text("Рабочий стол 1×2..2×4", "Desktop 1×2..2×4"), "widget"));
+        row2.addView(createBentoTile(WidgetSettingsScreen.ID, widget, com.risound.extension.system.shared.text.Lang.text("Виджеты", "Widgets"),
+                com.risound.extension.system.shared.text.Lang.text("Рабочий стол 1×2..2×4", "Desktop 1×2..2×4"), "widget"));
 
         grid.addView(row2);
         return grid;
@@ -119,31 +131,21 @@ final class MainScreen extends ScrollingScreen {
     private View createBentoTile(String fallbackId, SectionScreen section, String title, String subtitle, String iconKey) {
         LinearLayout tile = new LinearLayout(activity);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setLayoutParams(new LinearLayout.LayoutParams(0, ui.dp(102), 1f));
-        tile.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+        tile.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tile.setMinimumHeight(ui.dp(96));
+        tile.setPadding(ui.dp(DesignTokens.CARD_PADDING), ui.dp(DesignTokens.ROW_VERTICAL),
+                ui.dp(DesignTokens.CARD_PADDING), ui.dp(DesignTokens.ROW_VERTICAL));
         tile.setClickable(true);
         tile.setFocusable(true);
-        tile.setElevation(ui.dp(4));
 
         int accent = ui.accent();
-        int fill = ui.cardFill();
-
-        GradientDrawable bg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{
-                        com.risound.extension.system.shared.Colors.withAlpha(fill, 0xE6),
-                        com.risound.extension.system.shared.Colors.withAlpha(fill, 0xB8)
-                });
-        bg.setCornerRadius(ui.dp(20));
-        bg.setStroke(Math.max(1, ui.dp(1)), ui.cardStroke());
-        tile.setBackground(bg);
-
-        try {
-            android.util.TypedValue out = new android.util.TypedValue();
-            activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, out, true);
-            tile.setForeground(activity.getDrawable(out.resourceId));
-        } catch (Throwable ignored) {
-        }
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(ui.cardRadius());
+        tile.setBackground(new RippleDrawable(
+                android.content.res.ColorStateList.valueOf(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x1F)),
+                new CardSurface(ui), mask));
+        DesignTokens.press(tile);
 
         // Top icon row
         LinearLayout topRow = new LinearLayout(activity);
@@ -155,7 +157,7 @@ final class MainScreen extends ScrollingScreen {
         if (d != null) icon.setImageDrawable(d);
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setCornerRadius(ui.dp(10));
-        badgeBg.setColor(com.risound.extension.system.shared.Colors.withAlpha(accent, 0x2E));
+        badgeBg.setColor(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0x2E));
         icon.setBackground(badgeBg);
         int iconPad = ui.dp(7);
         icon.setPadding(iconPad, iconPad, iconPad, iconPad);
@@ -167,8 +169,8 @@ final class MainScreen extends ScrollingScreen {
 
         android.widget.TextView chevron = new android.widget.TextView(activity);
         chevron.setText("›");
-        chevron.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-        chevron.setTextColor(0x66FFFFFF);
+        chevron.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, DesignTokens.TYPE_ROW_TITLE);
+        chevron.setTextColor(ui.themeColor("themeColorSecondary"));
         topRow.addView(chevron);
 
         tile.addView(topRow);
@@ -176,9 +178,8 @@ final class MainScreen extends ScrollingScreen {
         // Title
         android.widget.TextView titleView = new android.widget.TextView(activity);
         titleView.setText(section != null ? section.title() : title);
-        titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
-        titleView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        titleView.setTextColor(0xFFFFFFFF);
+        DesignTokens.rowTitle(titleView);
+        titleView.setTextColor(ui.themeColor("themeColorPrimary"));
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleView.setPadding(0, ui.dp(6), 0, 0);
@@ -187,8 +188,7 @@ final class MainScreen extends ScrollingScreen {
         // Subtitle
         android.widget.TextView subView = new android.widget.TextView(activity);
         subView.setText(subtitle);
-        subView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10);
-        subView.setTextColor(0x88FFFFFF);
+        DesignTokens.caption(subView, ui.secondary());
         subView.setSingleLine(true);
         subView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tile.addView(subView);
@@ -199,7 +199,7 @@ final class MainScreen extends ScrollingScreen {
     }
 
     @Override
-    boolean onBackPressed() {
+    public boolean onBackPressed() {
         return search.closeIfOpen();
     }
 }

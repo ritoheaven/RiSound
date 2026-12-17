@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.text;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;

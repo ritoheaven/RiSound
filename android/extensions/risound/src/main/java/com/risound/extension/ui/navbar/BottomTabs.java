@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Objects;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
 import com.risound.extension.ui.upsell.HidePaywallPatch;
 
 /**

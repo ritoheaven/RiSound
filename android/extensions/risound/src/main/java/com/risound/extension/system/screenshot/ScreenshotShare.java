@@ -5,7 +5,7 @@ import android.os.SystemClock;
 import java.util.concurrent.atomic.AtomicLong;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * SoundCloud's "Share screenshot" sheet, which opens on Android 14+ after every screenshot.

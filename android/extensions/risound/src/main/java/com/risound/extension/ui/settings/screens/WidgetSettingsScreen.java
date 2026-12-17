@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -15,10 +15,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.widgets.widget.SquarePlayerWidget;
 import com.risound.extension.widgets.widget.WidgetSettings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.LogoMark;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * Settings screen for desktop player widget:
@@ -33,22 +37,22 @@ public final class WidgetSettingsScreen extends SectionScreen {
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Виджет рабочего стола", "Desktop widget");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Рабочий стол 1×2..2×4", "Desktop 1×2..2×4");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "widget";
     }
 
@@ -56,7 +60,7 @@ public final class WidgetSettingsScreen extends SectionScreen {
     private FrameLayout previewCardWrapper;
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         ui.recordForSearch(text("Виджет рабочего стола", "Desktop widget"),
                 text("Стили, Monet, пресеты, обложка, порядок кнопок, отступы, живое обновление, 1x2, 1x4, 2x2, 2x4",
                         "Styles, Monet, presets, artwork, button order, padding, instant update, 1x2, 1x4, 2x2, 2x4"));
@@ -210,8 +214,8 @@ public final class WidgetSettingsScreen extends SectionScreen {
                         "Corner radius (28 dp — One UI Expressive, 40 dp — pill)."),
                 40, WidgetSettings.radiusDp(), value -> value + " dp", value -> {
                     WidgetSettings.setRadiusDp(value);
-                    onSettingChanged();
-                }, null, null
+                    onSliderChanged();
+                }, value -> onSettingChanged(), null
         ));
 
         // Opacity slider
@@ -220,8 +224,8 @@ public final class WidgetSettingsScreen extends SectionScreen {
                 text("Степень видимости подложки виджета (0–100%).", "Opacity level of the widget surface."),
                 100, WidgetSettings.opacity(), value -> value + " %", value -> {
                     WidgetSettings.setOpacity(value);
-                    onSettingChanged();
-                }, null, null
+                    onSliderChanged();
+                }, value -> onSettingChanged(), null
         ));
 
         // Cover corner radius slider
@@ -230,8 +234,8 @@ public final class WidgetSettingsScreen extends SectionScreen {
                 text("Радиус скругления миниатюры обложки (по умолчанию 14 dp).", "Corner radius of artwork (default 14 dp)."),
                 36, WidgetSettings.coverRadiusDp(), value -> value + " dp", value -> {
                     WidgetSettings.setCoverRadiusDp(value);
-                    onSettingChanged();
-                }, null, null
+                    onSliderChanged();
+                }, value -> onSettingChanged(), null
         ));
 
         // ==========================================
@@ -250,8 +254,9 @@ public final class WidgetSettingsScreen extends SectionScreen {
         ));
 
         list.addView(ui.createToggleRow(
-                text("Звуковая волна (Waveform)", "Waveform visualizer"),
-                text("Отображать интерактивную вейвформу дорожки высотой 28 dp.", "Show 28 dp waveform strip inside the widget."),
+                text("Полоса прогресса и время", "Progress bar & time"),
+                text("Показывать положение трека, таймер и длительность в виджете 2×2 и 2×4.",
+                        "Show track position, ticking time and duration in the 2×2 and 2×4 widget."),
                 WidgetSettings.showWaveform(),
                 (button, checked) -> {
                     WidgetSettings.setShowWaveform(checked);
@@ -336,10 +341,7 @@ public final class WidgetSettingsScreen extends SectionScreen {
         applyBg.setColor(chipAccent);
         applyBtn.setBackground(applyBg);
         applyBtn.setTextColor(0xFFFFFFFF);
-        applyBtn.setOnClickListener(v -> {
-            onSettingChanged();
-            SquarePlayerWidget.refreshAll(activity);
-        });
+        applyBtn.setOnClickListener(v -> onSettingChanged());
 
         actionButtonsRow.addView(resetBtn);
         actionButtonsRow.addView(applyBtn);
@@ -380,10 +382,15 @@ public final class WidgetSettingsScreen extends SectionScreen {
         previewCard.invalidate();
     }
 
+    /** A dragged slider only redraws the preview; the widget is refreshed once, when the finger leaves it. */
+    private void onSliderChanged() {
+        if (previewCard != null) previewCard.invalidate();
+    }
+
     private void onSettingChanged() {
         if (previewCard != null) previewCard.invalidate();
+        // One refresh per change: notifyChanged already asks SquarePlayerWidget to rebuild the widget.
         WidgetSettings.notifyChanged(activity);
-        SquarePlayerWidget.refreshAll(activity);
     }
 
     /** Interactive preview card reflecting real-time widget settings with 1:1 desktop geometry */
@@ -522,7 +529,7 @@ public final class WidgetSettingsScreen extends SectionScreen {
 
             // Top-left logo R
             if (WidgetSettings.showLogoR() && (coverMode == WidgetSettings.COVER_MODE_FULL || sizeMode == 2)) {
-                com.risound.extension.ui.settings.LogoMark.drawLogo(
+                com.risound.extension.ui.settings.framework.LogoMark.drawLogo(
                         canvas, 22 * density, 22 * density, 18 * density, 0xCCFFFFFF);
             }
 
@@ -581,7 +588,7 @@ public final class WidgetSettingsScreen extends SectionScreen {
                     new float[]{0f, 0.55f, 1f}, android.graphics.Shader.TileMode.CLAMP));
             canvas.drawRect(rect, paint);
             paint.setShader(null);
-            com.risound.extension.ui.settings.LogoMark.drawLogo(
+            com.risound.extension.ui.settings.framework.LogoMark.drawLogo(
                     canvas, rect.centerX(), rect.centerY(), Math.min(rect.width(), rect.height()) * 0.45f, 0x66FFFFFF);
             canvas.restoreToCount(save);
         }

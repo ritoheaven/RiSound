@@ -16,6 +16,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -24,6 +25,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -34,16 +36,22 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.audio.player.PlayMode;
 import com.risound.extension.audio.player.PlayModeButton;
 import com.risound.extension.audio.player.PlayModeReceiver;
 import com.risound.extension.audio.player.PlayQueueApi;
-import com.risound.extension.ui.recommendations.DislikeAction;
-import com.risound.extension.system.shared.Getters;
-import com.risound.extension.system.shared.SerialWork;
+import com.risound.extension.audio.player.PlaybackEvents;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.wave.DislikeAction;
+import com.risound.extension.system.shared.reflect.Getters;
+import com.risound.extension.system.shared.work.SerialWork;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -76,16 +84,38 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         t.setDaemon(true);
         return t;
     });
+    /** Runs the one trailing refresh of a throttled burst; apart from {@link #WORK} so it never delays a send. */
+    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "risound-square-widget-timer");
+        t.setDaemon(true);
+        return t;
+    });
     private static final AtomicInteger latest = new AtomicInteger();
     private static final AtomicLong lastRefreshMs = new AtomicLong(0L);
+    private static final AtomicBoolean trailingRefresh = new AtomicBoolean();
     private static final long REFRESH_THROTTLE_MS = 450L;
-    private static final int COVER_SIZE = 300;
-    private static final LruCache<String, Bitmap> COVER_CACHE = new LruCache<String, Bitmap>(16) {
+    /** A cover is never made bigger than this on a side: a 2 x 4 widget needs no more, and memory stays bounded. */
+    private static final int MAX_COVER_PX = 1600;
+    private static final LruCache<String, Bitmap> COVER_CACHE = new LruCache<String, Bitmap>(8) {
         @Override
         protected int sizeOf(String key, Bitmap value) {
             return 1;
         }
     };
+    /** The card behind the widget, per size and style; sends run one after another, so a few entries are enough. */
+    private static final LruCache<String, Bitmap> BACKGROUND_CACHE = new LruCache<String, Bitmap>(4) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return 1;
+        }
+    };
+
+    /** The size of each placed widget, as its last options said: a resize must reach the widget already built. */
+    private static final Map<Integer, Bundle> ID_OPTIONS = new ConcurrentHashMap<>();
+    /** The last views of each placed widget, kept for a resize or an update with no player snapshot to build from. */
+    private static final Map<Integer, RemoteViews> LAST_VIEWS = new ConcurrentHashMap<>();
+    /** A like toggled by the widget itself, until SoundCloud's next build confirms it. */
+    private static final Map<String, Boolean> LIKE_OVERRIDES = new ConcurrentHashMap<>();
 
     private static final Map<String, Object> FIELDS = new ConcurrentHashMap<>();
     private static final Object MISSING_FIELD = new Object();
@@ -107,8 +137,25 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         long now = SystemClock.elapsedRealtime();
         long prev = lastRefreshMs.get();
         if (now - prev < REFRESH_THROTTLE_MS || !lastRefreshMs.compareAndSet(prev, now)) {
+            // A quick pause + next used to lose its last update here: run once more when the throttle ends.
+            scheduleTrailingRefresh(context);
             return;
         }
+        doRefresh(context);
+    }
+
+    /** One refresh after the throttle, for the last update of a burst that was dropped. */
+    private static void scheduleTrailingRefresh(Context context) {
+        if (!trailingRefresh.compareAndSet(false, true)) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        TIMER.schedule(() -> {
+            trailingRefresh.set(false);
+            lastRefreshMs.set(0L);
+            refreshAll(app);
+        }, REFRESH_THROTTLE_MS, TimeUnit.MILLISECONDS);
+    }
+
+    private static void doRefresh(Context context) {
         try {
             ComponentName cn = new ComponentName(context, SquarePlayerWidget.class);
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
@@ -117,17 +164,21 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                 WORK.execute(() -> send(context, lastSnapshot));
             }
             // Also notify SoundCloud's provider to generate a fresh snapshot if needed
-            ComponentName scCn = new ComponentName(context, SOUNDCLOUD_PROVIDER);
-            int[] scIds = manager.getAppWidgetIds(scCn);
-            Intent scIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-            scIntent.setComponent(scCn);
-            if (scIds != null && scIds.length > 0) {
-                scIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, scIds);
-            }
-            context.sendBroadcast(scIntent);
+            requestProviderRebuild(context, manager);
         } catch (Throwable ex) {
             Logger.printException(() -> "SquarePlayerWidget.refreshAll error", ex);
         }
+    }
+
+    /** Asks SoundCloud's provider to build its player widget again; its update carries a fresh snapshot to ours. */
+    private static void requestProviderRebuild(Context context, AppWidgetManager manager) {
+        ComponentName scCn = new ComponentName(context, SOUNDCLOUD_PROVIDER);
+        Intent scIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(scCn);
+        int[] scIds = manager.getAppWidgetIds(scCn);
+        if (scIds != null && scIds.length > 0) {
+            scIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, scIds);
+        }
+        context.sendBroadcast(scIntent);
     }
 
     public static final class Snapshot {
@@ -182,17 +233,20 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                 sendMediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT);
             } else if (ACTION_WIDGET_PREV.equals(action)) {
                 sendMediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS);
-            } else if (ACTION_WIDGET_SHUFFLE.equals(action) || ACTION_WIDGET_REPEAT.equals(action)) {
-                PlayModeButton.cycle();
-                refreshAll(context);
+            } else if (ACTION_WIDGET_SHUFFLE.equals(action)) {
+                toggleShuffle(context);
+            } else if (ACTION_WIDGET_REPEAT.equals(action)) {
+                cycleRepeat(context);
             } else if (ACTION_WIDGET_LIKE.equals(action)) {
-                String urn = com.risound.extension.audio.player.PlaybackEvents.playingUrn();
+                String urn = PlaybackEvents.playingUrn();
                 if (urn == null) urn = com.risound.extension.audio.player.CurrentPlayState.currentUrnString();
                 if (urn != null) {
                     final String targetUrn = urn;
                     WORK.execute(() -> {
                         try {
-                            com.risound.extension.download.local.SoundCloudLikes.toggle(targetUrn);
+                            boolean liked = com.risound.extension.download.local.likes.SoundCloudLikes.toggle(targetUrn);
+                            if (LIKE_OVERRIDES.size() >= 16) LIKE_OVERRIDES.clear();
+                            LIKE_OVERRIDES.put(targetUrn, liked);
                             lastRefreshMs.set(0L);
                             refreshAll(context);
                         } catch (Throwable ex) {
@@ -203,6 +257,42 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
             }
         } catch (Throwable ex) {
             Logger.printException(() -> "Square widget: action execution failed", ex);
+        }
+    }
+
+    /** The shuffle button: turns the shuffle on the way SoundCloud's own does, or back off. Main thread. */
+    private static void toggleShuffle(Context context) {
+        Object manager = PlayModeButton.queueManager();
+        if (manager == null) return;
+        try {
+            Object queue = PlayQueueApi.queue(manager);
+            if (queue != null && PlayQueueApi.isShuffled(queue)) {
+                PlayQueueApi.keepAddedItems(queue);
+                PlayQueueApi.unshuffle(manager);
+            } else {
+                PlayMode.SHUFFLE.applyTo(manager);
+            }
+            lastRefreshMs.set(0L);
+            refreshAll(context);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Square widget: shuffle failed", ex);
+        }
+    }
+
+    /** The repeat button: off, the whole queue, the one track, off again. Main thread. */
+    private static void cycleRepeat(Context context) {
+        Object manager = PlayModeButton.queueManager();
+        if (manager == null) return;
+        try {
+            Object queue = PlayQueueApi.queue(manager);
+            String repeat = queue == null ? PlayQueueApi.REPEAT_NONE : PlayQueueApi.repeatName(queue);
+            String next = PlayQueueApi.REPEAT_ALL.equals(repeat) ? PlayQueueApi.REPEAT_ONE
+                    : PlayQueueApi.REPEAT_ONE.equals(repeat) ? PlayQueueApi.REPEAT_NONE : PlayQueueApi.REPEAT_ALL;
+            PlayQueueApi.setRepeat(manager, next);
+            lastRefreshMs.set(0L);
+            refreshAll(context);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Square widget: repeat failed", ex);
         }
     }
 
@@ -221,33 +311,68 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        manager.updateAppWidget(ids, emptyViews(context));
         try {
             // SoundCloud's ids, not ours: both providers run in this app, so its provider would rebuild our widget.
-            ComponentName scCn = new ComponentName(context, SOUNDCLOUD_PROVIDER);
-            int[] scIds = manager.getAppWidgetIds(scCn);
-            Intent scIntent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(scCn);
-            if (scIds != null && scIds.length > 0) {
-                scIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, scIds);
+            requestProviderRebuild(context, manager);
+            if (lastSnapshot != null) {
+                // A snapshot is what the widget should show; the empty layout would replace a working widget.
+                WORK.execute(() -> send(context, lastSnapshot));
+                return;
             }
-            context.sendBroadcast(scIntent);
+            if (ids == null) return;
+            boolean kept = false;
+            for (int id : ids) {
+                RemoteViews last = LAST_VIEWS.get(id);
+                if (last != null) {
+                    manager.updateAppWidget(id, last);
+                    kept = true;
+                }
+            }
+            if (!kept) manager.updateAppWidget(ids, emptyViews(context));
         } catch (Throwable ex) {
-            Logger.printException(() -> "Square widget: could not ask SoundCloud for its widget", ex);
+            Logger.printException(() -> "Square widget: could not update", ex);
         }
     }
 
     @Override
-    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int appWidgetId, android.os.Bundle newOptions) {
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int appWidgetId, Bundle newOptions) {
         super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions);
+        ID_OPTIONS.put(appWidgetId, newOptions);
+        try {
+            // The launcher resized the widget: SoundCloud's next build carries the new options to ours.
+            requestProviderRebuild(context, manager);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Square widget: could not ask SoundCloud for its widget", ex);
+        }
         WORK.execute(() -> {
             try {
                 Snapshot snapshot = lastSnapshot;
-                RemoteViews views = snapshot == null ? emptyViews(context) : squareViews(context, snapshot, newOptions);
-                manager.updateAppWidget(appWidgetId, views);
+                if (snapshot != null) {
+                    RemoteViews views = squareViews(context, snapshot, newOptions);
+                    if (views != null) {
+                        LAST_VIEWS.put(appWidgetId, views);
+                        manager.updateAppWidget(appWidgetId, views);
+                    }
+                } else {
+                    // Nothing to build from: keep what the widget shows and ask for a fresh snapshot.
+                    RemoteViews last = LAST_VIEWS.get(appWidgetId);
+                    if (last != null) manager.updateAppWidget(appWidgetId, last);
+                }
             } catch (Throwable ex) {
                 Logger.printException(() -> "Square widget: onAppWidgetOptionsChanged error", ex);
             }
         });
+    }
+
+    @Override
+    public void onDeleted(Context context, int[] appWidgetIds) {
+        super.onDeleted(context, appWidgetIds);
+        if (appWidgetIds != null) {
+            for (int id : appWidgetIds) {
+                ID_OPTIONS.remove(id);
+                LAST_VIEWS.remove(id);
+            }
+        }
     }
 
     public static void onPlayerWidget(Object presenter, RemoteViews views) {
@@ -282,8 +407,21 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
             int[] ids = manager.getAppWidgetIds(square);
             if (ids == null || ids.length == 0) return;
             for (int id : ids) {
-                android.os.Bundle options = manager.getAppWidgetOptions(id);
-                RemoteViews views = snapshot == null ? emptyViews(context) : squareViews(context, snapshot, options);
+                Bundle options = ID_OPTIONS.get(id);
+                if (options == null) {
+                    options = manager.getAppWidgetOptions(id);
+                    if (options != null) ID_OPTIONS.put(id, options);
+                }
+                RemoteViews views;
+                if (snapshot == null) {
+                    // Nothing newer to show: a widget already built keeps its views instead of a dead mock.
+                    views = LAST_VIEWS.get(id);
+                    if (views == null) views = emptyViews(context);
+                } else {
+                    views = squareViews(context, snapshot, options);
+                }
+                if (views == null) continue;
+                LAST_VIEWS.put(id, views);
                 manager.updateAppWidget(id, views);
             }
         } catch (Throwable ex) {
@@ -291,17 +429,34 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         }
     }
 
-    private static RemoteViews squareViews(Context context, Snapshot snapshot, android.os.Bundle options) throws Exception {
+    private static RemoteViews squareViews(Context context, Snapshot snapshot, Bundle options) throws Exception {
         Object resources = snapshot.resources;
         Class<?> resourcesType = interfaceEndingWith(resources.getClass(), "WidgetResourceProvider");
         int playerLayout = (int) resourcesType.getMethod("getLayoutId").invoke(resources);
         if (snapshot.layoutId != playerLayout) return emptyViews(context);
 
+        int[] size = widgetSize(options);
+        int widthDp = size[0];
+        int heightDp = size[1];
+        float density = context.getResources().getDisplayMetrics().density;
+        int widthPx = Math.max(120, Math.round(widthDp * density));
+        int heightPx = Math.max(80, Math.round(heightDp * density));
+
+        // One row is short, or much wider than tall; two rows of four cells are wide but not short. The ratio says
+        // what a single dp threshold cannot, since launchers and tablets size a cell very differently.
+        boolean isHeightCompact = heightDp < 115 || widthDp >= heightDp * 2.5f;
+        boolean isCompact = isHeightCompact && widthDp < 230;
+        boolean isExtended = !isHeightCompact && (heightDp >= 210 || widthDp >= heightDp * 1.8f);
+
+        Bitmap cover = snapshot.cover;
+        int coverMode = WidgetSettings.coverMode();
+        boolean fullCover = !isHeightCompact && !isExtended && coverMode == WidgetSettings.COVER_MODE_FULL;
+
         Object builder = snapshot.builderClass.getConstructor().newInstance();
         setEndingWith(builder, "WidgetItem", snapshot.item);
         setOfType(builder, Boolean.class, snapshot.playing);
-        Bitmap scaledCover = cut(snapshot.cover);
-        setOfType(builder, Bitmap.class, scaledCover);
+        // The original cover, not the drawn one: WidgetHeart reads this field for the heart's colour.
+        setOfType(builder, Bitmap.class, cover);
         Object factory = snapshot.factory;
 
         int layout = resource(context, "layout", LAYOUT);
@@ -323,67 +478,88 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         Method buildMethod = buildMethod(builder.getClass());
         if (buildMethod == null) return emptyViews(context);
         RemoteViews square = (RemoteViews) buildMethod.invoke(builder, context, factory, squareResources);
+        if (square == null) return emptyViews(context);
 
-        int minWidth = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) : 180;
-        int minHeight = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180) : 180;
-        if (minWidth <= 0) minWidth = 180;
-        if (minHeight <= 0) minHeight = 180;
+        int surfaceColor = resolveSurfaceColor(context, WidgetSettings.colorPreset(), cover);
+        int accentColor = resolveAccentColor(context, WidgetSettings.colorPreset(), cover);
+        boolean isPlaying = Boolean.TRUE.equals(snapshot.playing);
 
-        float density = context.getResources().getDisplayMetrics().density;
-        int widthPx = Math.max(120, Math.round(minWidth * density));
-        int heightPx = Math.max(80, Math.round(minHeight * density));
-
-        boolean isHeightCompact = minHeight < 115;
-        boolean isCompact = isHeightCompact && minWidth < 230;
-        boolean isExtended = minHeight >= 210 || (minWidth >= 270 && minHeight >= 160);
-
-        int accentColor = resolveAccentColor(context, WidgetSettings.colorPreset(), snapshot.cover);
-
+        int bodyId = resource(context, "id", "widget_body");
+        int backgroundId = resource(context, "id", "risound_widget_background");
         int mainCoverId = resource(context, "id", "icon");
         int sideCoverId = resource(context, "id", "risound_widget_side_cover");
         int scrimId = resource(context, "id", "risound_widget_scrim");
-        boolean isPlaying = Boolean.TRUE.equals(snapshot.playing);
 
-        if (isHeightCompact || isExtended) {
-            // 1x2, 1x4, 2x4: compact horizontal player header with rounded side cover
+        // The card is drawn as a bitmap in the chosen style, opacity and radius; the layout's own dark shape would
+        // show through its rounder corners, so it is cleared here (the empty layout keeps it).
+        if (bodyId != 0) square.setInt(bodyId, "setBackgroundColor", Color.TRANSPARENT);
+        if (backgroundId != 0) {
+            Bitmap background = backgroundBitmap(context, widthPx, heightPx, surfaceColor, cover);
+            if (background != null) square.setImageViewBitmap(backgroundId, background);
+        }
+
+        if (fullCover) {
+            // 2x2: full-bleed cover at the widget's own pixels, the gradient for the texts drawn into it (so its
+            // corners match the card).
+            if (mainCoverId != 0) {
+                square.setViewVisibility(mainCoverId, View.VISIBLE);
+                Bitmap widgetCover = createCoverBitmap(cover, widthPx, heightPx,
+                        WidgetSettings.radiusDp() * density, WidgetSettings.showTexts());
+                if (widgetCover != null) square.setImageViewBitmap(mainCoverId, widgetCover);
+            }
+            if (scrimId != 0) square.setViewVisibility(scrimId, View.GONE);
+            if (sideCoverId != 0) square.setViewVisibility(sideCoverId, View.GONE);
+        } else {
+            // 1x2, 1x4, 2x4, and 2x2 with the side cover: a rounded thumbnail beside the track.
             if (mainCoverId != 0) square.setViewVisibility(mainCoverId, View.GONE);
             if (scrimId != 0) square.setViewVisibility(scrimId, View.GONE);
             if (sideCoverId != 0) {
-                square.setViewVisibility(sideCoverId, View.VISIBLE);
-                Bitmap sideBmp = createRoundedSideCover(context, snapshot.cover, 12, isExtended ? 56 : 48);
-                if (sideBmp != null) square.setImageViewBitmap(sideCoverId, sideBmp);
+                if (coverMode == WidgetSettings.COVER_MODE_HIDDEN) {
+                    square.setViewVisibility(sideCoverId, View.GONE);
+                } else {
+                    square.setViewVisibility(sideCoverId, View.VISIBLE);
+                    int sizeDp = isExtended ? 56 : 48;
+                    int sidePx = Math.round(sizeDp * density);
+                    Bitmap sideBmp = createCoverBitmap(cover, sidePx, sidePx,
+                            WidgetSettings.coverRadiusDp() * density, false);
+                    if (sideBmp != null) square.setImageViewBitmap(sideCoverId, sideBmp);
+                }
             }
-        } else {
-            // 2x2: full-bleed cover with bottom gradient scrim
-            if (mainCoverId != 0) {
-                square.setViewVisibility(mainCoverId, View.VISIBLE);
-                if (scaledCover != null) square.setImageViewBitmap(mainCoverId, scaledCover);
-            }
-            if (scrimId != 0) {
-                square.setViewVisibility(scrimId, WidgetSettings.showTexts() ? View.VISIBLE : View.GONE);
-            }
-            if (sideCoverId != 0) square.setViewVisibility(sideCoverId, View.GONE);
         }
 
-        // Texts visibility
+        // Texts visibility and colour: dark text on a light card, light text on a dark one or over a cover.
+        boolean lightText = fullCover || !isLightColor(surfaceColor);
+        int titleColor = lightText ? 0xFFFFFFFF : 0xFF101116;
+        int userColor = lightText ? 0xB3FFFFFF : 0x99101116;
         int titleId = resource(context, "id", "title_txt");
         if (titleId != 0) {
             square.setViewVisibility(titleId, WidgetSettings.showTexts() ? View.VISIBLE : View.GONE);
             square.setTextViewTextSize(titleId, android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+            square.setTextColor(titleId, titleColor);
         }
         int userId = resource(context, "id", "user_txt");
         if (userId != 0) {
             square.setViewVisibility(userId, WidgetSettings.showTexts() ? View.VISIBLE : View.GONE);
+            square.setTextColor(userId, userColor);
         }
 
-        // Working SoundCloud like button in top-right corner
+        // Like button in the top-right corner. The heart's colour is WidgetHeart's (the cover's, fitted to the
+        // card): the widget only picks the filled or the outlined shape, from SoundCloud's state or its own toggle.
         int heart = resource(context, "id", "btn_like");
         if (heart != 0) {
             boolean showLike = !isHeightCompact && WidgetSettings.showLike();
             square.setViewVisibility(heart, showLike ? View.VISIBLE : View.GONE);
+            String urn = PlaybackEvents.playingUrn();
+            if (urn == null) urn = com.risound.extension.audio.player.CurrentPlayState.currentUrnString();
+            Boolean toggled = urn == null ? null : LIKE_OVERRIDES.get(urn);
+            if (toggled != null && toggled == liked[0]) {
+                // SoundCloud's own build now says the same: the override has done its work.
+                LIKE_OVERRIDES.remove(urn);
+                toggled = null;
+            }
+            boolean isLiked = toggled != null ? toggled : liked[0];
             square.setImageViewResource(heart, resource(context, "drawable",
-                    liked[0] ? "risound_widget_heart_active" : "risound_widget_heart"));
-            square.setInt(heart, "setColorFilter", liked[0] ? 0xFFFF3B5C : Color.TRANSPARENT);
+                    isLiked ? "risound_widget_heart_active" : "risound_widget_heart"));
             Intent likeIntent = new Intent(ACTION_WIDGET_LIKE).setClass(context, SquarePlayerWidget.class);
             square.setOnClickPendingIntent(heart, PendingIntent.getBroadcast(context, 0x5210, likeIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
@@ -396,11 +572,50 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
             square.setInt(logoId, "setColorFilter", accentColor);
         }
 
-        // Content padding on widget_body
-        int bodyId = resource(context, "id", "widget_body");
-        if (bodyId != 0 && WidgetSettings.paddingDp() > 0) {
+        // Content padding on the content column: the card and the full-bleed cover stay edge to edge.
+        int contentId = resource(context, "id", "risound_widget_main_col");
+        if (contentId != 0 && WidgetSettings.paddingDp() > 0) {
             int pad = Math.round(WidgetSettings.paddingDp() * density);
-            square.setViewPadding(bodyId, pad, pad, pad, pad);
+            square.setViewPadding(contentId, pad, pad, pad, pad);
+        }
+
+        // Progress and time: the bar is put in at every build, the chronometer ticks on its own in the launcher.
+        int progressRowId = resource(context, "id", "risound_widget_progress_row");
+        if (progressRowId != 0) {
+            // The 2 x 4 with the queue has no height to spare; the queue is the more useful block there.
+            boolean showProgress = !isHeightCompact && WidgetSettings.showWaveform()
+                    && !(isExtended && WidgetSettings.showNextUp());
+            square.setViewVisibility(progressRowId, showProgress ? View.VISIBLE : View.GONE);
+            if (showProgress) {
+                long position = playbackPositionMs();
+                long duration = trackDurationMs(snapshot.item);
+                int progressId = resource(context, "id", "risound_widget_progress");
+                int timeId = resource(context, "id", "risound_widget_time");
+                int durationId = resource(context, "id", "risound_widget_duration");
+                if (progressId != 0) {
+                    if (position >= 0 && duration > 0) {
+                        square.setViewVisibility(progressId, View.VISIBLE);
+                        square.setProgressBar(progressId, 1000,
+                                (int) Math.min(1000, Math.max(0, position * 1000 / duration)), false);
+                    } else {
+                        square.setViewVisibility(progressId, View.GONE);
+                    }
+                }
+                if (timeId != 0) {
+                    if (position >= 0) {
+                        square.setViewVisibility(timeId, View.VISIBLE);
+                        square.setChronometer(timeId, SystemClock.elapsedRealtime() - position, "%s", isPlaying);
+                        square.setTextColor(timeId, userColor);
+                    } else {
+                        square.setViewVisibility(timeId, View.GONE);
+                    }
+                }
+                if (durationId != 0) {
+                    square.setViewVisibility(durationId, duration > 0 ? View.VISIBLE : View.GONE);
+                    if (duration > 0) square.setTextViewText(durationId, elapsed(duration));
+                    square.setTextColor(durationId, userColor);
+                }
+            }
         }
 
         // Compact inline controls (1x2, 1x4) vs full bottom row (2x2, 2x4)
@@ -421,6 +636,8 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         if (nextColId != 0) {
             if (isExtended && WidgetSettings.showNextUp()) {
                 square.setViewVisibility(nextColId, View.VISIBLE);
+                int headerId = resource(context, "id", "risound_widget_next_up_header");
+                if (headerId != 0) square.setTextViewText(headerId, Lang.text("ДАЛЕЕ", "NEXT UP"));
                 List<QueueTrackItem> nextTracks = getNextQueueTracks(3);
                 for (int slot = 1; slot <= 3; slot++) {
                     int slotTxtId = resource(context, "id", "risound_widget_next_" + slot);
@@ -597,29 +814,146 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         }
     }
 
-    private static Bitmap createRoundedSideCover(Context context, Bitmap cover, int radiusDp, int sizeDp) {
-        if (cover == null || cover.isRecycled()) return null;
-        float density = context.getResources().getDisplayMetrics().density;
-        int targetSize = Math.round((sizeDp > 0 ? sizeDp : 52) * density);
-        if (targetSize <= 0) targetSize = Math.round(52 * density);
+    /**
+     * The cover as the widget shows it: filled to exactly {@code width x height} by cropping the middle of the
+     * source (never stretched), the corners rounded, and with the bottom gradient for the texts over it.
+     */
+    private static Bitmap createCoverBitmap(Bitmap cover, int width, int height, float radiusPx, boolean gradient) {
+        if (cover == null || cover.isRecycled() || width <= 0 || height <= 0) return null;
+        width = Math.min(width, MAX_COVER_PX);
+        height = Math.min(height, MAX_COVER_PX);
+        int radius = Math.round(radiusPx);
+        String key = "cover_" + cover.getGenerationId() + "_" + cover.getWidth() + "x" + cover.getHeight()
+                + "_" + width + "x" + height + "_" + radius + "_" + gradient;
+        synchronized (COVER_CACHE) {
+            Bitmap cached = COVER_CACHE.get(key);
+            if (cached != null && !cached.isRecycled()) return cached;
+        }
 
-        String key = "side_" + System.identityHashCode(cover) + "_" + targetSize + "_" + radiusDp;
-        Bitmap cached = COVER_CACHE.get(key);
-        if (cached != null && !cached.isRecycled()) return cached;
+        // The source rectangle that fills the target without changing the aspect ratio.
+        float scale = Math.max(width / (float) cover.getWidth(), height / (float) cover.getHeight());
+        int srcW = Math.min(cover.getWidth(), Math.max(1, Math.round(width / scale)));
+        int srcH = Math.min(cover.getHeight(), Math.max(1, Math.round(height / scale)));
+        int srcX = (cover.getWidth() - srcW) / 2;
+        int srcY = (cover.getHeight() - srcH) / 2;
 
-        Bitmap output = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888);
+        Bitmap output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        float r = (radiusDp > 0 ? radiusDp : 12) * density;
-        RectF rect = new RectF(0, 0, targetSize, targetSize);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        RectF rect = new RectF(0, 0, width, height);
+        float r = Math.min(Math.max(0, radiusPx), Math.min(width, height) / 2f);
         Path path = new Path();
         path.addRoundRect(rect, r, r, Path.Direction.CW);
         canvas.clipPath(path);
 
-        canvas.drawBitmap(cover, null, rect, paint);
-        COVER_CACHE.put(key, output);
+        canvas.drawBitmap(cover, new android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH), rect, paint);
+        if (gradient) {
+            paint.setShader(new LinearGradient(0, height * 0.15f, 0, height,
+                    new int[]{0x00000000, 0x660B0C10, 0xF00B0C10},
+                    new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(rect, paint);
+            paint.setShader(null);
+        }
+        synchronized (COVER_CACHE) {
+            COVER_CACHE.put(key, output);
+        }
         return output;
+    }
+
+    /**
+     * The widget's size in dp. The launcher reports each axis in two orientations (MIN_WIDTH and MAX_HEIGHT in
+     * portrait, MAX_WIDTH and MIN_HEIGHT in landscape, so they swap when the phone turns): the smaller of the two is
+     * the short bound of that axis, the same whichever way the phone is held, and is what the layout is chosen by.
+     */
+    private static int[] widgetSize(Bundle options) {
+        int minWidth = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) : 0;
+        int maxWidth = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) : 0;
+        int minHeight = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) : 0;
+        int maxHeight = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) : 0;
+        int width = shortBound(minWidth, maxWidth);
+        int height = shortBound(minHeight, maxHeight);
+        return new int[]{width > 0 ? width : 180, height > 0 ? height : 180};
+    }
+
+    private static int shortBound(int first, int second) {
+        if (first <= 0) return second;
+        if (second <= 0) return first;
+        return Math.min(first, second);
+    }
+
+    /** The card bitmap of this size and style, kept for the next sends that want the same. */
+    private static Bitmap backgroundBitmap(Context context, int widthPx, int heightPx, int surfaceColor, Bitmap cover) {
+        String key = widthPx + "x" + heightPx + "/" + WidgetSettings.style() + "/" + WidgetSettings.opacity()
+                + "/" + WidgetSettings.radiusDp() + "/" + surfaceColor + "/" + WidgetLook.isNight()
+                + "/" + (cover == null ? 0 : cover.getGenerationId());
+        synchronized (BACKGROUND_CACHE) {
+            Bitmap cached = BACKGROUND_CACHE.get(key);
+            if (cached != null && !cached.isRecycled()) return cached;
+        }
+        Bitmap made = createBackgroundBitmap(context, WidgetSettings.style(), WidgetSettings.opacity(),
+                WidgetSettings.radiusDp(), surfaceColor, cover, widthPx, heightPx);
+        synchronized (BACKGROUND_CACHE) {
+            BACKGROUND_CACHE.put(key, made);
+        }
+        return made;
+    }
+
+    private static volatile Field positionField;
+
+    /** Where the track is, from the player's last progress report; -1 when none came yet. */
+    private static long playbackPositionMs() {
+        try {
+            Field field = positionField;
+            if (field == null) {
+                field = PlaybackEvents.class.getDeclaredField("lastPosition");
+                field.setAccessible(true);
+                positionField = field;
+            }
+            long position = field.getLong(null);
+            return position < 0 ? -1 : position;
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    /** The length of the track the widget item holds, or -1 when it cannot be read. */
+    private static long trackDurationMs(Object item) {
+        if (item == null) return -1;
+        Object track = item;
+        for (String name : new String[]{"getTrack", "getPlayable", "getPlayQueueItem"}) {
+            try {
+                Object next = Getters.get(track, name);
+                if (next != null) {
+                    track = next;
+                    break;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        for (Object candidate : new Object[]{track, item}) {
+            for (String name : new String[]{"getDuration", "duration"}) {
+                try {
+                    Object value = Getters.get(candidate, name);
+                    if (value instanceof Number) {
+                        long ms = ((Number) value).longValue();
+                        if (ms > 0) return ms;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static String elapsed(long ms) {
+        long seconds = Math.max(0, ms) / 1000;
+        return String.format(java.util.Locale.US, "%d:%02d", seconds / 60, seconds % 60);
+    }
+
+    /** True for a colour light enough that dark text reads on it. */
+    private static boolean isLightColor(int color) {
+        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
+        return luminance > 0.6;
     }
 
     public static int resolveAccentColor(Context context, int colorPreset, Bitmap cover) {
@@ -776,8 +1110,21 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                 || lower.startsWith("https://");
     }
 
+    /** The colour a cover gives the widget, kept with the cover: an update reads the same pixels again and again. */
+    private static final Object COLOR_MEMO = new Object();
+    private static WeakReference<Bitmap> colorMemoCover = new WeakReference<>(null);
+    private static int colorMemoGeneration;
+    /** 0 when the cover had no colour (the caller's default is used then). */
+    private static int colorMemoColor;
+
     public static int extractCoverColor(Bitmap cover, int defaultColor) {
         if (cover == null || cover.isRecycled()) return defaultColor;
+        synchronized (COLOR_MEMO) {
+            if (colorMemoCover.get() == cover && colorMemoGeneration == cover.getGenerationId()) {
+                return colorMemoColor != 0 ? colorMemoColor : defaultColor;
+            }
+        }
+        int found = 0;
         try {
             int w = cover.getWidth();
             int h = cover.getHeight();
@@ -794,12 +1141,15 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
                     }
                 }
             }
-            if (count > 0) {
-                return Color.rgb((int) (r / count), (int) (g / count), (int) (b / count));
-            }
+            if (count > 0) found = Color.rgb((int) (r / count), (int) (g / count), (int) (b / count));
         } catch (Throwable ignored) {
         }
-        return defaultColor;
+        synchronized (COLOR_MEMO) {
+            colorMemoCover = new WeakReference<>(cover);
+            colorMemoGeneration = cover.getGenerationId();
+            colorMemoColor = found;
+        }
+        return found != 0 ? found : defaultColor;
     }
 
     public static Bitmap createBackgroundBitmap(Context context, int style, int opacityPercent, int radiusDp, int surfaceColor, Bitmap cover) {
@@ -922,20 +1272,6 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
 
     private static int resource(Context context, String type, String name) {
         return context.getResources().getIdentifier(name, type, context.getPackageName());
-    }
-
-    private static Bitmap cut(Bitmap cover) {
-        if (cover == null || cover.isRecycled()) return null;
-        int side = Math.max(cover.getWidth(), cover.getHeight());
-        if (side <= COVER_SIZE) return cover;
-        String key = "cut_" + System.identityHashCode(cover) + "_" + cover.getWidth() + "x" + cover.getHeight();
-        Bitmap cached = COVER_CACHE.get(key);
-        if (cached != null && !cached.isRecycled()) return cached;
-        float scale = COVER_SIZE / (float) side;
-        Bitmap scaled = Bitmap.createScaledBitmap(cover, Math.max(1, Math.round(cover.getWidth() * scale)),
-                Math.max(1, Math.round(cover.getHeight() * scale)), true);
-        COVER_CACHE.put(key, scaled);
-        return scaled;
     }
 
     private static Method buildMethod(Class<?> builderClass) {

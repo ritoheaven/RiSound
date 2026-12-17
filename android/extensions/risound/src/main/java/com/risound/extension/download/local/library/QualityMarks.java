@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -7,7 +7,13 @@ import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.os.Build;
 import android.os.SystemClock;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalPrefs;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.likes.ImportedLikes;
+import com.risound.extension.download.local.likes.LikeObjects;
+import com.risound.extension.network.lyrics.LyricsSearch;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.HashSet;
@@ -16,9 +22,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.network.lyrics.LyricsSearch;
-import app.revanced.extension.shared.Utils;
+
 
 /**
  * The mark of the quality of an imported track ({@link QualityLabel}) in the line under its title, in every list

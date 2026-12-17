@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import java.util.Locale;
 import java.util.regex.Matcher;

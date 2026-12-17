@@ -11,7 +11,7 @@
  * three places where SoundCloud waited for the server (playlists of others, the 24 hour full sync, one missing
  * track) plus the track and user repositories.</li>
  * <li>{@code DownloadedPlaybackPatch.playableFilePath(Object track)} - the file (or media store row) to play, or null
- * to stream. It asks {@code download.DownloadTrackPatch.playableSource}.</li>
+ * to stream. It asks the download side through {@code media.Media.downloads()}.</li>
  * <li>{@code InstantFilePlayback.playbackItem/metadata/isStartWithoutMetadata} - build the playback item of a
  * downloaded track without waiting for the track repository, and start playback without waiting for the metadata
  * of the notification (it follows when it is there).</li>
@@ -29,6 +29,6 @@
  *
  * <p>Gotchas: all these methods take {@code Object} and use reflection because SoundCloud's classes are obfuscated
  * and not on the compile path; never rename the patched ones. Playlist covers saved by the preloader are kept as files
- * by {@code local.LocalCovers}.
+ * by {@code download.local.core.LocalCovers}.
  */
 package com.risound.extension.offline.offline;

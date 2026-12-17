@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.data;
 
 import android.content.SharedPreferences;
 

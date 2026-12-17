@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.risound.extension.system.shared.StrictJson;
+import com.risound.extension.system.shared.data.StrictJson;
 
 /**
  * The tracks added to playlists on this phone ({@code additions} of {@code risound_local_additions}: a JSON object of

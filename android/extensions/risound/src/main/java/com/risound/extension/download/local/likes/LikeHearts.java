@@ -1,8 +1,9 @@
-package com.risound.extension.download.local;
-
-import java.io.File;
+package com.risound.extension.download.local.likes;
 
 import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import java.io.File;
+
 
 /**
  * The heart of an imported track, which is liked "as if" while it is among the likes.
@@ -39,6 +40,12 @@ public final class LikeHearts {
     public static boolean toggle(Object urn, boolean like) {
         if (!LikeObjects.isLocal(urn)) {
             // A SoundCloud track: counted for the warning about SoundCloud's limit of likes, and looked at a while after.
+            String id = String.valueOf(urn);
+            // The user took the like away from one the queue keeps: it leaves the queue, or the queue would like it again.
+            // Not for the likes of the queue itself, whose heart is drawn from the same call.
+            if (!like && !DailyLikeQueue.isOwnLike(id)) {
+                Utils.runOnBackgroundThread(() -> DailyLikeQueue.forget(id));
+            }
             LikeLimit.onToggle(urn, like);
             return false;
         }

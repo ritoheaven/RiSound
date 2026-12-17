@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -11,6 +11,9 @@ import java.util.Locale;
 import java.util.Set;
 
 import org.junit.Test;
+import com.risound.extension.ui.settings.screens.AppIconScreen;
+import com.risound.extension.ui.settings.screens.BottomBarScreen;
+import com.risound.extension.ui.settings.screens.DeveloperScreen;
 
 public class SettingsLayoutTest {
     @Test

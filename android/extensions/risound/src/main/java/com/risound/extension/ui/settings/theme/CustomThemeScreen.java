@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.graphics.Color;
 import android.os.Bundle;
@@ -15,11 +15,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CustomTheme;
 import com.risound.extension.ui.theme.PaletteEngine;
 import com.risound.extension.ui.theme.RuntimeThemes;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
 
 /**
  * The editor of the custom theme. The drawing of the app ({@link ThemePreviewPair}) and the bar with "Reset" and "Apply"
@@ -30,25 +34,25 @@ import com.risound.extension.ui.theme.RuntimeThemes;
  * {@link #fill} builds only the scrolling rows, which the settings search reads off screen as well; {@link #create}
  * adds the pinned parts around them.
  */
-final class CustomThemeScreen extends SectionScreen {
-    static final String ID = "custom_theme";
+public final class CustomThemeScreen extends SectionScreen {
+    public static final String ID = "custom_theme";
 
-    CustomThemeScreen(SettingsUi ui) {
+    public CustomThemeScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Своя тема", "Custom theme");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Свои цвета интерфейса из палитры", "Your own palette of interface colours");
     }
 
@@ -67,13 +71,13 @@ final class CustomThemeScreen extends SectionScreen {
     private final List<java.util.function.Consumer<RiSoundTheme.Theme>> editorViews = new ArrayList<>();
 
     @Override
-    void onSaveInstanceState(Bundle outState) {
+    public void onSaveInstanceState(Bundle outState) {
         // Colours that were not applied yet would be gone when the system makes the screen again.
         if (editing != null) outState.putString(STATE_DRAFT, editing.toJson());
     }
 
     @Override
-    boolean onBackPressed() {
+    public boolean onBackPressed() {
         if (editing == null || !isChanged()) return false;
         new RiSoundDialog(activity)
                 .setTitle(text("Выйти без применения?", "Leave without applying?"))
@@ -86,7 +90,7 @@ final class CustomThemeScreen extends SectionScreen {
 
     /** The screen: the toolbar with the title, the pinned drawing, the scrolling rows, the pinned bar. */
     @Override
-    View create() {
+    public View create() {
         LinearLayout[] holder = new LinearLayout[1];
         LinearLayout root = createScreen(holder);
         addTitleToToolbar((LinearLayout) root.getChildAt(0));
@@ -139,7 +143,7 @@ final class CustomThemeScreen extends SectionScreen {
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         CustomTheme draft = null;
         Bundle restoredState = activity.restoredState();
         if (restoredState != null) {

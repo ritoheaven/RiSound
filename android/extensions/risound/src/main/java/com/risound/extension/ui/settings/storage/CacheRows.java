@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.storage;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.text.format.Formatter;
 import android.widget.LinearLayout;
@@ -9,6 +9,9 @@ import android.widget.TextView;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.network.lyrics.LyricsRepository;
 import com.risound.extension.audio.player.StreamCache;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The rows that size, age and clear the caches: the parts of tracks streamed from the network, and the lyrics kept on

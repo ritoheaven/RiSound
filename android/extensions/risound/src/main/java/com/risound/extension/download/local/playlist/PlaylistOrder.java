@@ -1,13 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.view.View;
 import android.view.ViewGroup;
-
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.ui.DragReorder;
+import com.risound.extension.settings.Settings;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+
 
 /**
  * Manual order of the playlists in the library.

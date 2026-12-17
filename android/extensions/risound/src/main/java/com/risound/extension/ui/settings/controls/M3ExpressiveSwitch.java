@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.controls;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -13,7 +13,7 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.CompoundButton;
 
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.ui.Colors;
 
 /**
  * Pure-code Material 3 Expressive Switch.

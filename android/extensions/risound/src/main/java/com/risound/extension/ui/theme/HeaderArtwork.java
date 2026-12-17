@@ -10,7 +10,7 @@ import android.graphics.Paint;
 
 import java.io.ByteArrayOutputStream;
 
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 
 /**

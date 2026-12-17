@@ -1,15 +1,15 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 /**
  * Cuts the long description of a setting into a short summary for under the title and the full text for the "?" sheet.
  * Pure text work with no Android, so it is tested on the JVM. Used by SettingsUi when it makes a row.
  */
-final class SettingText {
+public final class SettingText {
     /** A summary longer than this is cut: it has to fit two lines of a small phone. */
     static final int SUMMARY_LIMIT = 80;
 
     /** What stands under the title. */
-    final String summary;
+    public final String summary;
     /** The whole text for the sheet behind the "?"; null when the summary already says everything. */
     final String details;
 
@@ -23,7 +23,7 @@ final class SettingText {
      * to the details whenever the summary is not all of it. Text with a line break is a value with an explanation
      * under it (see SettingsUi.createChoiceRow): it is left alone.
      */
-    static SettingText split(String description) {
+    public static SettingText split(String description) {
         if (description == null) return new SettingText("", null);
         String text = description.trim().replaceAll("[ \\t]+", " ");
         if (text.length() <= SUMMARY_LIMIT || text.indexOf('\n') >= 0) return new SettingText(text, null);

@@ -1,56 +1,59 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 
 import com.risound.extension.system.update.UpdateChecker;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.rows.SupportLinks;
 
 /**
  * Support screen tailored for Heaven Rito:
  * Developer/Artist info, Telegram channel, support/donations, FAQ, and credits.
  */
-final class SupportScreen extends SectionScreen {
-    static final String ID = "support";
+public final class SupportScreen extends SectionScreen {
+    public static final String ID = "support";
 
-    SupportScreen(SettingsUi ui) {
+    public SupportScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Поддержка", "Support");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Связь с разработчиком, Telegram-канал, помощь и поддержка проекта",
                 "Developer contact, Telegram channel, help, and project support");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "link";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("саппорт поддержка помощь heaven rito telegram канал донат donate чат баг фидбек faq",
                 "support help heaven rito telegram channel donate chat bug feedback faq");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Telegram: @ritoheaven", "Telegram: @ritoheaven");
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Разработчик", "Developer")));
         list.addView(SupportLinks.developerRow(ui));
         list.addView(SupportLinks.channelRow(ui,

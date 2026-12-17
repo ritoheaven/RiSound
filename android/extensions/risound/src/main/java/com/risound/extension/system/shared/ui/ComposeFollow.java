@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
 import androidx.compose.runtime.MutableState;
 import androidx.compose.runtime.SnapshotMutableIntStateImpl;

@@ -1,20 +1,23 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Dialog;
 import android.content.Context;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.playlist.TrackOrder;
+import com.risound.extension.download.local.ui.MenuRows;
+import com.risound.extension.system.shared.ui.Toasts;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Toasts;
+
+
 
 /**
  * "Merge playlists" in the menu of a playlist: the tracks of other playlists and albums of the library are
@@ -49,7 +52,7 @@ public final class PlaylistMerge {
     // region Menu
 
     /** The row of the playlist menu. */
-    static void addMenuRow(Dialog dialog, LinearLayout menuItems, String playlistUrn, Object menuData) {
+    public static void addMenuRow(Dialog dialog, LinearLayout menuItems, String playlistUrn, Object menuData) {
         if (menuItems.findViewWithTag(ROW_TAG) != null) return;
         // Read now: the menu data is the one place that says if SoundCloud offers "Add music" for this playlist.
         boolean menuEditable = hasMenuItem(menuData, "PlaylistMenuItem$AddMusic");
@@ -60,7 +63,7 @@ public final class PlaylistMerge {
     }
 
     /** The list of the menu data that holds its rows, or null. The field names are obfuscated, so all lists are looked at. */
-    static List<?> menuItems(Object menuData) {
+    public static List<?> menuItems(Object menuData) {
         if (menuData == null) return null;
         try {
             for (Field field : menuData.getClass().getDeclaredFields()) {

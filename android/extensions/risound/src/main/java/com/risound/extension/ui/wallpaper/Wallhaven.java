@@ -13,8 +13,8 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.network.network.RegionGuard;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The client of Wallhaven's open API (wallhaven.cc/help/api): searching wallpapers and checking an API key. It is also the

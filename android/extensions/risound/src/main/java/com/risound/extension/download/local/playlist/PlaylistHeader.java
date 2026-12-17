@@ -1,13 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.view.View;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.library.ImportedView;
+import com.risound.extension.system.shared.reflect.Reflect;
 import java.lang.ref.WeakReference;
 import java.util.List;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Reflect;
+
 
 /**
  * The header of the playlist and album screen.

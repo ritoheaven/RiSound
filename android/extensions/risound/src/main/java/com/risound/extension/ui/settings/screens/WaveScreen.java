@@ -1,25 +1,33 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.content.Intent;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-import com.risound.extension.ui.recommendations.WaveMemory;
-import com.risound.extension.ui.recommendations.WaveSource;
+import com.risound.extension.wave.WaveMemory;
+import com.risound.extension.wave.WaveSource;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingText;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.ToggleRow;
+import com.risound.extension.ui.settings.preview.WaveRadialPreviewCard;
 
 /**
  * The settings of "My Wave": whether its tab stands in the bottom bar, where the tracks come from and what the wave
  * remembers. Starting the wave and its tracks are on the tab itself ({@code recommendations.WavePage}); this screen is
  * opened by the gear there and from the settings.
  */
-final class WaveScreen extends SectionScreen {
+public final class WaveScreen extends SectionScreen {
     static final String ID = "wave";
 
-    WaveScreen(SettingsUi ui) {
+    public WaveScreen(SettingsUi ui) {
         super(ui);
     }
 
@@ -29,39 +37,39 @@ final class WaveScreen extends SectionScreen {
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Моя волна", "My Wave");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Вкладка внизу экрана, откуда брать треки, память волны",
                 "The tab of the bottom bar, where the tracks come from, what the wave remembers");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "recs";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("волна вкладка рекомендации бесконечно лайки last.fm deezer похожие радио",
                 "wave tab recommendations endless likes last.fm deezer related radio");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return BoolSettings.HIDE_TAB_WAVE.get() ? text("Вкладка выключена", "Tab off") : text("Вкладка включена", "Tab on");
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(new WaveRadialPreviewCard(activity, ui));
         list.addView(ui.createSubHeading(text("Вкладка", "Tab")));
         list.addView(ui.createToggleRow(

@@ -1,8 +1,17 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.Entry;
+import com.risound.extension.download.local.core.LocalPrefs;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.library.LegacyForYou;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -11,11 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Rx;
+
 
 /**
  * The "Imported" playlist.
@@ -41,13 +46,13 @@ public final class SavedPlaylist {
     private static final long POSTS_CHECK_DELAY_MS = 12_000;
 
     private static volatile Object playlistOperations;
-    private static volatile Object postsStorage;
+    public static volatile Object postsStorage;
     private static volatile boolean checked;
 
     private SavedPlaylist() {
     }
 
-    static SharedPreferences preferences() {
+    public static SharedPreferences preferences() {
         return LocalPrefs.open();
     }
 
@@ -78,7 +83,7 @@ public final class SavedPlaylist {
     }
 
     /** SoundCloud's {@code PostsStorage}, or null before the app made it. */
-    static Object postsStorage() {
+    public static Object postsStorage() {
         return postsStorage;
     }
 

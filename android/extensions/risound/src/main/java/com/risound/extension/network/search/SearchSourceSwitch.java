@@ -11,7 +11,7 @@ import java.lang.ref.WeakReference;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.audio.player.PlayerSheet;
+import com.risound.extension.audio.player.ui.PlayerSheet;
 
 /**
  * A switch under the search field of the Search tab: SoundCloud (the usual search) or RiSound.

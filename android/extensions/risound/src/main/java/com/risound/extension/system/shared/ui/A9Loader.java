@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -8,6 +8,8 @@ import android.graphics.PathMeasure;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.animation.PathInterpolator;
+
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The loading view of RiSound's own screens: the А9 mark drawing itself as at the start of the app (the logo's

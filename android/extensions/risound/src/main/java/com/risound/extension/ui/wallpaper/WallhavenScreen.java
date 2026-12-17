@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.wallpaper;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -32,14 +32,12 @@ import java.util.List;
 
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.network.network.RegionGuard;
+import com.risound.extension.ui.settings.framework.SearchGlyph;
+import com.risound.extension.ui.settings.framework.SettingsScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.theme.ThemeSheet;
 import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.ui.wallpaper.SearchWords;
-import com.risound.extension.ui.wallpaper.Wallhaven;
-import com.risound.extension.ui.wallpaper.WallpaperItem;
-import com.risound.extension.ui.wallpaper.WallhavenGrid;
-import com.risound.extension.ui.wallpaper.WallhavenRules;
-import com.risound.extension.ui.wallpaper.WallpaperSource;
-import com.risound.extension.ui.wallpaper.WallpaperSources;
+import com.risound.extension.settings.Settings;
 
 /**
  * The wallpaper catalogue: a search field, a switch between the sources (Wallhaven and Wikimedia Commons), a row of chips
@@ -62,8 +60,8 @@ import com.risound.extension.ui.wallpaper.WallpaperSources;
  * Nothing here touches the network while the screen is built (the settings search builds every screen off screen);
  * the first page is asked for when the screen is shown.
  */
-final class WallhavenScreen extends SettingsScreen {
-    static final String ID = "wallhaven";
+public final class WallhavenScreen extends SettingsScreen {
+    public static final String ID = "wallhaven";
 
     /** The next page is asked for when this many rows are left below the visible ones. */
     private static final int PRELOAD_ROWS = 3;
@@ -133,7 +131,7 @@ final class WallhavenScreen extends SettingsScreen {
     private final Runnable settle = this::sharpenVisible;
     private final Runnable hideNoticeLater = this::hideNotice;
 
-    WallhavenScreen(SettingsUi ui) {
+    public WallhavenScreen(SettingsUi ui) {
         super(ui);
         query = Wallhaven.Query.fromJson(Settings.getString(Settings.WALLHAVEN_LAST, ""));
         source = WallpaperSources.chosen();
@@ -149,8 +147,8 @@ final class WallhavenScreen extends SettingsScreen {
     }
 
     @Override
-    View create() {
-        com.risound.extension.ui.wallpaper.WallpaperDownload.sweepLeftovers(activity);
+    public View create() {
+        WallpaperDownload.sweepLeftovers(activity);
         LinearLayout root = ui.createRoot();
         root.addView(createTopBar());
         searchedAs = ui.createText("Body.Secondary", "");
@@ -211,7 +209,7 @@ final class WallhavenScreen extends SettingsScreen {
         filterBadge = ui.createText("Body.Secondary", "");
         filterBadge.setGravity(Gravity.CENTER);
         filterBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        filterBadge.setTextColor(com.risound.extension.system.shared.Colors.contrast(accent));
+        filterBadge.setTextColor(com.risound.extension.system.shared.ui.Colors.contrast(accent));
         GradientDrawable dot = new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
         dot.setColor(accent);
@@ -523,7 +521,7 @@ final class WallhavenScreen extends SettingsScreen {
         // The grid below shows its empty cells while the first page loads; the state takes the touches only when it shows a message.
         state.setClickable(false);
 
-        spinner = new com.risound.extension.system.shared.A9Loader(activity, RiSoundTheme.palette(activity, "primary"));
+        spinner = new com.risound.extension.system.shared.ui.A9Loader(activity, RiSoundTheme.palette(activity, "primary"));
         state.addView(spinner, new LinearLayout.LayoutParams(dp(36), dp(36)));
 
         stateText = ui.createText("Body.Secondary", "");
@@ -939,7 +937,7 @@ final class WallhavenScreen extends SettingsScreen {
 
     /** Gives up what is still downloading and stops loading thumbnails: the screen is closed. */
     @Override
-    void onDestroy() {
+    public void onDestroy() {
         cancelCountdown();
         handler.removeCallbacks(settle);
         handler.removeCallbacks(hideNoticeLater);

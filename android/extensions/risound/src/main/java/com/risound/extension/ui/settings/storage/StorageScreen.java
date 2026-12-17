@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.storage;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -28,50 +28,56 @@ import com.risound.extension.download.download.DownloadTrackPatch;
 import com.risound.extension.download.download.MusicAccess;
 import com.risound.extension.download.download.UnplayedDownloads;
 import com.risound.extension.audio.player.StreamCache;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.Numerals;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
 
 /** Downloaded tracks: the space they take, the folder, finding, cleaning and removing them. */
-final class StorageScreen extends SectionScreen {
-    static final String ID = "storage";
+public final class StorageScreen extends SectionScreen {
+    public static final String ID = "storage";
 
-    StorageScreen(SettingsUi ui) {
+    public StorageScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Память и загрузки", "Storage and downloads");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Сколько места занимают скачанные треки, кэш потоков и текстов, удаление",
                 "Space taken by downloaded tracks, the stream and lyrics caches, removing them");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "storage";
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Скачанные треки, кэш, удаление", "Downloaded tracks, cache, removing");
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("хранилище место диск кэш скачанные загрузки", "storage space disk cache downloads");
     }
 
     /** The main screen row says how much the downloads and the caches take, once it is counted. */
     @Override
-    void loadSummary(TextView summary) {
+    public void loadSummary(TextView summary) {
         Utils.runOnBackgroundThread(() -> {
             long[] usage = downloadsUsage();
             long cache = CacheSize.get();
@@ -99,7 +105,7 @@ final class StorageScreen extends SectionScreen {
 
     /** Downloaded tracks: how much space they take, and removing all of them at once. */
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(new StorageUsage(ui).create());
 
         list.addView(ui.createSubHeading(text("Скачанные треки", "Downloaded tracks")));
@@ -287,8 +293,8 @@ final class StorageScreen extends SectionScreen {
      * same row was started: counts started together landed in any order, and an old number came last after
      * "Delete all".
      */
-    private final com.risound.extension.system.shared.SerialWork counts =
-            new com.risound.extension.system.shared.SerialWork("risound-storage-counts");
+    private final com.risound.extension.system.shared.work.SerialWork counts =
+            new com.risound.extension.system.shared.work.SerialWork("risound-storage-counts");
     private final java.util.Map<TextView, Integer> countGenerations = new java.util.HashMap<>();
 
     /** Counts off the main thread and puts the line into the row, unless a newer count for it was started. */
@@ -677,7 +683,7 @@ final class StorageScreen extends SectionScreen {
     }
 
     @Override
-    void onActivityResult(int requestCode, int resultCode, Intent data) {
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQUEST_DELETE_DOWNLOADS) {
             forgetRemovedDownloads();
         } else if (requestCode == REQUEST_DOWNLOAD_FOLDER) {
@@ -686,7 +692,7 @@ final class StorageScreen extends SectionScreen {
     }
 
     @Override
-    void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         if (requestCode == REQUEST_MUSIC_ACCESS && grantResults.length > 0
                 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             // The search stopped for the missing access: run it again now that the files are visible.

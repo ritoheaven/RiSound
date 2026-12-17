@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -11,8 +11,9 @@ import java.util.Set;
 import java.util.TimeZone;
 
 /**
- * The queue of likes that {@link DailyLikeQueue} gives {@link #PER_DAY} in any 24 hours: the tracks still to like, the
- * moments of the likes given lately, and how far the whole queue has come.
+ * The queue of likes that {@link DailyLikeQueue} gives {@link #PER_DAY} in any 24 hours: the tracks still to like, which
+ * of them were liked in the app already (the server write waits), the moments of the likes given lately, and how far the
+ * whole queue has come.
  * <p>
  * RULE (design decision 20.11): the limit is a rolling window of {@link #WINDOW_MS}, not a calendar day, so a midnight,
  * a change of time zone or of the clock cannot open a second fifty; and it is counted conservatively: a like is counted
@@ -24,8 +25,12 @@ import java.util.TimeZone;
  * likes then read there in the order of the playlist, however many days they take.
  */
 final class LikeQueueState {
-    /** SoundCloud takes about this many likes a day; more bars the account from liking for a day. */
-    static final int PER_DAY = 50;
+    /**
+     * The likes RiSound gives at most in any 24 hours. SoundCloud takes about fifty a day and bars the account from
+     * liking past that; a fifth under the edge leaves room for likes it counts that the phone does not see (the
+     * website, another device).
+     */
+    static final int PER_DAY = 40;
     /** The window the limit is counted over. */
     static final long WINDOW_MS = 24L * 60 * 60 * 1000;
     private static final String HEADER = "RiSound-like-queue 1";
@@ -34,7 +39,15 @@ final class LikeQueueState {
     /** Longest queue kept: far more than any transfer gives (a playlist holds 500 tracks). */
     private static final int MAX_QUEUE = 20_000;
 
+    /** The line of a track whose like was asked of SoundCloud already, see {@link #markRequested}. */
+    private static final String LOCAL = "local:";
+
     private final Deque<String> pending = new ArrayDeque<>();
+    /**
+     * The waiting tracks whose like was asked of SoundCloud already: its database has it, so the heart and "Your likes"
+     * show it at once, while the write to the server still waits for the window. A subset of {@link #pending}.
+     */
+    private final Set<String> requested = new HashSet<>();
     /** The tracks that were queued in all, those liked or skipped and those still waiting. */
     private int total;
     private int done;
@@ -146,6 +159,9 @@ final class LikeQueueState {
                             if (!stamp.trim().isEmpty()) state.given.add(Stamp.parse(stamp));
                         }
                     }
+                } else if (line.startsWith(LOCAL)) {
+                    String urn = line.substring(LOCAL.length());
+                    if (isTrackUrn(urn)) state.requested.add(urn);
                 } else if (line.startsWith("soundcloud:tracks:") && state.pending.size() < MAX_QUEUE) {
                     state.pending.add(line);
                 }
@@ -157,6 +173,8 @@ final class LikeQueueState {
         // and no stamps line) is read without one.
         if (!sawEnd && !(sawDay && !sawGiven)) return null;
         state.total = Math.max(state.total, state.done + state.pending.size());
+        // A local line of a track that is no longer queued says nothing: the like is done or gone.
+        state.requested.retainAll(state.pending);
         // A file of the calendar-day kind: the day's likes become that many moments at the start of that day, once.
         if (state.given.isEmpty() && oldToday > 0) {
             // A day long past has nothing in the window: only today's and yesterday's count are carried over.
@@ -175,6 +193,8 @@ final class LikeQueueState {
         for (int i = 0; i < given.size(); i++) out.append(i == 0 ? "" : ",").append(given.get(i).format());
         out.append('\n');
         for (String urn : pending) out.append(urn).append('\n');
+        // After the tracks, so an older version that does not know the line still reads the queue itself.
+        for (String urn : pending) if (requested.contains(urn)) out.append(LOCAL).append(urn).append('\n');
         // Written last: a file cut in the middle (a power loss) has no end, and is not read as a shorter one.
         out.append(END).append('\n');
         return out.toString();
@@ -192,6 +212,7 @@ final class LikeQueueState {
         if (pending.isEmpty()) {
             total = 0;
             done = 0;
+            requested.clear();
         }
         Set<String> queued = new HashSet<>(pending);
         List<String> fresh = new ArrayList<>();
@@ -515,6 +536,7 @@ final class LikeQueueState {
      * and filled again meanwhile keeps its tracks. The like was counted when it was asked for ({@link #count}).
      */
     void liked(String urn) {
+        requested.remove(urn);
         if (urn.equals(pending.peekFirst())) {
             pending.pollFirst();
             done++;
@@ -526,17 +548,62 @@ final class LikeQueueState {
      * day. Only while it is still the first one.
      */
     void skipped(String urn) {
+        requested.remove(urn);
         if (urn.equals(pending.peekFirst())) {
             pending.pollFirst();
             done++;
         }
     }
 
-    /** The track {@code urn} could not be liked now: it goes to the back, to be tried again after the others. Only while it is still the first one. */
+    /**
+     * The track {@code urn} could not be liked now: it goes to the back, to be tried again after the others. Only while it
+     * is still the first one. Its local like is asked for again: the server's refusal may have taken it back.
+     */
     void postponed(String urn) {
         if (!urn.equals(pending.peekFirst())) return;
+        requested.remove(urn);
         String first = pending.pollFirst();
         pending.addLast(first);
+    }
+
+    /** The like of the waiting track {@code urn} was asked of SoundCloud: its database has it, the server's write waits. */
+    void markRequested(String urn) {
+        if (pending.contains(urn)) requested.add(urn);
+    }
+
+    /** Whether the local like of the waiting track {@code urn} was asked for already. */
+    boolean isRequested(String urn) {
+        return requested.contains(urn);
+    }
+
+    /** The request for the local like of {@code urn} did not reach the app: it is asked for again next time. */
+    void unmarkRequested(String urn) {
+        requested.remove(urn);
+    }
+
+    /** Whether the track {@code urn} waits in the queue. */
+    boolean queues(String urn) {
+        return pending.contains(urn);
+    }
+
+    /**
+     * Takes the waiting track {@code urn} out of the queue: the user does not want it liked.
+     *
+     * @return Whether it was waiting.
+     */
+    boolean forget(String urn) {
+        requested.remove(urn);
+        if (!pending.remove(urn)) return false;
+        // It was queued and will not be liked: it is no part of the queue's count any more.
+        total = Math.max(done + pending.size(), total - 1);
+        return true;
+    }
+
+    /** The waiting tracks whose local like was not asked for yet, in the order they will be liked. */
+    List<String> unrequested() {
+        List<String> fresh = new ArrayList<>();
+        for (String urn : pending) if (!requested.contains(urn)) fresh.add(urn);
+        return fresh;
     }
 
     /**
@@ -569,6 +636,7 @@ final class LikeQueueState {
 
     void clear() {
         pending.clear();
+        requested.clear();
         total = 0;
         done = 0;
     }
@@ -593,6 +661,7 @@ final class LikeQueueState {
     LikeQueueState copy() {
         LikeQueueState copy = new LikeQueueState();
         copy.pending.addAll(pending);
+        copy.requested.addAll(requested);
         copy.total = total;
         copy.done = done;
         copy.given.addAll(given);

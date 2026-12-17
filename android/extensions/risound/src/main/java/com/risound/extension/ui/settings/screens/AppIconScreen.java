@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -22,43 +22,46 @@ import java.util.List;
 
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.ui.branding.AppIcons;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.preview.AppIconPreviewCard;
 
 /** The app icon variants as a grid, grouped; tapping one switches the launcher icon. */
-final class AppIconScreen extends SectionScreen {
-    static final String ID = "app_icon";
+public final class AppIconScreen extends SectionScreen {
+    public static final String ID = "app_icon";
 
-    AppIconScreen(SettingsUi ui) {
+    public AppIconScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Иконка приложения", "App icon");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Значок RiSound на рабочем столе и в списке приложений", "RiSound's launcher icon");
     }
 
     @Override
-    boolean searched() {
+    public boolean searched() {
         return false;
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "appicon";
     }
 
     /** The app icon variants as a grid, grouped; tapping one switches the launcher icon. */
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         String current = AppIcons.current(activity);
         AppIconPreviewCard previewCard = new AppIconPreviewCard(activity, ui, current);
         list.addView(previewCard);
@@ -143,8 +146,8 @@ final class AppIconScreen extends SectionScreen {
     private final android.util.LruCache<String, Drawable> pictures = new android.util.LruCache<>(48);
     /** The variants waiting for the worker, so a cell is not asked for twice. */
     private final java.util.Set<String> pending = new java.util.HashSet<>();
-    private final com.risound.extension.system.shared.SerialWork worker =
-            new com.risound.extension.system.shared.SerialWork("risound-icon-pictures");
+    private final com.risound.extension.system.shared.work.SerialWork worker =
+            new com.risound.extension.system.shared.work.SerialWork("risound-icon-pictures");
     private android.view.ViewTreeObserver.OnScrollChangedListener scrollListener;
     private boolean bindPosted;
 
@@ -194,7 +197,7 @@ final class AppIconScreen extends SectionScreen {
     }
 
     @Override
-    void onDestroy() {
+    public void onDestroy() {
         left = true;
         if (scrollListener != null) {
             android.view.ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();

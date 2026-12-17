@@ -10,8 +10,8 @@ import app.revanced.patcher.name
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 
-private const val SAVED_DESCRIPTOR = "Lcom/risound/extension/download/local/SavedPlaylist;"
-private const val LOCAL_DESCRIPTOR = "Lcom/risound/extension/download/local/LocalPlaylists;"
+private const val SAVED_DESCRIPTOR = "Lcom/risound/extension/download/local/playlist/SavedPlaylist;"
+private const val LOCAL_DESCRIPTOR = "Lcom/risound/extension/download/local/playlist/LocalPlaylists;"
 
 /** Creates, edits and deletes playlists of the user. */
 private val BytecodePatchContext.playlistOperationsConstructorMethod by gettingFirstMethodDeclaratively {

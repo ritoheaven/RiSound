@@ -4,7 +4,7 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.risound.extension.system.shared.ClearBackground;
+import com.risound.extension.system.shared.ui.ClearBackground;
 
 /**
  * Clears the opaque base layers of a screen's views, so that the wallpaper in the window shows through.

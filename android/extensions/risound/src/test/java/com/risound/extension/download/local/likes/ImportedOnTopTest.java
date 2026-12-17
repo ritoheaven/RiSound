@@ -1,13 +1,13 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
 import org.junit.Test;
+
+
 
 public class ImportedOnTopTest {
     private final LikePlacement placement = new ImportedOnTop();

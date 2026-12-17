@@ -1,12 +1,20 @@
 package com.risound.extension.network.network;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.system.debug.SecretRedactor;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.ui.Toasts;
 
 /**
  * The answers of the server to the likes the app sends ({@code /likes/tracks/create} and its three siblings).
@@ -42,9 +50,9 @@ final class LikeWrites {
         return code >= 400 && code < 500;
     }
 
-    /** The line of the log: what was asked, what the server said. */
+    /** The line of the log: what was asked, what the server said, with any secret in the body hidden. */
     static String logLine(String path, int code, String body) {
-        String text = body == null ? "" : body.replaceAll("\\s+", " ").trim();
+        String text = body == null ? "" : SecretRedactor.redact(body.replaceAll("\\s+", " ").trim());
         if (text.length() > BODY_LOG_CHARS) text = text.substring(0, BODY_LOG_CHARS) + "…";
         return "Like request " + path + " answered " + code + (isRefusal(code) && !text.isEmpty() ? ": " + text : "");
     }
@@ -80,11 +88,121 @@ final class LikeWrites {
             int code = NetworkPatch.findField(response.getClass(), int.class, "code").getInt(response);
             String body = isRefusal(code) ? peek(response) : null;
             Logger.printInfo(() -> logLine(path, code, body));
-            // 429 and 403 are the limit of likes (or a closed account): a notice of its own says it, not a toast.
-            if (code == 429 || code == 403) com.risound.extension.download.local.LikeLimit.onRefused();
+            // 429 and 403 are the limit of likes (or a closed account): a notice of its own says it, not a toast, and
+            // every like path is paused for a while.
+            if (code == 429 || code == 403) com.risound.extension.download.local.likes.LikeLimit.onRefused();
             else if (isRefusal(code)) showToast(code);
+            else if (code >= 200 && code < 300) com.risound.extension.download.local.likes.LikeLimit.onAccepted();
         } catch (Exception | LinkageError ex) {
             Logger.printException(() -> "Could not log the answer to a like", ex);
+        }
+    }
+
+    /**
+     * Whether a like about to go out must be held: the server refused likes and the pause has not passed, so another
+     * one would only cost the account. Only likes are held; un-liking a track is always let through.
+     */
+    static boolean mustHold(String host, String path, Object request) {
+        try {
+            if (host == null || path == null || request == null) return false;
+            if (!host.equals("soundcloud.com") && !host.endsWith(".soundcloud.com")) return false;
+            if (!path.equals("/likes/tracks/create") && !path.equals("/likes/playlists/create")) return false;
+            if (!isLikeWrite(host, path, requestMethod(request))) return false;
+            if (!com.risound.extension.download.local.likes.LikeLimit.tryAcquire()) {
+                showPaused();
+                return true;
+            }
+            // The daily queue sends its tracks one at a time: their other writes wait, so the 24-hour window is not
+            // passed by the app retrying them (or by a second toggle of the same track) behind the queue's back.
+            if (!path.equals("/likes/tracks/create")) return false;
+            return holdsTrackLike(trackIds(requestText(request)),
+                    com.risound.extension.download.local.likes.DailyLikeQueue::isPendingTrackId,
+                    com.risound.extension.download.local.likes.DailyLikeQueue::tryAllowSending);
+        } catch (Exception | LinkageError ex) {
+            // Cannot tell: the request goes as it would have without the hold.
+            return false;
+        }
+    }
+
+    /**
+     * Whether a like written to the server for these track ids is held: one of a track that waits in the daily queue,
+     * unless it is the one the queue is sending now (its request may go, once).
+     */
+    static boolean holdsTrackLike(List<String> ids, Predicate<String> pending, Predicate<String> sending) {
+        for (String id : ids) if (sending.test(id)) return false;
+        for (String id : ids) if (pending.test(id)) return true;
+        return false;
+    }
+
+    /** The numbers of a request text: the track id is among them, in a form body, a JSON body or the URL. */
+    static List<String> trackIds(String text) {
+        List<String> ids = new ArrayList<>();
+        if (text == null) return ids;
+        Matcher numbers = Pattern.compile("\\d+").matcher(text);
+        while (numbers.find()) ids.add(numbers.group());
+        return ids;
+    }
+
+    private static final Object LOOK_LOCK = new Object();
+    private static volatile Method urlMethod;
+    private static volatile Field urlField;
+    private static volatile Field bodyField;
+    private static volatile Method writeTo;
+    private static volatile Constructor<?> bufferConstructor;
+    private static volatile boolean looked;
+    private static volatile boolean lookFailed;
+
+    /** The URL and body of a request, for its track id; empty when they cannot be read (the request goes as before). */
+    private static String requestText(Object request) {
+        try {
+            look(request.getClass().getClassLoader());
+            if (lookFailed) return "";
+            StringBuilder text = new StringBuilder();
+            if (urlMethod != null) text.append(urlMethod.invoke(request));
+            else if (urlField != null) text.append(urlField.get(request));
+            Object body = bodyField.get(request);
+            if (body != null) {
+                Object buffer = bufferConstructor.newInstance();
+                writeTo.invoke(body, buffer);
+                text.append(' ').append(buffer);
+            }
+            return text.toString();
+        } catch (Exception | LinkageError ex) {
+            return "";
+        }
+    }
+
+    /** Finds how to read a request once, by structure: the names of OkHttp's members may be obfuscated. */
+    private static void look(ClassLoader loader) {
+        if (looked || lookFailed) return;
+        synchronized (LOOK_LOCK) {
+            if (looked || lookFailed) return;
+            try {
+                Class<?> requestClass = Class.forName("okhttp3.Request", false, loader);
+                Class<?> urlClass = Class.forName("okhttp3.HttpUrl", false, loader);
+                try {
+                    urlMethod = NetworkPatch.findMethod(requestClass, 0, null, urlClass);
+                } catch (NoSuchMethodException ex) {
+                    urlField = NetworkPatch.findField(requestClass, urlClass, "url");
+                }
+                Class<?> bodyClass = Class.forName("okhttp3.RequestBody", false, loader);
+                bodyField = NetworkPatch.findField(requestClass, bodyClass, "body");
+                // writeTo's sink type is not named here: the one void method of a body with one parameter is it.
+                for (Method method : bodyClass.getDeclaredMethods()) {
+                    if (method.getParameterCount() == 1 && method.getReturnType() == void.class) {
+                        method.setAccessible(true);
+                        writeTo = method;
+                        break;
+                    }
+                }
+                if (writeTo == null) throw new NoSuchMethodException("RequestBody.writeTo");
+                Class<?> bufferClass = Class.forName("okio.Buffer", false, loader);
+                bufferConstructor = bufferClass.getConstructor();
+                looked = true;
+            } catch (Exception ex) {
+                lookFailed = true;
+                Logger.printInfo(() -> "Like request: the request cannot be read, the daily queue cannot hold it: " + ex);
+            }
         }
     }
 
@@ -119,10 +237,24 @@ final class LikeWrites {
     }
 
     private static void showToast(int code) {
-        long now = System.currentTimeMillis();
-        long before = lastToast.get();
-        if (now - before < TOAST_GAP_MS || !lastToast.compareAndSet(before, now)) return;
+        if (!dueToast()) return;
         if (Utils.getContext() == null) return;
         Toasts.showLongOnMainThread(Utils.getContext(), toast(code, Lang.russian()));
+    }
+
+    /** One short word that the likes are paused, at most once in {@link #TOAST_GAP_MS}. */
+    private static void showPaused() {
+        if (!dueToast()) return;
+        if (Utils.getContext() == null) return;
+        Toasts.showLongOnMainThread(Utils.getContext(), Lang.text(
+                "RiSound: лайки на паузе после отказа SoundCloud, попробуйте позже.",
+                "RiSound: likes are paused after SoundCloud refused them, try later."));
+    }
+
+    /** Whether a toast may be shown now; it is then taken for this moment. */
+    private static boolean dueToast() {
+        long now = System.currentTimeMillis();
+        long before = lastToast.get();
+        return now - before >= TOAST_GAP_MS && lastToast.compareAndSet(before, now);
     }
 }

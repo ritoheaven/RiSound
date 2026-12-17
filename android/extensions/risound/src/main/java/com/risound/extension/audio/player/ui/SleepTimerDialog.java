@@ -1,8 +1,8 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Colors.contrast;
-import static com.risound.extension.system.shared.Colors.withAlpha;
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.ui.Colors.contrast;
+import static com.risound.extension.system.shared.ui.Colors.withAlpha;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Dialog;
 import android.content.Context;
@@ -23,8 +23,10 @@ import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.audio.player.SleepTimerScheduler;
+import com.risound.extension.audio.player.TimerFormat;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /** The timer window: "In time" or "At a time", the wheels to set it, and when the music stops. */

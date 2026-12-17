@@ -17,8 +17,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
-private const val PLAYLIST_ORDER_DESCRIPTOR = "Lcom/risound/extension/download/local/PlaylistOrder;"
-private const val TRACK_ORDER_DESCRIPTOR = "Lcom/risound/extension/download/local/TrackOrder;"
+private const val PLAYLIST_ORDER_DESCRIPTOR = "Lcom/risound/extension/download/local/playlist/PlaylistOrder;"
+private const val TRACK_ORDER_DESCRIPTOR = "Lcom/risound/extension/download/local/playlist/TrackOrder;"
 
 private val BytecodePatchContext.filterAndSortPlaylistsMethod by gettingFirstMethodDeclaratively {
     name("filterAndSort")

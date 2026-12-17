@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,8 +14,8 @@ import app.revanced.extension.shared.Logger;
 
 /**
  * The SoundCloud accounts kept for switching, and the switch that is under way. A preferences file of its own, private
- * to the app, outside the settings backup. Every write is committed at once: the app is restarted right after most of
- * them.
+ * to the app, outside the settings backup. The list and its backups are stored encrypted ({@link VaultCipher}), with a
+ * key of the Android Keystore. Every write is committed at once: the app is restarted right after most of them.
  */
 final class AccountVault {
     static final String PREFERENCES = "RiSound_accounts";
@@ -47,7 +48,10 @@ final class AccountVault {
     static final String LIST_BACKUP = "accounts_backup";
 
     static synchronized List<SavedAccount> list(Context context) {
-        String text = preferences(context).getString(LIST, null);
+        String stored = preferences(context).getString(LIST, null);
+        String text = VaultCipher.decrypt(stored);
+        // Not readable (the key is gone, the value is cut): nothing is read, dropped or rewritten over it.
+        if (stored != null && text == null) return new ArrayList<>();
         if (damaged(text)) {
             // Dropped, so it is not read (and logged) again on every call; the next save starts a clean list. The text
             // stays in the backups, and the list is dropped only once it is there.
@@ -57,6 +61,8 @@ final class AccountVault {
         // Newest first, as SavedAccount.seenAt says: an entry kept by an older build may be out of order.
         List<SavedAccount> accounts = parse(text);
         accounts.sort((first, second) -> Long.compare(second.seenAt, first.seenAt));
+        keepEncrypted(context, stored, text);
+        keepBackupsEncrypted(context);
         return accounts;
     }
 
@@ -67,16 +73,38 @@ final class AccountVault {
     private static boolean backedUp(Context context, String text) {
         if (!losesEntries(text)) return true;
         SharedPreferences preferences = preferences(context);
-        String before = preferences.getString(LIST_BACKUP, null);
+        String stored = preferences.getString(LIST_BACKUP, null);
+        String before = VaultCipher.decrypt(stored);
+        if (stored != null && before == null) {
+            // The earlier backups cannot be read: kept as they are under another key, not cleared.
+            if (!keepUnreadable(preferences, stored)) return false;
+            stored = null;
+            before = null;
+        }
         String after = addBackup(before, text);
         if (after == null) {
             // The earlier backups are themselves unreadable: kept as they are under another key, not cleared.
-            if (preferences.getString(LIST_BACKUP + "_unreadable", null) == null) {
-                if (!preferences.edit().putString(LIST_BACKUP + "_unreadable", before).commit()) return false;
-            }
+            if (!keepUnreadable(preferences, stored)) return false;
             after = addBackup(null, text);
         }
-        return after.equals(before) || preferences.edit().putString(LIST_BACKUP, after).commit();
+        // Also when this text is kept already: a value of an older version is rewritten encrypted.
+        if (after.equals(before) && VaultCipher.isEncrypted(stored)) return true;
+        String encrypted = VaultCipher.encrypt(after);
+        return encrypted != null && preferences.edit().putString(LIST_BACKUP, encrypted).commit();
+    }
+
+    /** Keeps a backups value that cannot be read under another key: never cleared, encrypted when it was not. */
+    private static boolean keepUnreadable(SharedPreferences preferences, String stored) {
+        if (stored == null) return true;
+        String kept = preferences.getString(LIST_BACKUP + "_unreadable", null);
+        if (kept != null) {
+            // The first one stays; an older plain value is rewritten encrypted.
+            if (VaultCipher.isEncrypted(kept)) return true;
+            String encrypted = VaultCipher.encrypt(kept);
+            return encrypted != null && preferences.edit().putString(LIST_BACKUP + "_unreadable", encrypted).commit();
+        }
+        String toKeep = VaultCipher.isEncrypted(stored) ? stored : VaultCipher.encrypt(stored);
+        return toKeep != null && preferences.edit().putString(LIST_BACKUP + "_unreadable", toKeep).commit();
     }
 
     /** How many different bad lists are kept, besides the largest. */
@@ -150,11 +178,17 @@ final class AccountVault {
     /** Keeps the account, in place of an older copy of it, at the top of the list. False when it was not committed. */
     static synchronized boolean save(Context context, SavedAccount account) {
         // A list that loses entries when read is backed up before it is rewritten; no backup, no rewrite.
-        String stored = preferences(context).getString(LIST, null);
+        String raw = preferences(context).getString(LIST, null);
+        String stored = VaultCipher.decrypt(raw);
+        // Not readable: it is never rewritten over (that would drop what it holds).
+        if (raw != null && stored == null) return false;
         if (!mayRewrite(stored, () -> backedUp(context, stored))) return false;
         List<SavedAccount> updated = upsert(list(context), account);
         // The list is full of other accounts: nothing is dropped to make room, the user removes one first.
-        return updated != null && write(context, updated);
+        if (updated == null || !write(context, updated)) return false;
+        // A token SoundCloud renews is dead for the server: the copies kept before must not sign in with it later.
+        renewCopies(context, account);
+        return true;
     }
 
     /** Whether another account can be added to a list of this size without dropping any. */
@@ -182,7 +216,9 @@ final class AccountVault {
 
     static synchronized void remove(Context context, String name) {
         // The rewrite below drops what is unreadable in the list: its text is backed up first, or nothing is rewritten.
-        String stored = preferences(context).getString(LIST, null);
+        String raw = preferences(context).getString(LIST, null);
+        String stored = VaultCipher.decrypt(raw);
+        if (raw != null && stored == null) return;
         if (!mayRewrite(stored, () -> backedUp(context, stored))) return;
         List<SavedAccount> accounts = list(context);
         List<SavedAccount> left = new ArrayList<>();
@@ -193,7 +229,104 @@ final class AccountVault {
     }
 
     private static boolean write(Context context, List<SavedAccount> accounts) {
-        return preferences(context).edit().putString(LIST, serialize(accounts)).commit();
+        String encrypted = VaultCipher.encrypt(serialize(accounts));
+        return encrypted != null && preferences(context).edit().putString(LIST, encrypted).commit();
+    }
+
+    /** Re-writes a list of an older version, read as plain text, encrypted: once. */
+    private static void keepEncrypted(Context context, String stored, String text) {
+        if (stored == null || VaultCipher.isEncrypted(stored)) return;
+        String encrypted = VaultCipher.encrypt(text);
+        if (encrypted != null) preferences(context).edit().putString(LIST, encrypted).commit();
+    }
+
+    /** The same for the backups: values of an older version are rewritten encrypted on the first read. */
+    private static void keepBackupsEncrypted(Context context) {
+        SharedPreferences preferences = preferences(context);
+        for (String key : new String[]{LIST_BACKUP, LIST_BACKUP + "_unreadable"}) {
+            String stored = preferences.getString(key, null);
+            if (stored == null || VaultCipher.isEncrypted(stored)) continue;
+            String encrypted = VaultCipher.encrypt(stored);
+            if (encrypted != null) preferences.edit().putString(key, encrypted).commit();
+        }
+    }
+
+    /**
+     * Puts the tokens just kept into every older copy of the account in the backups: SoundCloud ends a token when it
+     * renews it, so a copy kept before must not sign in with it later. The format is the same (the texts encrypted as
+     * they were); a text that cannot be read is left as it is.
+     */
+    private static void renewCopies(Context context, SavedAccount account) {
+        SharedPreferences preferences = preferences(context);
+        for (String key : new String[]{LIST_BACKUP, LIST_BACKUP + "_unreadable"}) {
+            String stored = preferences.getString(key, null);
+            String text = VaultCipher.decrypt(stored);
+            if (text == null) continue;
+            String renewed = renewCopies(text, account);
+            if (renewed.equals(text)) continue;
+            String encrypted = VaultCipher.encrypt(renewed);
+            if (encrypted != null) preferences.edit().putString(key, encrypted).commit();
+        }
+    }
+
+    /**
+     * The backups text with the account's entry renewed: the text is a JSON list of saved-list texts (a backup), or one
+     * saved-list text. Every other entry and field is kept as it was, damaged ones included.
+     *
+     * @return The same text when it holds no copy of the account, or cannot be read.
+     */
+    static String renewCopies(String backups, SavedAccount account) {
+        try {
+            JSONArray array = new JSONArray(backups);
+            boolean changed = false;
+            for (int i = 0; i < array.length(); i++) {
+                Object entry = array.opt(i);
+                if (entry instanceof String) {
+                    String renewed = renewList((String) entry, account);
+                    if (!renewed.equals(entry)) {
+                        array.put(i, renewed);
+                        changed = true;
+                    }
+                } else if (entry instanceof JSONObject && renewEntry((JSONObject) entry, account)) {
+                    changed = true;
+                }
+            }
+            return changed ? array.toString() : backups;
+        } catch (JSONException ex) {
+            return backups;
+        }
+    }
+
+    /** One saved-list text with the account's entry renewed; the same text when it holds no copy of it. */
+    private static String renewList(String text, SavedAccount account) {
+        try {
+            JSONArray array = new JSONArray(text);
+            boolean changed = false;
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject entry = array.optJSONObject(i);
+                if (entry != null && renewEntry(entry, account)) changed = true;
+            }
+            return changed ? array.toString() : text;
+        } catch (JSONException ex) {
+            return text;
+        }
+    }
+
+    /** Renews one kept entry if it is a copy of the account: its tokens and data, its seenAt kept. */
+    private static boolean renewEntry(JSONObject entry, SavedAccount account) {
+        if (account.name == null || !account.name.equals(entry.optString("name", null))) return false;
+        try {
+            entry.put("userId", account.userId);
+            // A value the new copy does not have was ended by SoundCloud: put removes it.
+            entry.put("accessToken", account.accessToken);
+            entry.put("refreshToken", account.refreshToken);
+            entry.put("scope", account.scope);
+            entry.put("expiresIn", account.expiresIn);
+            entry.put("email", account.email);
+            return true;
+        } catch (JSONException ex) {
+            return false;
+        }
     }
 
     /** False when the mark did not reach the disk: the switch must not go on then. */

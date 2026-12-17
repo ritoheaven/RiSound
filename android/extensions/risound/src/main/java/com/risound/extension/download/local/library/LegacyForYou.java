@@ -1,13 +1,18 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.app.job.JobScheduler;
 import android.content.Context;
 import android.content.SharedPreferences;
-
-import java.util.Collections;
-
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.playlist.AdditionsStore;
+import com.risound.extension.download.local.playlist.LocalPlaylists;
+import com.risound.extension.download.local.playlist.PlaylistOps;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import java.util.Collections;
+
+
 
 /**
  * What an earlier version left on the phone of the "For you" playlist, which is gone: its nightly job, its playlist

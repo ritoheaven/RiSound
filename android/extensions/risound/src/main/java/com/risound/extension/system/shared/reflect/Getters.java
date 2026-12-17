@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.reflect;
 
 import java.lang.reflect.Method;
 import java.util.Map;

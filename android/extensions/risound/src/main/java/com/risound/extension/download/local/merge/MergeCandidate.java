@@ -1,4 +1,6 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
+
+import com.risound.extension.download.local.core.LocalCovers;
 
 /** A playlist or album of the library, as the merge dialog lists it. */
 final class MergeCandidate {

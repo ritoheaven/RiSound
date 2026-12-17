@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 /**
  * Why a settings file cannot be used. Carries only the reason; the words the user reads are in {@link TransferTexts}, so

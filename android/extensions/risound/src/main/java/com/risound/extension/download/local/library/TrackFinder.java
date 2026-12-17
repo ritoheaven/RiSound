@@ -1,7 +1,12 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.content.Context;
-
+import app.revanced.extension.shared.Logger;
+import app.risound.shaded.newpipe.extractor.stream.AudioStream;
+import com.risound.extension.download.download.ClientProfiles;
+import com.risound.extension.download.local.core.FileIo;
+import com.risound.extension.download.local.core.LocalCovers;
+import com.risound.extension.network.search.OtherSource;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -11,10 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import app.risound.shaded.newpipe.extractor.stream.AudioStream;
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.download.download.ClientProfiles;
-import com.risound.extension.network.search.OtherSource;
+
 
 /** Finding one wanted track for a batch run: on SoundCloud, on YouTube Music, or among the imported files. */
 final class TrackFinder {

@@ -1,11 +1,11 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Hides re-uploads of the same song in recommendations.

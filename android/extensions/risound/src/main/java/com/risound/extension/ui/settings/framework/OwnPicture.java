@@ -1,9 +1,9 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 
 /** The rules and the words of picking an own wallpaper file: its size limit and the room its copy needs. */
-final class OwnPicture {
+public final class OwnPicture {
     /** Room left on the storage after the copy: the baked picture and the system's own needs. */
     static final long RESERVE_BYTES = 64L * 1024 * 1024;
 
@@ -23,18 +23,18 @@ final class OwnPicture {
      * @return False only when both are known and the copy does not fit; what is not known is let through, and a full
      * storage during the copy is caught as such ({@link #isNoSpace}).
      */
-    static boolean hasRoom(long reportedSize, long usable) {
+    public static boolean hasRoom(long reportedSize, long usable) {
         if (reportedSize < 0 || usable < 0) return true;
         return usable >= Math.min(reportedSize, WallpaperStore.MAX_OWN_BYTES) + RESERVE_BYTES;
     }
 
     /** The free bytes under the folder, or -1 when there is no folder or it is not there (the system answers 0 then). */
-    static long usableOf(java.io.File folder) {
+    public static long usableOf(java.io.File folder) {
         return folder == null || !folder.exists() ? -1 : folder.getUsableSpace();
     }
 
     /** Whether a failure of the copy came from a full storage. */
-    static boolean isNoSpace(Throwable failure) {
+    public static boolean isNoSpace(Throwable failure) {
         for (int depth = 0; failure != null && depth < 6; depth++, failure = failure.getCause()) {
             String message = failure.getMessage();
             if (message != null && (message.contains("ENOSPC") || message.toLowerCase().contains("no space left"))) return true;
@@ -42,13 +42,13 @@ final class OwnPicture {
         return false;
     }
 
-    static String tooBigText(boolean russian) {
+    public static String tooBigText(boolean russian) {
         return russian
                 ? "Файл больше " + limitMegabytes() + " МБ: возьмите покороче или полегче"
                 : "The file is over " + limitMegabytes() + " MB: pick a shorter or lighter one";
     }
 
-    static String noRoomText(boolean russian) {
+    public static String noRoomText(boolean russian) {
         return russian
                 ? "Не хватает места на телефоне, чтобы взять этот файл: освободите место и попробуйте ещё раз"
                 : "Not enough room on the phone to take this file: free some space and try again";

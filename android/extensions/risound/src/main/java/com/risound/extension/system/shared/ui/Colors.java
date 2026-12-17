@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
 /**
  * Small colour calculations on ARGB ints. Pure arithmetic with no {@code android.graphics.Color}, so it also runs in

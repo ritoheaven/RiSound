@@ -1,6 +1,6 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;

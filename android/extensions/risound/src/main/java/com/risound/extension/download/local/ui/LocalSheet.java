@@ -1,7 +1,6 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.ui;
 
-import static com.risound.extension.system.shared.Dimens.dp;
-
+import static com.risound.extension.system.shared.ui.Dimens.dp;
 import android.app.Dialog;
 import android.content.Context;
 import android.view.Gravity;
@@ -11,15 +10,16 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.AppResources;
+import com.risound.extension.system.shared.ui.AppResources;
+import java.util.ArrayList;
+import java.util.List;
+
+
+
 
 /**
  * A bottom sheet built like SoundCloud's own menus: the Material bottom sheet of the app,

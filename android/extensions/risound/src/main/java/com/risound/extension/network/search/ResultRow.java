@@ -1,7 +1,7 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -58,7 +58,7 @@ final class ResultRow {
         download.setBackgroundResource(ripple.resourceId);
         download.setOnClickListener(v -> DownloadQueue.start(context.getApplicationContext(), track));
         action.addView(download, new FrameLayout.LayoutParams(dpTruncated(context, 48), dpTruncated(context, 48), Gravity.CENTER));
-        busy = new com.risound.extension.system.shared.A9Loader(context, screen.look.primary);
+        busy = new com.risound.extension.system.shared.ui.A9Loader(context, screen.look.primary);
         action.addView(busy, new FrameLayout.LayoutParams(dpTruncated(context, 28), dpTruncated(context, 28), Gravity.CENTER));
         percent = new TextView(context);
         percent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);

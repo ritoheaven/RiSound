@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
@@ -12,7 +12,7 @@ import app.revanced.extension.shared.Utils;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /** The decoration the chosen theme gives the settings screens: a badge behind the logo, a glow, colour strips. */
-final class ScreenDecor {
+public final class ScreenDecor {
     private final SettingsUi ui;
     /** The decoration of the chosen theme, or null. */
     private final JSONObject decor = RiSoundTheme.decor(Utils.getContext());
@@ -22,7 +22,7 @@ final class ScreenDecor {
     }
 
     /** A theme may light the top of the main screen with its colour, fading into the background; 0 for none. */
-    int glowColor() {
+    public int glowColor() {
         return RiSoundTheme.decorColor(decor, "settingsGlow", 0);
     }
 

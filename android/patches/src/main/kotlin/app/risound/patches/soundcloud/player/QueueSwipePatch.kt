@@ -12,7 +12,7 @@ import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 
-private const val EXTENSION_CLASS_DESCRIPTOR = "Lcom/risound/extension/audio/player/QueueSwipe;"
+private const val EXTENSION_CLASS_DESCRIPTOR = "Lcom/risound/extension/audio/player/ui/QueueSwipe;"
 private const val QUEUE_MANAGER = "Lcom/soundcloud/android/features/playqueue/PlayQueueManager;"
 private const val PLAY_QUEUE = "Lcom/soundcloud/android/foundation/playqueue/PlayQueue;"
 

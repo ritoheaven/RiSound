@@ -8,7 +8,7 @@
  * <ul>
  * <li>{@code inboxPollSeconds(long)} - returns the longer polling interval.</li>
  * <li>{@code onPlaybackItem(Object player, Object item)} - remembers by reflection whether the item plays from a file
- * ({@code shared.PlaybackStreams.isFileStream}).</li>
+ * ({@code shared.reflect.PlaybackStreams.isFileStream}).</li>
  * <li>{@code keepWifiAwake(boolean)} - false while a file plays and the setting is on; the CPU wake lock is kept.</li>
  * </ul>
  * {@code isBackgroundReportBlocked(host, path)} is not called by a patch: {@code network.NetworkPatch} uses it on every

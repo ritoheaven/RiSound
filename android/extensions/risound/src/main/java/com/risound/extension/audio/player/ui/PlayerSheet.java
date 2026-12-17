@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -10,7 +10,7 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.system.debug.SlideJank;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 import com.risound.extension.ui.theme.ThemeBackdrop;
 
 /**

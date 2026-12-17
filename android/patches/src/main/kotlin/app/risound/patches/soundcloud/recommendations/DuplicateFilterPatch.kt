@@ -22,10 +22,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import app.revanced.patcher.extensions.getInstruction
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
-    "Lcom/risound/extension/ui/recommendations/DuplicateFilter;"
+    "Lcom/risound/extension/wave/DuplicateFilter;"
 
 private const val AUTOPLAY_QUEUE_DESCRIPTOR =
-    "Lcom/risound/extension/ui/recommendations/AutoplayQueue;"
+    "Lcom/risound/extension/wave/AutoplayQueue;"
 
 private const val QUEUE_MANAGER_DESCRIPTOR = "Lcom/soundcloud/android/features/playqueue/PlayQueueManager;"
 

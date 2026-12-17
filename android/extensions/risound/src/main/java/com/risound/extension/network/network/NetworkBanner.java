@@ -1,6 +1,6 @@
 package com.risound.extension.network.network;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -27,9 +27,9 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.AboveBottomBar;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.AboveBottomBar;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

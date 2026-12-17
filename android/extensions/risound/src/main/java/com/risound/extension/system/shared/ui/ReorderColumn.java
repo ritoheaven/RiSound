@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -24,7 +24,7 @@ import java.util.Map;
  * passes a place. Near the top and the bottom of the scrolling parent the list scrolls by itself.
  * <p>
  * Made of plain views, for dialogs: SoundCloud's rearrangeable lists need its own RecyclerView (see
- * {@link com.risound.extension.download.local.DragReorder}). The rows may differ in height. The views
+ * {@link com.risound.extension.download.local.ui.DragReorder}). The rows may differ in height. The views
  * stay where they are while a row is dragged (only moved by translation); the children change places
  * once the row is dropped.
  */

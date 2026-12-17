@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -15,7 +15,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 
 /**
  * A colour picker: a square for saturation (across) and brightness (down) of the hue below it, and a hue bar. The

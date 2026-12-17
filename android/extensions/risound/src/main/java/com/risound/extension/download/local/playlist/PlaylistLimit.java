@@ -1,27 +1,27 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
-import static com.risound.extension.system.shared.Dimens.dp;
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.ui.Dimens.dp;
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.util.TypedValue;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.reflect.Rx;
+import com.risound.extension.system.update.UpdateChecker;
+import com.risound.extension.ui.theme.RiSoundTheme;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Rx;
-import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.system.update.UpdateChecker;
+
+
 
 /**
  * SoundCloud's server keeps 500 tracks in a playlist at most. When an edit makes a playlist grow past that, the tracks

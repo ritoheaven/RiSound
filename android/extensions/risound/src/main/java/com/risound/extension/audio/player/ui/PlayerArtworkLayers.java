@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
 import android.view.View;
 import android.view.ViewParent;

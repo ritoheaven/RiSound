@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
 /** A ready colour of the colour picker: a name to read out and show, and the colour as #RRGGBB. */
 final class ColorPreset {

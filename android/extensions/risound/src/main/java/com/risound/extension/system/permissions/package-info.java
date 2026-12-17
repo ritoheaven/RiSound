@@ -14,7 +14,7 @@
  * <ul>
  * <li>{@code WelcomePermissions} - the flow: when the greeting shows, what its buttons do. Public helpers
  * {@code createHeader} and {@code createDialogContent} give other RiSound dialogs the same logo-and-paragraphs look
- * ({@code search.SignInOffer} and {@code shared.HelpBadge} use them).</li>
+ * ({@code search.SignInOffer} and {@code shared.ui.HelpBadge} use them).</li>
  * <li>{@code WelcomeItem} - the list of permissions to explain and whether each is granted.</li>
  * <li>{@code WelcomeContent}, {@code WelcomeViews}, {@code LanguageSwitch} - the views.</li>
  * <li>{@code WelcomeLanguage} - the language while the greeting is on screen; {@code LanguageChange} - applies the

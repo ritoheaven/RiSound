@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.core;
 
 import java.util.function.Supplier;
 
@@ -7,17 +7,17 @@ import java.util.function.Supplier;
  * so a screen that asks on every redraw does not make the call every time. A missing value (null) is never kept: the
  * next ask looks again.
  */
-final class TimedCache<T> {
+public final class TimedCache<T> {
     private final long keepMs;
     private T value;
     private long at;
 
-    TimedCache(long keepMs) {
+    public TimedCache(long keepMs) {
         this.keepMs = keepMs;
     }
 
     /** The kept value if it is younger than the keep time, else the loader's answer, which is kept in turn if not null. */
-    synchronized T get(long now, Supplier<T> loader) {
+    public synchronized T get(long now, Supplier<T> loader) {
         if (value != null && now - at >= 0 && now - at < keepMs) return value;
         T fresh = loader.get();
         value = fresh;
@@ -26,7 +26,7 @@ final class TimedCache<T> {
     }
 
     /** The kept value is forgotten: the next ask goes to the loader. */
-    synchronized void invalidate() {
+    public synchronized void invalidate() {
         value = null;
     }
 }

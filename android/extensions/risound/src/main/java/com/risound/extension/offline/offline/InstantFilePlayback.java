@@ -4,8 +4,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.media.Downloads;
+import com.risound.extension.media.Media;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * Starts downloaded tracks from their file without waiting for SoundCloud.
@@ -18,7 +19,8 @@ public final class InstantFilePlayback {
     /** The path of the downloaded file of the track, or the address of its media store row; null if none can be opened. */
     private static String downloadedSource(Object trackUrn) {
         if (trackUrn == null) return null;
-        return DownloadTrackPatch.playableSource(DownloadTrackPatch.parseTrackId(trackUrn));
+        Downloads downloads = Media.downloads();
+        return downloads.playableSource(downloads.parseTrackId(trackUrn));
     }
 
     /**
@@ -35,7 +37,7 @@ public final class InstantFilePlayback {
         if (source == null) return maybe;
         // The smooth transition already plays its beginning in a second player: it goes on from there.
         position = com.risound.extension.audio.player.CrossfadeOverlap.startPosition(
-                DownloadTrackPatch.parseTrackId(trackUrn), position);
+                Media.downloads().parseTrackId(trackUrn), position);
         try {
             ClassLoader loader = maybe.getClass().getClassLoader();
             Class<?> streamClass = Reflect.type(loader, "com.soundcloud.android.playback.core.stream.Stream");

@@ -2,11 +2,11 @@ package com.risound.extension.widgets.widget;
 
 import android.content.Context;
 
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Settings for desktop player widget (1x2, 1x4, 2x2, 2x4 adaptive):
- * Background styles, Monet dynamic colors, waveform, next-up list,
+ * Background styles, Monet dynamic colors, progress and time, next-up list,
  * opacity, corner radius, cover modes, spacing and element visibility.
  */
 public final class WidgetSettings {
@@ -128,6 +128,7 @@ public final class WidgetSettings {
         Settings.putBoolean(KEY_SHOW_TEXTS, show);
     }
 
+    /** The waveform switch's old key: the widget now shows a progress bar and a ticking time under it. */
     public static boolean showWaveform() {
         return Settings.getBoolean(KEY_SHOW_WAVEFORM, true);
     }

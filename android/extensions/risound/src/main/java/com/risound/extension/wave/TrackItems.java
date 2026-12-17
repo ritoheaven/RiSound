@@ -1,8 +1,8 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import java.lang.reflect.Field;
 
-import com.risound.extension.system.shared.Getters;
+import com.risound.extension.system.shared.reflect.Getters;
 
 /** Reads SoundCloud's track objects, whose classes are obfuscated, by the getters and field types that survive. */
 final class TrackItems {

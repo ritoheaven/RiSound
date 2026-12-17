@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Screens;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.reflect.Screens;
 
 /**
  * Greets the user on the first launch: what the app is, where its settings are, and every permission before

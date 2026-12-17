@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.stats;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

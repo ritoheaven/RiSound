@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.stats;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -20,11 +20,11 @@ import java.util.Set;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.download.local.LocalAdditions;
-import com.risound.extension.download.local.LocalMusic;
-import com.risound.extension.ui.recommendations.SongNames;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.wave.SongNames;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 /**
  * Finds the title and the artist of the tracks in the statistics. Titles of SoundCloud tracks are looked up once and

@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.settings;
 
 /**
  * Every on/off setting of the mod that lives in {@link Settings}' preferences file, with its default. The keys are

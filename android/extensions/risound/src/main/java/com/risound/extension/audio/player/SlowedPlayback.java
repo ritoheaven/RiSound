@@ -14,8 +14,9 @@ import java.util.regex.Pattern;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.local.LocalAdditions;
-import com.risound.extension.download.local.LocalMusic;
+import com.risound.extension.audio.stats.TrackTitleResolver;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.library.LocalMusic;
 
 /**
  * Plays every track at the speed of the chosen version ({@link TrackVersions}): slowed (slower and lower) or sped up

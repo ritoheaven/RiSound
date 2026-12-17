@@ -22,10 +22,10 @@ import java.io.File;
 import java.util.List;
 
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.text.Lang;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Origin Island (SuperX) for Vivo OriginOS: the data SoundCloud already puts into its media notification

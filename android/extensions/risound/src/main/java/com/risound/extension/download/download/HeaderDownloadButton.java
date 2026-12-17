@@ -6,12 +6,12 @@ import android.view.View;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.system.shared.Urns;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.system.shared.text.Urns;
 import com.risound.extension.system.update.UpdateChecker;
 import kotlin.Unit;
 
-import com.risound.extension.system.shared.KotlinUnit;
+import com.risound.extension.system.shared.reflect.KotlinUnit;
 import kotlin.jvm.functions.Function0;
 
 /**

@@ -1,17 +1,19 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.content.Context;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.TrackEntry;
+import com.risound.extension.download.local.core.TrackTitles;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
+
+
 
 /**
  * The play queue saved as a playlist of this phone ({@link LocalPlaylists#SAVED_QUEUE}, "Saved queue"): a long swipe of

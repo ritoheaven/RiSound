@@ -1,6 +1,6 @@
 package com.risound.extension.system.update;
 
-import static com.risound.extension.system.shared.Dimens.dp;
+import static com.risound.extension.system.shared.ui.Dimens.dp;
 
 import android.app.Activity;
 import android.app.Application;
@@ -47,17 +47,17 @@ import com.risound.extension.download.download.DownloadIndex;
 import com.risound.extension.download.download.DownloadProgress;
 import com.risound.extension.download.download.MusicAccess;
 import com.risound.extension.download.download.ProgressPill;
-import com.risound.extension.download.local.WatchFolder;
+import com.risound.extension.download.local.library.WatchFolder;
 import com.risound.extension.system.login.LoginLogsButton;
 import com.risound.extension.network.network.NetworkBanner;
 import com.risound.extension.system.permissions.WelcomePermissions;
-import com.risound.extension.audio.player.MiniPlayerRipple;
+import com.risound.extension.audio.player.ui.MiniPlayerRipple;
 import com.risound.extension.audio.player.VivoMusicCard;
 import com.risound.extension.network.search.SearchSourceSwitch;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.Screens;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.reflect.Screens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -128,7 +128,7 @@ public final class UpdateChecker {
                 .add("mini player ripple", MiniPlayerRipple::onActivityResumed)
                 .add("vivo card", VivoMusicCard::onActivityResumed)
                 .add("batched preferences", activity -> {
-                }, activity -> com.risound.extension.system.shared.BatchedPreferences.flushAll());
+                }, activity -> com.risound.extension.system.shared.data.BatchedPreferences.flushAll());
     }
 
     /**
@@ -137,7 +137,7 @@ public final class UpdateChecker {
      */
     public static void onApplicationCreate(Application application) {
         CrashLog.install(application);
-        com.risound.extension.audio.player.SleepTimer.onAppStart(application);
+        com.risound.extension.audio.player.ui.SleepTimer.onAppStart(application);
         com.risound.extension.offline.offline.NativeOffline.onAppStart(application);
         ScreenHooks hooks = screenHooks();
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {

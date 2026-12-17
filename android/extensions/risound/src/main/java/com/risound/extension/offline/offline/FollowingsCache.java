@@ -9,10 +9,10 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.CallSlot;
-import com.risound.extension.system.shared.Getters;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.system.shared.Rx;
+import com.risound.extension.system.shared.work.CallSlot;
+import com.risound.extension.system.shared.reflect.Getters;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.system.shared.reflect.Rx;
 
 /**
  * The Following screen of the library, without waiting for the network.

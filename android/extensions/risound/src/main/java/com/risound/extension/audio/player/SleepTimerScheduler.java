@@ -1,6 +1,6 @@
 package com.risound.extension.audio.player;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.media.AudioManager;
@@ -14,7 +14,7 @@ import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 
 /** The sleep timer itself: when the music stops, and the pause when that time comes. Lives in the app process. */
-final class SleepTimerScheduler {
+public final class SleepTimerScheduler {
     private static final Handler handler = new Handler(Looper.getMainLooper());
     /** When the music stops, in {@link System#currentTimeMillis()}; 0 when the timer is off. */
     private static long stopAt;
@@ -51,12 +51,12 @@ final class SleepTimerScheduler {
     private SleepTimerScheduler() {
     }
 
-    static boolean isActive() {
+    public static boolean isActive() {
         return stopAt > System.currentTimeMillis();
     }
 
     /** When the music stops; meaningful while {@link #isActive}. */
-    static long stopAt() {
+    public static long stopAt() {
         return stopAt;
     }
 
@@ -71,12 +71,12 @@ final class SleepTimerScheduler {
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).edit().putLong(STOP_AT, at).apply();
     }
 
-    static boolean fadeEnabled(Context context) {
+    public static boolean fadeEnabled(Context context) {
         return context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).getBoolean(FADE_OUT, true);
     }
 
     /** The tick of the timer window: kept at once, and a timer that is fading now follows it. */
-    static void setFadeEnabled(Context context, boolean enabled) {
+    public static void setFadeEnabled(Context context, boolean enabled) {
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).edit().putBoolean(FADE_OUT, enabled).apply();
         if (!enabled) {
             if (SleepFade.isFading()) SleepFade.cancel();
@@ -98,7 +98,7 @@ final class SleepTimerScheduler {
      * Called when the app starts: a timer set before the process was ended goes on, if its time has not passed. A time
      * that passed while the app was gone is dropped: the music did not play then.
      */
-    static void restore(Context context) {
+    public static void restore(Context context) {
         long at = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).getLong(STOP_AT, 0);
         if (at <= System.currentTimeMillis()) {
             if (at != 0) save(context, 0);
@@ -109,7 +109,7 @@ final class SleepTimerScheduler {
         Logger.printInfo(() -> "Sleep timer: restored, music stops at " + TimerFormat.clock(at));
     }
 
-    static void start(Context context, long at) {
+    public static void start(Context context, long at) {
         stopAt = at;
         save(context, at);
         // A timer moved in the middle of its fade: the volume comes back, and fades again towards the new time.
@@ -121,7 +121,7 @@ final class SleepTimerScheduler {
                 Toast.LENGTH_SHORT).show();
     }
 
-    static void cancel(Context context) {
+    public static void cancel(Context context) {
         stopAt = 0;
         save(context, 0);
         handler.removeCallbacks(onTimerFired);

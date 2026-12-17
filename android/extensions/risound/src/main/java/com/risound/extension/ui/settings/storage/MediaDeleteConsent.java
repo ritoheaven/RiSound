@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.storage;
 
 import android.app.Activity;
 import android.net.Uri;

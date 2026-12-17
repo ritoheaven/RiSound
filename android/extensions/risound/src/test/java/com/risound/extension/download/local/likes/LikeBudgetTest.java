@@ -1,10 +1,10 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-
 import org.junit.Test;
+
 
 public class LikeBudgetTest {
     private static final long HOUR = 60L * 60 * 1000;

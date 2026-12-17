@@ -1,17 +1,23 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.os.SystemClock;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.download.DownloadIndex;
+import com.risound.extension.download.local.core.FileIo;
+import com.risound.extension.download.local.core.LocalPrefs;
+import com.risound.extension.download.local.playlist.PlaylistChanges;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import com.risound.extension.system.shared.ui.Toasts;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,10 +29,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.DownloadIndex;
-import com.risound.extension.system.shared.Toasts;
+
+
 
 /**
  * A folder on the phone chosen by the user: audio files that appear in it are imported by

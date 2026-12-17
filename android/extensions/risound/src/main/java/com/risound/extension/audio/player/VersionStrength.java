@@ -1,6 +1,6 @@
 package com.risound.extension.audio.player;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 /**
  * How strong the reverb or the bass boost of a version of a track is: off, weak, medium, strong. The numbers are the

@@ -1,9 +1,12 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.content.SharedPreferences;
-
-import org.json.JSONObject;
-
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.download.local.core.LocalCovers;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.library.LegacyForYou;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -13,10 +16,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.json.JSONObject;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.Rx;
+
+
 
 /**
  * The playlists that live on this phone only: "Imported" and the saved play queue. Each is a row in SoundCloud's own database, with a

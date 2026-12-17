@@ -1,7 +1,7 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Colors.contrast;
-import static com.risound.extension.system.shared.Colors.withAlpha;
+import static com.risound.extension.system.shared.ui.Colors.contrast;
+import static com.risound.extension.system.shared.ui.Colors.withAlpha;
 
 import android.content.Context;
 import android.graphics.Typeface;
@@ -11,7 +11,7 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

@@ -1,7 +1,7 @@
 package com.risound.extension.ui.upsell;
 
-import static com.risound.extension.system.shared.Dimens.dp;
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.ui.Dimens.dp;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.Context;
@@ -19,9 +19,9 @@ import android.widget.TextView;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.AppResources;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.AppResources;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 
@@ -108,7 +108,7 @@ public final class UpgradeTabPage {
             Context viewContext = view.getContext();
             Activity activity = viewContext instanceof Activity ? (Activity) viewContext
                     : com.risound.extension.system.update.UpdateChecker.resumedActivity();
-            com.risound.extension.system.shared.DonateDialog.show(activity);
+            com.risound.extension.system.shared.ui.DonateDialog.show(activity);
         });
         LinearLayout.LayoutParams donateParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

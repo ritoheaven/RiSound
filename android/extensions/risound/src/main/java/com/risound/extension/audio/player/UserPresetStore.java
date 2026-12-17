@@ -8,7 +8,7 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.audio.player.dsp.EqualizerChoice;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * The equalizer presets the user saved, kept in the settings as a JSON array of

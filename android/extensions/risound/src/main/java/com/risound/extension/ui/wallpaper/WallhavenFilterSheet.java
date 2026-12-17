@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.wallpaper;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.view.Gravity;
 import android.view.View;
@@ -9,12 +9,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.theme.ThemeSheet;
+import com.risound.extension.ui.settings.framework.ToggleRow;
 import com.risound.extension.ui.theme.RiSoundTheme;
-import com.risound.extension.ui.wallpaper.Wallhaven;
-import com.risound.extension.ui.wallpaper.WallhavenRules;
-import com.risound.extension.ui.wallpaper.WallpaperSource;
-import com.risound.extension.ui.wallpaper.WallpaperStore;
+import com.risound.extension.settings.Settings;
 
 /**
  * The filters of the wallpaper catalogue in a bottom sheet: the shape of the pictures as chips and, for Wallhaven, the

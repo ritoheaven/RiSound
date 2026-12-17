@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.view.View;
 import android.widget.LinearLayout;
@@ -8,46 +8,53 @@ import android.widget.TextView;
 
 import java.util.Map;
 
-import com.risound.extension.ui.recommendations.TrackDislikes;
-import com.risound.extension.ui.recommendations.WaveMemory;
-import com.risound.extension.ui.recommendations.WaveSource;
+import com.risound.extension.wave.TrackDislikes;
+import com.risound.extension.wave.WaveMemory;
+import com.risound.extension.wave.WaveSource;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsPage;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
+import com.risound.extension.ui.settings.preview.DuplicateFilterPreviewCard;
 
 /** My Wave, hiding duplicates, the "Not for me" list. */
-final class RecommendationsScreen extends SectionScreen {
-    static final String ID = "recommendations";
+public final class RecommendationsScreen extends SectionScreen {
+    public static final String ID = "recommendations";
 
-    RecommendationsScreen(SettingsUi ui) {
+    public RecommendationsScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Рекомендации", "Recommendations");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Моя волна, дубликаты, «Не нравится»", "My Wave, duplicates, dislikes");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "recs";
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Скрывать дубликаты: ", "Hide duplicates: ")
                 + (BoolSettings.DUPLICATE_FILTER.get() ? text("да", "yes") : text("нет", "no"));
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         addWaveOptions(list);
         list.addView(ui.createSubHeading(text("Дубликаты", "Duplicates")));
         DuplicateFilterPreviewCard previewCard = new DuplicateFilterPreviewCard(activity, ui);

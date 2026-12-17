@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
 import java.util.Locale;
 

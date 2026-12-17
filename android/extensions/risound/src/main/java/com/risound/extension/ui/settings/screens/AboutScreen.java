@@ -1,11 +1,15 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.system.update.UpdateChecker;
+import com.risound.extension.ui.settings.framework.LogoMark;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.rows.SupportLinks;
 
 /**
  * Unified About & Credits screen:
@@ -15,47 +19,47 @@ import com.risound.extension.system.update.UpdateChecker;
  * - Comprehensive Credits: Heaven Rito, Allvoid, ReVanced Team, Wallhaven, LRCLIB, Last.fm/Deezer, AndroidX/Material Design
  * - Frequently Asked Questions (FAQ)
  */
-final class AboutScreen extends SectionScreen {
-    static final String ID = "about";
+public final class AboutScreen extends SectionScreen {
+    public static final String ID = "about";
 
-    AboutScreen(SettingsUi ui) {
+    public AboutScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("О приложении", "About");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Информация о RiSound, автор, связь, FAQ и благодарности",
                 "Information about RiSound, author, contact, FAQ, and credits");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "about";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("автор разработчик risound allvoid heaven rito telegram канал о программе версия лицензия credits поддержка faq",
                 "author developer risound allvoid heaven rito telegram channel about version license credits support faq");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Версия ", "Version ") + UpdateChecker.VERSION;
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         int accent = RiSoundTheme.palette(activity, "special");
         if (accent == 0) accent = 0xFF4C7BFE;
         LinearLayout hero = new LinearLayout(activity);

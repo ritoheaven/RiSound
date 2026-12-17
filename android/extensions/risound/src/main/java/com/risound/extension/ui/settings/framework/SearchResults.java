@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.framework;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -37,7 +37,8 @@ import com.risound.extension.ui.settings.search.Reason;
 import com.risound.extension.ui.settings.search.SearchEntry;
 import com.risound.extension.ui.settings.search.SearchIndex;
 import com.risound.extension.ui.settings.search.Suggestions;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
 
 /**
  * What the search shows under the field: the found rows in a card (with the section's icon, the matched words
@@ -230,7 +231,7 @@ final class SearchResults {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundResource(ui.themeAttribute(android.R.attr.selectableItemBackground));
+        row.setBackground(ui.ripple(0));
         row.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10));
 
         SectionScreen section = sectionsById.get(entry.screen);
@@ -324,7 +325,7 @@ final class SearchResults {
             chip.setMinHeight(ui.dp(40));
             chip.setPadding(ui.dp(16), ui.dp(6), ui.dp(16), ui.dp(6));
             GradientDrawable shape = new GradientDrawable();
-            shape.setCornerRadius(ui.dp(100));
+            shape.setCornerRadius(ui.pillRadius());
             shape.setColor(ui.cardFill());
             shape.setStroke(ui.dp(1), Colors.withAlpha(accent, 0x66));
             chip.setBackground(new RippleDrawable(ColorStateList.valueOf(Colors.withAlpha(accent, 0x33)), shape, null));

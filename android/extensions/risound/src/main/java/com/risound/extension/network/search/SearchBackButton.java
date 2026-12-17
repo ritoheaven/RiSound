@@ -11,8 +11,8 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
 
 /**
  * The arrow in the search field is a button the size of the field (a square of 48 dp), and its press was a rounded

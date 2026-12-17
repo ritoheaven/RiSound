@@ -1,6 +1,6 @@
 package com.risound.extension.network.lyrics;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -24,8 +24,8 @@ import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.audio.player.PlayerSheet;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.audio.player.ui.PlayerSheet;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

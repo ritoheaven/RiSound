@@ -1,7 +1,7 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Colors.withAlpha;
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.ui.Colors.withAlpha;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
 
 import android.content.Context;
 import android.graphics.Typeface;

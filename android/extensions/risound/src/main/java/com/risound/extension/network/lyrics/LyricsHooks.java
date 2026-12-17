@@ -3,8 +3,8 @@ package com.risound.extension.network.lyrics;
 import android.view.View;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.audio.player.PlayerArtworkLayers;
-import com.risound.extension.audio.player.VersionsButton;
+import com.risound.extension.audio.player.ui.PlayerArtworkLayers;
+import com.risound.extension.audio.player.ui.VersionsButton;
 
 /**
  * Where the patched player calls into the lyrics: when a player page is filled with a track, and when the player

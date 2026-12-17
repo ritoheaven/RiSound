@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.work;
 
 /**
  * Carries a value from the start of a SoundCloud call to its result on the same thread: one hook sees the

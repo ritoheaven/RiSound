@@ -1,6 +1,6 @@
 package com.risound.extension.network.analytics;
 
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 @SuppressWarnings("unused")
 public final class DisableTelemetryPatch {

@@ -1,7 +1,7 @@
 package com.risound.extension.ui.library;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 @SuppressWarnings("unused")
 public final class HideImportBannerPatch {

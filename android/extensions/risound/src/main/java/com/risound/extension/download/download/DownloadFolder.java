@@ -1,6 +1,6 @@
 package com.risound.extension.download.download;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -13,7 +13,7 @@ import android.provider.DocumentsContract;
 import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * The folder new tracks are downloaded to, as the settings screen sees it: the default Music/RiSound, or any folder of

@@ -1,5 +1,7 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
+import com.risound.extension.download.local.core.Entry;
+import com.risound.extension.download.local.core.TrackEntry;
 import java.io.File;
 
 /**

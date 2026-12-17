@@ -1,26 +1,38 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 
 import com.risound.extension.ui.settings.search.SearchEntry;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.ui.wallpaper.WallpaperRows;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 import com.risound.extension.widgets.widget.WidgetHeart;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
+import com.risound.extension.ui.settings.preview.ParticlePreviewCard;
+import com.risound.extension.ui.settings.rows.CardRows;
+import com.risound.extension.ui.settings.rows.SoundCloudLinks;
+import com.risound.extension.ui.settings.theme.CustomThemeScreen;
+import com.risound.extension.ui.settings.theme.ThemeDropdown;
 
 /** Theme, wallpaper, app icon and language. */
-final class AppearanceScreen extends SectionScreen {
+public final class AppearanceScreen extends SectionScreen {
     /** The state line of the links row; the user changes it in the system's page and comes back. */
     private android.widget.TextView linksDescription;
 
     @Override
-    void onResume() {
+    public void onResume() {
         if (linksDescription != null) linksDescription.setText(SoundCloudLinks.describe(activity));
     }
     @Override
-    void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+    public void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
         if (requestCode != WallpaperRows.REQUEST_OWN_PICTURE || resultCode != android.app.Activity.RESULT_OK
                 || data == null || data.getData() == null) return;
         WallpaperRows.onPicturePicked(activity, data.getData());
@@ -28,37 +40,37 @@ final class AppearanceScreen extends SectionScreen {
 
     static final String ID = "appearance";
 
-    AppearanceScreen(SettingsUi ui) {
+    public AppearanceScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Оформление", "Appearance");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Тема, обои, анимация, плеер, иконка приложения, язык", "Theme, wallpaper, animation, player, app icon, language");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "appearance";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("тема цвет обои фон иконка язык анимация плеер оформление", "theme color wallpaper background icon language animation player appearance");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         String current = RiSoundTheme.current();
         String name = RiSoundTheme.SOUNDCLOUD.equals(current) ? "SoundCloud" : current;
         for (RiSoundTheme.Theme theme : RiSoundTheme.all(activity)) {
@@ -69,7 +81,7 @@ final class AppearanceScreen extends SectionScreen {
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Стиль интерфейса", "Interface style")));
         list.addView(ui.createToggleRow(
                 text("Material 3 Expressive (BETA)", "Material 3 Expressive (BETA)"),

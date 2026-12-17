@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Dialog;
 import android.content.Intent;
@@ -13,8 +13,11 @@ import android.widget.TextView;
 
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.audio.scrobble.Scrobbler;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * Scrobbling: the tracks listened to are sent to ListenBrainz and to Last.fm. Both are off until the user connects an
@@ -22,30 +25,30 @@ import com.risound.extension.ui.theme.RiSoundTheme;
  * browser (the app never sees the password, only the name of the account). The rule and the texts are those of
  * RiSound Desktop.
  */
-final class ScrobbleScreen extends SectionScreen {
-    static final String ID = "scrobble";
+public final class ScrobbleScreen extends SectionScreen {
+    public static final String ID = "scrobble";
 
-    ScrobbleScreen(SettingsUi ui) {
+    public ScrobbleScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Скробблинг", "Scrobbling");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Отправка прослушанного в ListenBrainz и Last.fm", "Send what you listen to to ListenBrainz and Last.fm");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         boolean listenBrainz = Scrobbler.isEnabled(Scrobbler.Service.LISTENBRAINZ);
         boolean lastFm = Scrobbler.isEnabled(Scrobbler.Service.LASTFM);
         if (!listenBrainz && !lastFm) return text("Выключен", "Off");
@@ -54,18 +57,18 @@ final class ScrobbleScreen extends SectionScreen {
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "stats";
     }
 
     @Override
-    String keywords() {
+    public String keywords() {
         return text("скробблинг скроббл listenbrainz last.fm lastfm лист брейнз ласт фм прослушивания история токен",
                 "scrobble scrobbling listenbrainz last.fm lastfm listens history token");
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         TextView note = ui.createText("Body.Secondary", text(
                 "Трек засчитывается, когда прослушана половина его длины или 4 минуты, и он не короче 30 секунд. "
                         + "Трек, который играет сейчас, тоже отправляется. Уходят только исполнитель, название, длина "

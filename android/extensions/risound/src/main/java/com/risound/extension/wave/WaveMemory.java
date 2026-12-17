@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -6,11 +6,16 @@ import android.content.SharedPreferences;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.audio.player.PlaybackEvents;
+import com.risound.extension.system.login.AccountStore;
 
 /**
  * Keeps what the player learned about the taste ({@link WaveLedger}) in the preferences of this phone and reads each
  * finished listen into it. The player's statistics call {@link #onTrackStarted} and {@link #onListen}; the wave reads
  * {@link #ledger()}.
+ * <p>
+ * The ledger is kept for each SoundCloud account apart, under the key of {@link AccountStore} (the account's name in the
+ * account manager): a switch does not carry one account's taste to another. The data of older versions, kept for every
+ * account at once, is taken over by the first account once, see {@link AccountStore}.
  * <p>
  * The hooks run on the player's thread and must not wait for the disk: they only hand the listen to
  * {@link WaveLearner}, and a background thread loads the ledger, fills it and saves it. The ledger is loaded in the
@@ -22,30 +27,47 @@ public final class WaveMemory {
     private static final WaveLearner LEARNER = new WaveLearner();
     /** Guards reading, changing and saving the ledger (the disk work). Never taken on the player's thread. */
     private static final Object DISK = new Object();
+    /** The ledger of one account, kept as one value: a reader never sees the ledger of one with the account of another. */
+    private static final class Kept {
+        final String owner;
+        final WaveLedger ledger;
+
+        Kept(String owner, WaveLedger ledger) {
+            this.owner = owner;
+            this.ledger = ledger;
+        }
+    }
+
     /** Null until it is read from the preferences. */
-    private static volatile WaveLedger ledger;
+    private static volatile Kept kept;
 
     private WaveMemory() {
     }
 
-    private static SharedPreferences preferences() {
+    private static SharedPreferences preferences(String owner) {
         Context context = Utils.getContext();
-        return context == null ? null : context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
+        if (context == null || owner == null) return null;
+        SharedPreferences preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
+        AccountStore.takeOver(preferences, owner);
+        return preferences;
     }
 
     /**
      * The ledger read from the preferences, null while there is no context to read them with (then nothing is kept in
-     * memory, or an empty ledger would stay and be saved over the real one).
+     * memory, or an empty ledger would stay and be saved over the real one) or nobody is signed in.
      */
     private static WaveLedger loaded() {
-        WaveLedger current = ledger;
-        if (current != null) return current;
+        String owner = AccountStore.currentKey();
+        if (owner == null) return null;
+        Kept current = kept;
+        if (current != null && owner.equals(current.owner)) return current.ledger;
         synchronized (DISK) {
-            if (ledger == null) {
-                SharedPreferences preferences = preferences();
-                if (preferences == null) return null;
-                ledger = WaveLedger.parse(preferences.getString(LEDGER, ""));
-            }
+            current = kept;
+            if (current != null && owner.equals(current.owner)) return current.ledger;
+            SharedPreferences preferences = preferences(owner);
+            if (preferences == null) return null;
+            WaveLedger ledger = WaveLedger.parse(preferences.getString(AccountStore.key(owner, LEDGER), ""));
+            kept = new Kept(owner, ledger);
             return ledger;
         }
     }
@@ -59,9 +81,12 @@ public final class WaveMemory {
         return current != null ? current : new WaveLedger();
     }
 
-    /** Reads the ledger on a background thread if it is not read yet, so the settings and the wave find it ready. */
+    /**
+     * Reads the ledger on a background thread if it is not read yet, so the settings and the wave find it ready. The
+     * account is asked there, not on the player's thread (the account manager is a binder call).
+     */
     public static void warmUp() {
-        if (ledger != null) return;
+        if (kept != null) return;
         Utils.runOnBackgroundThread(WaveMemory::loaded);
     }
 
@@ -109,25 +134,31 @@ public final class WaveMemory {
     /** Puts the waiting listens into the ledger and saves it. Background thread. */
     private static void learnWaiting() {
         synchronized (DISK) {
-            // No context yet: the listens wait for the next time.
-            WaveLedger kept = loaded();
-            if (kept == null) return;
-            if (LEARNER.applyTo(kept)) save(kept);
+            // No context or no account yet: the listens wait for the next time.
+            String owner = AccountStore.currentKey();
+            if (owner == null) return;
+            WaveLedger ledger = loaded();
+            Kept current = kept;
+            if (ledger == null || current == null || !owner.equals(current.owner)) return;
+            if (LEARNER.applyTo(ledger)) save(owner, ledger);
         }
     }
 
-    private static void save(WaveLedger kept) {
-        SharedPreferences preferences = preferences();
-        if (preferences != null) preferences.edit().putString(LEDGER, kept.format()).apply();
+    private static void save(String owner, WaveLedger ledger) {
+        SharedPreferences preferences = preferences(owner);
+        if (preferences != null) preferences.edit().putString(AccountStore.key(owner, LEDGER), ledger.format()).apply();
     }
 
-    /** Forgets what was learned: the skipped and the heard tracks. */
+    /** Forgets what was learned: the skipped and the heard tracks, of the account in use. */
     public static void forget() {
         synchronized (DISK) {
             LEARNER.dropWaiting();
-            ledger = new WaveLedger();
-            SharedPreferences preferences = preferences();
-            if (preferences != null) preferences.edit().remove(LEDGER).apply();
+            String owner = AccountStore.currentKey();
+            if (owner == null) return;
+            SharedPreferences preferences = preferences(owner);
+            if (preferences == null) return;
+            kept = new Kept(owner, new WaveLedger());
+            preferences.edit().remove(AccountStore.key(owner, LEDGER)).apply();
         }
     }
 

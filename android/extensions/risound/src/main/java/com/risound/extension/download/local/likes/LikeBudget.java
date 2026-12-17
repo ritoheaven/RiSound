@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,8 +13,8 @@ import java.util.List;
  */
 final class LikeBudget {
     static final long DAY_MS = 24L * 60 * 60 * 1000;
-    /** Where the warning starts: well under the hundred where the limit was met. */
-    static final int WARN_AT = 60;
+    /** Where the warning starts: under {@link LikeQueueState#PER_DAY}, so it comes before the window is full. */
+    static final int WARN_AT = 30;
     /** The most likes kept: past it nothing new is learnt, and the saved text stays small. */
     private static final int KEEP = 400;
 

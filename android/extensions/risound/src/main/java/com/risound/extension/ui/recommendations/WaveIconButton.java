@@ -12,7 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 
 /**
  * A round icon button of the "My Wave" tab drawn from the mockup's own shapes: the settings gear (three rings, the

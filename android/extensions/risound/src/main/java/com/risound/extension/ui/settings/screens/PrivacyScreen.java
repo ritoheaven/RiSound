@@ -1,41 +1,44 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /** Battery saving and telemetry. */
-final class PrivacyScreen extends SectionScreen {
-    static final String ID = "privacy";
+public final class PrivacyScreen extends SectionScreen {
+    public static final String ID = "privacy";
 
-    PrivacyScreen(SettingsUi ui) {
+    public PrivacyScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Батарея и конфиденциальность", "Battery and privacy");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Экономия батареи, телеметрия", "Battery saving, telemetry");
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Экономия батареи: ", "Battery saving: ") + onOff(BoolSettings.POWER_SAVING.get())
                 + text(" · телеметрия: ", " · telemetry: ") + onOff(BoolSettings.TELEMETRY_ENABLED.get());
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "privacy";
     }
 
@@ -44,7 +47,7 @@ final class PrivacyScreen extends SectionScreen {
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Батарея", "Battery")));
         list.addView(ui.createToggleRow(
                 text("Экономия батареи", "Battery saving"),

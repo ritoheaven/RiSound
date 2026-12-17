@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.work;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;

@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 /** The settings file just made: its text and how many values went into it. Made by {@link SettingsTransfer#export}. */
 final class TransferExport {

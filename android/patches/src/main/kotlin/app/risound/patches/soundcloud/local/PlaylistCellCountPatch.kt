@@ -16,7 +16,7 @@ import app.revanced.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
-private const val TRACKS_DESCRIPTOR = "Lcom/risound/extension/download/local/PlaylistTracks;"
+private const val TRACKS_DESCRIPTOR = "Lcom/risound/extension/download/local/playlist/PlaylistTracks;"
 
 /** Turns a meta line state into its items, for the View and the Compose meta line alike. */
 private val BytecodePatchContext.metaLabelItemsMethod by gettingFirstMethodDeclaratively {

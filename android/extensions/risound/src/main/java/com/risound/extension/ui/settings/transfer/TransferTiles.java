@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import androidx.compose.runtime.Composer;
 import androidx.compose.ui.Modifier;
@@ -18,7 +18,8 @@ import java.util.Map;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.ui.settings.SettingsEntry;
 
 /**
  * Yandex Music, VK and YouTube Music among the apps of SoundCloud's "Import from another app" (Settings → "Import my

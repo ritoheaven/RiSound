@@ -1,8 +1,10 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import java.util.Calendar;
+
+import com.risound.extension.audio.player.TimerFormat;
 
 /** "At a time": the music stops when the clock shows the chosen time. The value is the minute of the day. */
 final class AtClockMode implements TimerMode {

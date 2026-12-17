@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.wallpaper;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
@@ -7,7 +7,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
 
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

@@ -1,12 +1,12 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 
 import com.risound.extension.network.network.IpCountry;
 import com.risound.extension.network.network.RegionGuard;
-import com.risound.extension.system.shared.Toasts;
+import com.risound.extension.system.shared.ui.Toasts;
 
 /**
  * Why a preview, a download or a search failed, read once from the chain of causes of the error. Each kind knows what

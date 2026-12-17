@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.reflect;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -21,14 +21,10 @@ public final class Rx {
     private Rx() {
     }
 
-    private static Class<?> type(ClassLoader loader, String name) throws ClassNotFoundException {
-        return Reflect.type(loader, name);
-    }
-
     /** Implements a single-method RxJava functional interface with a Java lambda. */
     private static Object function(ClassLoader loader, String interfaceName, java.util.function.Function<Object[], Object> body)
             throws ClassNotFoundException {
-        Class<?> type = type(loader, FUNCTIONS + interfaceName);
+        Class<?> type = Reflect.type(loader, FUNCTIONS + interfaceName);
         return Proxy.newProxyInstance(loader, new Class<?>[]{type}, (proxy, method, args) -> {
             if (method.getDeclaringClass() == Object.class) {
                 switch (method.getName()) {
@@ -59,11 +55,11 @@ public final class Rx {
      */
     public static Object localUntilRemote(Object local, Object remote) throws Exception {
         ClassLoader loader = remote.getClass().getClassLoader();
-        Class<?> observable = type(loader, CORE + "Observable");
-        Class<?> consumer = type(loader, FUNCTIONS + "Consumer");
-        Class<?> action = type(loader, FUNCTIONS + "Action");
-        Class<?> predicate = type(loader, FUNCTIONS + "Predicate");
-        Class<?> source = type(loader, CORE + "ObservableSource");
+        Class<?> observable = Reflect.type(loader, CORE + "Observable");
+        Class<?> consumer = Reflect.type(loader, FUNCTIONS + "Consumer");
+        Class<?> action = Reflect.type(loader, FUNCTIONS + "Action");
+        Class<?> predicate = Reflect.type(loader, FUNCTIONS + "Predicate");
+        Class<?> source = Reflect.type(loader, CORE + "ObservableSource");
 
         java.util.concurrent.atomic.AtomicBoolean remoteEmitted = new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -91,9 +87,9 @@ public final class Rx {
      */
     public static Object localUntilRemoteKeepingLocal(Object local, Object remote) throws Exception {
         ClassLoader loader = remote.getClass().getClassLoader();
-        Class<?> observable = type(loader, CORE + "Observable");
-        Class<?> consumer = type(loader, FUNCTIONS + "Consumer");
-        Class<?> action = type(loader, FUNCTIONS + "Action");
+        Class<?> observable = Reflect.type(loader, CORE + "Observable");
+        Class<?> consumer = Reflect.type(loader, FUNCTIONS + "Consumer");
+        Class<?> action = Reflect.type(loader, FUNCTIONS + "Action");
         java.util.concurrent.atomic.AtomicBoolean localShown = new java.util.concurrent.atomic.AtomicBoolean();
         Object markLocal = function(loader, "Consumer", args -> {
             localShown.set(true);
@@ -103,7 +99,7 @@ public final class Rx {
         Object noAction = function(loader, "Action", args -> null);
         Object markedLocal = find(observable, false, "ObservableDoOnEach", consumer, consumer, action, action)
                 .invoke(local, markLocal, ignore, noAction, noAction);
-        Object empty = type(loader, "io.reactivex.rxjava3.internal.operators.observable.ObservableEmpty")
+        Object empty = Reflect.type(loader, "io.reactivex.rxjava3.internal.operators.observable.ObservableEmpty")
                 .getField("a").get(null);
         // R8 narrowed the return type of Observable.error(Throwable) to the operator class.
         Method error = find(observable, true, "ObservableError", Throwable.class);
@@ -115,7 +111,7 @@ public final class Rx {
                 return empty;
             }
         });
-        Object quietRemote = find(observable, false, "ObservableOnErrorNext", type(loader, FUNCTIONS + "Function"))
+        Object quietRemote = find(observable, false, "ObservableOnErrorNext", Reflect.type(loader, FUNCTIONS + "Function"))
                 .invoke(remote, resume);
         return localUntilRemote(markedLocal, quietRemote);
     }
@@ -123,13 +119,13 @@ public final class Rx {
     /** {@code Observable.merge(first, second)}: both sources at once, items in the order they come. */
     public static Object merge(Object first, Object second) throws Exception {
         ClassLoader loader = second.getClass().getClassLoader();
-        return mergeMethod(loader, type(loader, CORE + "Observable"), type(loader, CORE + "ObservableSource"))
+        return mergeMethod(loader, Reflect.type(loader, CORE + "Observable"), Reflect.type(loader, CORE + "ObservableSource"))
                 .invoke(null, first, second);
     }
 
     /** A new {@code PublishRelay}: an Observable that emits whatever is passed to {@link #relayAccept}. */
     public static Object newRelay(ClassLoader loader) throws Exception {
-        return type(loader, "com.jakewharton.rxrelay3.PublishRelay").getConstructor().newInstance();
+        return Reflect.type(loader, "com.jakewharton.rxrelay3.PublishRelay").getConstructor().newInstance();
     }
 
     /** Pushes a value into a relay made by {@link #newRelay}, or into SoundCloud's own relay. */
@@ -147,7 +143,7 @@ public final class Rx {
     private static Method mergeMethod(ClassLoader loader, Class<?> observable, Class<?> source) throws Exception {
         Method found = merge;
         if (found != null) return found;
-        Object empty = type(loader, OPERATORS + "ObservableEmpty").getField("a").get(null);
+        Object empty = Reflect.type(loader, OPERATORS + "ObservableEmpty").getField("a").get(null);
         for (Method method : observable.getMethods()) {
             if (!Modifier.isStatic(method.getModifiers()) || method.getReturnType() != observable) continue;
             if (!java.util.Arrays.equals(method.getParameterTypes(), new Class<?>[]{source, source})) continue;
@@ -166,11 +162,11 @@ public final class Rx {
      */
     public static Object ignoreErrors(Object source) throws Exception {
         ClassLoader loader = source.getClass().getClassLoader();
-        Class<?> observable = type(loader, CORE + "Observable");
-        Object empty = type(loader, "io.reactivex.rxjava3.internal.operators.observable.ObservableEmpty")
+        Class<?> observable = Reflect.type(loader, CORE + "Observable");
+        Object empty = Reflect.type(loader, "io.reactivex.rxjava3.internal.operators.observable.ObservableEmpty")
                 .getField("a").get(null);
         Object toEmpty = function(loader, "Function", args -> empty);
-        return find(observable, false, "ObservableOnErrorNext", type(loader, FUNCTIONS + "Function"))
+        return find(observable, false, "ObservableOnErrorNext", Reflect.type(loader, FUNCTIONS + "Function"))
                 .invoke(source, toEmpty);
     }
 
@@ -185,8 +181,8 @@ public final class Rx {
     private static Object map(Object source, String baseName, String operatorName,
                               java.util.function.Function<Object, Object> mapper) throws Exception {
         ClassLoader loader = source.getClass().getClassLoader();
-        Class<?> base = type(loader, CORE + baseName);
-        Class<?> functionClass = type(loader, FUNCTIONS + "Function");
+        Class<?> base = Reflect.type(loader, CORE + baseName);
+        Class<?> functionClass = Reflect.type(loader, FUNCTIONS + "Function");
         Object function = function(loader, "Function", args -> mapper.apply(args[0]));
         return find(base, false, operatorName, functionClass).invoke(source, function);
     }
@@ -202,7 +198,7 @@ public final class Rx {
         java.util.concurrent.atomic.AtomicReference<Object> disposable = new java.util.concurrent.atomic.AtomicReference<>();
 
         ClassLoader loader = reactive.getClass().getClassLoader();
-        Class<?> consumer = type(loader, FUNCTIONS + "Consumer");
+        Class<?> consumer = Reflect.type(loader, FUNCTIONS + "Consumer");
         Object onItem = function(loader, "Consumer", args -> {
             result.compareAndSet(null, args[0]);
             latch.countDown();
@@ -253,7 +249,7 @@ public final class Rx {
             if (ended.compareAndSet(false, true)) onEnd.run();
         };
         ClassLoader loader = reactive.getClass().getClassLoader();
-        Class<?> consumer = type(loader, FUNCTIONS + "Consumer");
+        Class<?> consumer = Reflect.type(loader, FUNCTIONS + "Consumer");
         Object onItem = function(loader, "Consumer", args -> {
             result.compareAndSet(null, args[0]);
             latch.countDown();
@@ -294,8 +290,8 @@ public final class Rx {
         java.util.concurrent.atomic.AtomicReference<Throwable> failure = new java.util.concurrent.atomic.AtomicReference<>();
 
         ClassLoader loader = completable.getClass().getClassLoader();
-        Class<?> consumer = type(loader, FUNCTIONS + "Consumer");
-        Class<?> action = type(loader, FUNCTIONS + "Action");
+        Class<?> consumer = Reflect.type(loader, FUNCTIONS + "Consumer");
+        Class<?> action = Reflect.type(loader, FUNCTIONS + "Action");
         Object onComplete = function(loader, "Action", args -> {
             latch.countDown();
             return null;
@@ -324,7 +320,7 @@ public final class Rx {
     public static void subscribeIgnoringErrors(Object reactive, Consumer<Throwable> onError) {
         try {
             ClassLoader loader = reactive.getClass().getClassLoader();
-            Class<?> consumer = type(loader, FUNCTIONS + "Consumer");
+            Class<?> consumer = Reflect.type(loader, FUNCTIONS + "Consumer");
             Object errorConsumer = function(loader, "Consumer", args -> {
                 if (args != null && args.length == 1 && args[0] instanceof Throwable) onError.accept((Throwable) args[0]);
                 return null;

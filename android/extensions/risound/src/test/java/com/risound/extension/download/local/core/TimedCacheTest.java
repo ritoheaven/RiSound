@@ -1,11 +1,11 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.core;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
-
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Test;
 
-import java.util.concurrent.atomic.AtomicInteger;
+
 
 public class TimedCacheTest {
     @Test

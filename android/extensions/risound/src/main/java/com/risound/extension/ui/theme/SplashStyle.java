@@ -12,8 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.AppResources;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.AppResources;
 
 /**
  * The start screen the system shows on the next cold start (the drawing letter on a flat colour), chosen by the theme.

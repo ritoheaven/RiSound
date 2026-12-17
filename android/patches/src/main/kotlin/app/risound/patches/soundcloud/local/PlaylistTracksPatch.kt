@@ -18,8 +18,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
-private const val LOCAL_MUSIC_DESCRIPTOR = "Lcom/risound/extension/download/local/LocalMusic;"
-private const val ADDITIONS_DESCRIPTOR = "Lcom/risound/extension/download/local/LocalAdditions;"
+private const val LOCAL_MUSIC_DESCRIPTOR = "Lcom/risound/extension/download/local/library/LocalMusic;"
+private const val ADDITIONS_DESCRIPTOR = "Lcom/risound/extension/download/local/playlist/LocalAdditions;"
 
 /** Reads the track urns for the playlist screen. */
 private val BytecodePatchContext.playlistScreenTracksMethod by gettingFirstMethodDeclaratively {

@@ -26,7 +26,7 @@ import java.util.TimeZone;
 import com.risound.extension.system.debug.LogSection;
 import com.risound.extension.system.debug.ReportLines;
 import com.risound.extension.network.network.RegionGuard;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * What decides whether the sign-in works on this phone, taken at the moment of saving: the network (a VPN, the DNS,

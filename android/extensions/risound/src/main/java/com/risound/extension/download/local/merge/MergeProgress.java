@@ -1,7 +1,6 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -12,15 +11,16 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
+import java.util.concurrent.atomic.AtomicInteger;
+
+
+
 
 /**
  * A dialog with a spinner while the tracks are read and saved. It opens only if that takes a moment. Its Cancel
@@ -51,7 +51,7 @@ final class MergeProgress {
         // The colours are set here, so the dialog leaves the texts alone.
         box.setTag(RiSoundDialog.KEEP_COLORS);
         // The А9 mark drawing itself, as on every loading screen of the app.
-        com.risound.extension.system.shared.A9Loader bar = new com.risound.extension.system.shared.A9Loader(context, RiSoundTheme.palette(context, "primary"));
+        com.risound.extension.system.shared.ui.A9Loader bar = new com.risound.extension.system.shared.ui.A9Loader(context, RiSoundTheme.palette(context, "primary"));
         box.addView(bar, new LinearLayout.LayoutParams(Dimens.dp(context, 32), Dimens.dp(context, 32)));
         label = new TextView(context);
         int style = Utils.getResourceIdentifier(ResourceType.STYLE, "Body.Secondary");

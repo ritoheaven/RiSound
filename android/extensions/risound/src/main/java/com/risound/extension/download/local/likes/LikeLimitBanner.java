@@ -1,7 +1,6 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -16,11 +15,12 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.ui.theme.RiSoundTheme;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.system.update.UpdateChecker;
+import com.risound.extension.ui.theme.RiSoundTheme;
+
+
 
 /**
  * The notice about SoundCloud's limit of likes ({@link LikeLimit}): a card at the top of the screen in the colours of the

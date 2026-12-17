@@ -1,15 +1,17 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.graphics.Bitmap;
 import android.util.Base64;
-
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.local.core.CoverImages;
+import com.risound.extension.download.local.core.LocalCovers;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
 
-import app.revanced.extension.shared.Logger;
+
 
 /**
  * The covers the user set on playlists, as small pictures for the settings backup. The file of a cover can be a megapixel

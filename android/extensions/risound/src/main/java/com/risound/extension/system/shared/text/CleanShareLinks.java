@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.text;
 
 import android.app.Application;
 import android.content.ClipData;
@@ -6,7 +6,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.BoolSettings;
+import com.risound.extension.settings.BoolSettings;
 
 /**
  * Monitors clipboard activity in RiSound and strips tracking parameters

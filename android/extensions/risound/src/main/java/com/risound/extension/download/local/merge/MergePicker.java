@@ -1,8 +1,7 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
 
-import static com.risound.extension.download.local.LocalText.tracks;
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.download.local.core.LocalText.tracks;
+import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -22,21 +21,26 @@ import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
+import app.revanced.extension.shared.ResourceType;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.download.local.core.LocalCovers;
+import com.risound.extension.download.local.ui.CappedScroll;
+import com.risound.extension.download.local.ui.PickerContent;
+import com.risound.extension.download.local.ui.TickBox;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.ui.ReorderColumn;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.ui.theme.RiSoundTheme;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-import app.revanced.extension.shared.ResourceType;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
-import com.risound.extension.system.shared.ReorderColumn;
-import com.risound.extension.ui.theme.RiSoundTheme;
+
+
 
 /**
  * The window of "Merge playlists": the playlist that gets the tracks is pinned at the top, the playlists the

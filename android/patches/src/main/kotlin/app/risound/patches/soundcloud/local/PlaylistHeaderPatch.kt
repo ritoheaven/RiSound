@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
-private const val HEADER_DESCRIPTOR = "Lcom/risound/extension/download/local/PlaylistHeader;"
+private const val HEADER_DESCRIPTOR = "Lcom/risound/extension/download/local/playlist/PlaylistHeader;"
 
 /**
  * Binds the header of the playlist screen: hands the Compose view the content drawn from the playlist's

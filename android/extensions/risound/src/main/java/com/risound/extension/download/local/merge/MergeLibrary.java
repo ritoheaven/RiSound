@@ -1,12 +1,14 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.playlist.PlaylistTracks;
+import com.risound.extension.media.Media;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.offline.offline.PlaylistPreloader;
+
 
 /** What the merge dialog needs: the playlist to merge into and the ones to take tracks from, in library order. */
 final class MergeLibrary {
@@ -20,7 +22,7 @@ final class MergeLibrary {
      */
     static MergeLibrary read(String targetUrn, boolean menuEditable) {
         // The database only: it works without a network and does not wait for a sync.
-        List<Object> items = PlaylistPreloader.libraryItems("LOCAL_ONLY");
+        List<Object> items = Media.offline().libraryItems("LOCAL_ONLY");
         if (items.isEmpty()) return null;
         MergeLibrary library = new MergeLibrary();
         for (Object item : items) {

@@ -12,8 +12,8 @@ import java.lang.reflect.Field;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * Plays along with other apps instead of stopping for them.

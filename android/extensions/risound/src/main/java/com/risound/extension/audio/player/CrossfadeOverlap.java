@@ -12,8 +12,8 @@ import android.os.SystemClock;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.download.local.LocalAdditions;
-import com.risound.extension.ui.settings.BoolSettings;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.settings.BoolSettings;
 
 /**
  * The real overlap of the smooth transition (bot ticket #63): while the end of a track fades out in SoundCloud's

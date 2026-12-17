@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Getters;
+import com.risound.extension.system.shared.reflect.Getters;
 
 /**
  * SoundCloud's play queue as autoplay sees it: which tracks stay in it when recommendations are added, and the

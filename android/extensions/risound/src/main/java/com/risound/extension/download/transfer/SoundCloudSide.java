@@ -1,5 +1,8 @@
 package com.risound.extension.download.transfer;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.util.ArrayList;
@@ -10,11 +13,13 @@ import java.util.function.IntConsumer;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.download.download.ClientProfiles;
-import com.risound.extension.download.local.DailyLikeQueue;
-import com.risound.extension.download.local.SavedPlaylist;
-import com.risound.extension.download.local.SoundCloudLikes;
-import com.risound.extension.download.local.SongChoice;
-import com.risound.extension.system.shared.Rx;
+import com.risound.extension.download.download.DownloadTrackPatch;
+import com.risound.extension.download.local.likes.DailyLikeQueue;
+import com.risound.extension.download.local.likes.LikeLimit;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import com.risound.extension.download.local.likes.SoundCloudLikes;
+import com.risound.extension.download.local.library.SongChoice;
+import com.risound.extension.system.shared.reflect.Rx;
 
 /** What a transfer does on SoundCloud: finding each track and making the playlists. Blocks: off the main thread. */
 final class SoundCloudSide {
@@ -40,6 +45,9 @@ final class SoundCloudSide {
     /** The server is asked this many times how many likes it has, this long apart, after the likes. */
     private static final int VERIFY_ATTEMPTS = 4;
     private static final long VERIFY_PAUSE_MS = 15_000;
+    /** Between two playlist creates: a burst of them is what gets an account rate limited. */
+    private static final long CREATE_PAUSE_MS = 2_000;
+    private static final String API = "https://api-v2.soundcloud.com/";
 
     private SoundCloudSide() {
     }
@@ -106,10 +114,27 @@ final class SoundCloudSide {
         List<String> made = new ArrayList<>(TransferStore.madePlaylists(key));
         int parts = (trackUrns.size() + PLAYLIST_LIMIT - 1) / PLAYLIST_LIMIT;
         if (made.size() > parts) made = new ArrayList<>(made.subList(0, parts));
-        for (int part = made.size(); part < parts; part++) {
+        int start = made.size();
+        for (int part = start; part < parts; part++) {
+            // One create at a time: a burst of them is what gets an account rate limited.
+            if (part > start) Thread.sleep(CREATE_PAUSE_MS);
+            String name = part == 0 ? title : title + " (" + (part + 1) + ")";
+            List<String> tracks = trackUrns.subList(part * PLAYLIST_LIMIT,
+                    Math.min(trackUrns.size(), (part + 1) * PLAYLIST_LIMIT));
             try {
-                String urn = createPart(operations, urnClass, part == 0 ? title : title + " (" + (part + 1) + ")",
-                        trackUrns.subList(part * PLAYLIST_LIMIT, Math.min(trackUrns.size(), (part + 1) * PLAYLIST_LIMIT)));
+                String urn = createPart(operations, urnClass, name, tracks);
+                TransferStore.addMadePlaylist(key, urn);
+                made.add(urn);
+            } catch (UnknownOutcomeException ex) {
+                // SoundCloud did not answer, but it may have made the playlist: the account's playlists are
+                // listed again, and one with this name and these tracks is taken instead of making a second.
+                String urn = findMadePlaylist(name, tracks.size());
+                if (urn == null) {
+                    if (made.isEmpty()) throw ex;
+                    throw new PartlyMadeException(made.size(), parts, ex);
+                }
+                Logger.printInfo(() -> "Transfer: the playlist " + urn + " was made after all");
+                com.risound.extension.system.shared.data.OwnPlaylists.remember(urn);
                 TransferStore.addMadePlaylist(key, urn);
                 made.add(urn);
             } catch (Exception ex) {
@@ -118,6 +143,39 @@ final class SoundCloudSide {
             }
         }
         return made;
+    }
+
+    /**
+     * The urn of a playlist that was made without an answer: the account's playlists are listed again, and the newest
+     * private one with this title and this many tracks is taken. Null when there is none, or the list cannot be read.
+     */
+    private static String findMadePlaylist(String name, int tracks) {
+        try {
+            String[] me = DownloadTrackPatch.apiGet(API + "me");
+            if (me[1] == null) return null;
+            long userId = new JSONObject(me[1]).getLong("id");
+            String[] response = DownloadTrackPatch.apiGet(API + "users/" + userId + "/playlists_without_albums?limit=200");
+            if (response[1] == null) return null;
+            JSONArray playlists = new JSONObject(response[1]).getJSONArray("collection");
+            String found = null;
+            String newest = "";
+            for (int i = 0; i < playlists.length(); i++) {
+                JSONObject playlist = playlists.optJSONObject(i);
+                if (playlist == null || !name.equals(playlist.optString("title"))) continue;
+                if (playlist.optInt("track_count", -1) != tracks) continue;
+                if (!"private".equals(playlist.optString("sharing"))) continue;
+                // ISO moments sort as text; the newest is the one just made.
+                String createdAt = playlist.optString("created_at");
+                if (found == null || createdAt.compareTo(newest) > 0) {
+                    found = "soundcloud:playlists:" + playlist.getLong("id");
+                    newest = createdAt;
+                }
+            }
+            return found;
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Transfer: could not list the playlists after no answer: " + ex);
+            return null;
+        }
     }
 
     /** One private playlist with these tracks; its urn. */
@@ -141,7 +199,7 @@ final class SoundCloudSide {
         Object playlist = result.getClass().getMethod("getPlaylist").invoke(result);
         String urn = String.valueOf(playlist.getClass().getMethod("getUrn").invoke(playlist));
         Logger.printInfo(() -> "Transfer: made the playlist " + urn + " with " + urns.size() + " tracks");
-        com.risound.extension.system.shared.OwnPlaylists.remember(urn);
+        com.risound.extension.system.shared.data.OwnPlaylists.remember(urn);
         return urn;
     }
 
@@ -167,6 +225,10 @@ final class SoundCloudSide {
         int failuresInRow = 0;
         for (String urn : plan) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+            // The server refused likes or the day's window is full: none more is sent, the rest stays in the playlist.
+            if (!LikeLimit.tryAcquire() || !DailyLikeQueue.allowedNow()) {
+                throw new LikesStoppedException(liked, trackUrns.size());
+            }
             Throwable failure = DailyLikeQueue.likeCounted(urn);
             if (failure == null) {
                 failuresInRow = 0;

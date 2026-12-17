@@ -1,9 +1,10 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.core;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
-
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.network.network.RegionGuard;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -13,14 +14,13 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Locale;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.network.network.RegionGuard;
+
 
 /**
  * Pictures of covers: downloading, making them square, decoding them small, and the names of the stored files.
  * No state; {@link LocalCovers} decides what is stored and where it is used.
  */
-final class CoverImages {
+public final class CoverImages {
     private static final String EXTENSION = ".jpg";
     /** The longest side of a stored cover. */
     private static final int MAX_SIDE = 1280;
@@ -75,7 +75,7 @@ final class CoverImages {
     }
 
     /** Decodes a picture at about the wanted width: a big picture never takes its full size in memory. */
-    static Bitmap decodeThumbnail(byte[] bytes, int side) {
+    public static Bitmap decodeThumbnail(byte[] bytes, int side) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);

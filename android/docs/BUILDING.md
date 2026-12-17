@@ -472,7 +472,7 @@ python tools/branding/theme_icons.py <папка пакета lucide-static 0.46
   с лишней заливкой или без неё. Картинка, затемнение и размытие перерисовываются без перезапуска.
 
 Плеер, очередь, мини-плеер, нижняя панель, диалоги и шторки лежат вне `main_container` и остаются непрозрачными.
-Каталог Wallhaven (`settings/WallhavenScreen`, `wallpaper/ThumbnailLoader`) показывает ячейку в два этапа: миниатюра (300 пикселей, ARGB_8888),
+Каталог Wallhaven (`wallpaper/WallhavenScreen`, `wallpaper/ThumbnailLoader`) показывает ячейку в два этапа: миниатюра (300 пикселей, ARGB_8888),
 затем, когда прокрутка стихла на 400 мс, `SharpLoader` скачивает полный файл (`SharpPolicy`: не больше 6 МБ и сеть без счётчика трафика),
 уменьшает его при декодировании не меньше чем до ячейки (`CoverCrop`) и кладёт JPEG в `cacheDir/wallhaven-grid` (`GridDiskCache`, до 150 МБ,
 первыми уходят давно не открывавшиеся). Тесты: `CoverCropTest`, `SharpPolicyTest`, `GridDiskCacheTest`, `WallhavenRulesTest`.

@@ -23,8 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * A place where downloaded files are kept. Every track remembers the location its file was saved to

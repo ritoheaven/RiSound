@@ -12,7 +12,7 @@ import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.ui.navbar.BottomTabs;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * Hides what sells a subscription: the offer screen, the Upgrade tab of the bottom bar, the banner of the library

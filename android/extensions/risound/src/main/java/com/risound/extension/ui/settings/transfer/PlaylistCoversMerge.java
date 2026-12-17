@@ -1,10 +1,10 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import com.risound.extension.system.shared.StrictJson;
+import com.risound.extension.system.shared.data.StrictJson;
 
 /**
  * The covers the user set on playlists, in the settings file: one string value {@code playlist_covers} of the file

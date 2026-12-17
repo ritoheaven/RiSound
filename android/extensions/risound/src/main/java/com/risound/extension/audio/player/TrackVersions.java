@@ -1,7 +1,7 @@
 package com.risound.extension.audio.player;
 
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
 
 /**
  * The versions of every track the player makes on the fly: the speed with the pitch following it (slowed, sped up), a

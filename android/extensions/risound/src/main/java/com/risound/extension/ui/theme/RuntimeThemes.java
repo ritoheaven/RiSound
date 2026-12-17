@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 import com.risound.extension.ui.theme.RiSoundTheme.Theme;
 
 /**
@@ -182,7 +182,7 @@ public final class RuntimeThemes {
     @TargetApi(Build.VERSION_CODES.S)
     private static synchronized Map<String, String> currentTones(Resources resources) {
         Configuration config = resources.getConfiguration();
-        boolean amoled = com.risound.extension.ui.settings.BoolSettings.MATERIAL_EXPRESSIVE_AMOLED.get();
+        boolean amoled = com.risound.extension.settings.BoolSettings.MATERIAL_EXPRESSIVE_AMOLED.get();
         if (tones == null || tonesFor == null || !tonesFor.equals(config) || tonesAmoled != amoled) {
             tones = systemTones(resources);
             tonesKey = MONET + "/" + (amoled ? "amoled/" : "") + tones.values();

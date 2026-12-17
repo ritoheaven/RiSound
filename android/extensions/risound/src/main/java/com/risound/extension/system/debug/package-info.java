@@ -15,7 +15,7 @@
  * </ul>
  * Not called by patches but by extension code: {@code CrashLog.install(Application)} (the first line of
  * {@code update.UpdateChecker.onApplicationCreate}), {@code LogExport.save(Activity, boolean)} (the developer screen and
- * {@code login.LoginLogsButton}), {@code SlideJank} (called from {@code player.PlayerSheet}).
+ * {@code login.LoginLogsButton}), {@code SlideJank} (called from {@code player.ui.PlayerSheet}).
  *
  * <p>Main classes:
  * <ul>

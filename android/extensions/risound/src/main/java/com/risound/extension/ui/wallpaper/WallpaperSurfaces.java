@@ -134,7 +134,7 @@ public final class WallpaperSurfaces {
         try {
             MainScreen screen = MainScreen.of(parent.getContext());
             if (screen == null || !screen.hasWallpaper() || !screen.contains(parent)) return;
-            com.risound.extension.system.shared.ClearBackground.on(item);
+            com.risound.extension.system.shared.ui.ClearBackground.on(item);
         } catch (Throwable ex) {
             Logger.printException(() -> "Wallpaper: could not clear a list's empty item", ex);
         }

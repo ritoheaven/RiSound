@@ -1,12 +1,13 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.local.core.Debounced;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import app.revanced.extension.shared.Logger;
 
 /** The likes lists that are on a screen right now, redrawn together when the imported files change. */
 final class LikesFeeds {

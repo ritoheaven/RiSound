@@ -5,8 +5,8 @@ import static com.risound.extension.system.permissions.WelcomeViews.colored;
 import static com.risound.extension.system.permissions.WelcomeViews.margins;
 import static com.risound.extension.system.permissions.WelcomeViews.rounded;
 import static com.risound.extension.system.permissions.WelcomeViews.textView;
-import static com.risound.extension.system.shared.Colors.contrast;
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.ui.Colors.contrast;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -20,7 +20,7 @@ import java.util.List;
 
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /** What the greeting shows, and the plainer dialog body in the same style that other RiSound dialogs use. */

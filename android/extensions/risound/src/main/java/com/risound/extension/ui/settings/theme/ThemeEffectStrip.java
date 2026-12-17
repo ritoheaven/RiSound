@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -23,6 +23,8 @@ import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.CustomTheme;
 import com.risound.extension.ui.theme.ThemeBackdrop;
 import com.risound.extension.ui.theme.ThemeEffect;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The choice of the background animation of the custom theme as a row of small tiles that scrolls sideways: the first

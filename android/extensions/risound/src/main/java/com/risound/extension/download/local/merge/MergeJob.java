@@ -1,7 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.merge;
 
-import static com.risound.extension.system.shared.Lang.text;
-
+import static com.risound.extension.system.shared.text.Lang.text;
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.playlist.PlaylistOps;
+import com.risound.extension.download.local.playlist.TrackOrder;
+import com.risound.extension.media.Media;
+import com.risound.extension.network.network.RegionGuard;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -9,11 +17,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.network.network.RegionGuard;
-import com.risound.extension.offline.offline.PlaylistPreloader;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Rx;
+
 
 /**
  * One merge of playlists, from reading the playlists to writing the tracks. The order of the steps matters:
@@ -246,7 +250,7 @@ final class MergeJob {
                 // A playlist that was never opened has none of its SoundCloud tracks stored. SoundCloud loads it by itself
                 // only when the list it reads is empty, but that list also holds the tracks added on this phone: load it here.
                 if (RegionGuard.blocksLastCountry() || progress.cancelled()) return null;
-                if (!PlaylistPreloader.syncAndWait(operations.raw(), urn) || !hasStoredTracks(urn)) return null;
+                if (!Media.offline().syncAndWait(operations.raw(), urn) || !hasStoredTracks(urn)) return null;
             }
             Object list = Rx.blockingFirst(operations.playbackUrns(urn), READ_PLAYLIST_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (!(list instanceof List)) return null;

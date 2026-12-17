@@ -5,7 +5,7 @@ import android.graphics.drawable.Drawable;
 
 import java.util.List;
 
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /**
  * The app icon the launcher shows: the variants to choose from ({@link IconCatalog}), the one whose launcher entry is

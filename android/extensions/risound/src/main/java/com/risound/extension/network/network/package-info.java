@@ -14,7 +14,8 @@
  * the covers kept on disk when the network fails; for the rest {@code RegionGuard.throwIfBlocked} and
  * {@code power.PowerSavingPatch.isBackgroundReportBlocked}; the answer of a like sent to the server
  * ({@code /likes/tracks|playlists/create|delete}) goes to the log through {@code LikeWrites}, and a refusal in the 400s
- * shows a toast: SoundCloud takes a like back without a word when the server says no) and wraps the {@code Dns} with
+ * shows a toast: SoundCloud takes a like back without a word when the server says no; a 429/403 pauses every like path
+ * for a while ({@code LikeLimit}), and a like to create is then held with a 503 instead of being sent) and wraps the {@code Dns} with
  * {@code CustomDns.lookup}. The wrappers are
  * {@code ReflectiveProxy} objects with a name, so a client copied with {@code newBuilder()} is not wrapped twice.</li>
  * <li>{@code RegionGuard.isConnected(boolean)} - every {@code return} of SoundCloud's "is the network connected" check

@@ -1,11 +1,11 @@
 package com.risound.extension.audio.player;
 
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * A speed of its own for a single track: "this one always plays slowed" (or sped up, or at its normal speed while
  * everything else is slowed), or an exact percent ("this one at 110 %"). It is set in the menu of the track
- * ({@link TrackSpeedPanel}) and used whenever the track starts, wherever it plays ({@link SlowedPlayback}). How slow
+ * ({@link com.risound.extension.audio.player.ui.TrackSpeedPanel}) and used whenever the track starts, wherever it plays ({@link SlowedPlayback}). How slow
  * "slowed" is and how fast "sped up" is stays the one choice of the versions window ({@link TrackVersions}).
  * <p>
  * Kept in the app's settings as one text ({@link TrackSpeedList}), so it travels with the backup of the settings.
@@ -30,10 +30,10 @@ public final class TrackSpeeds {
      * track: its urn ("sounds" in some places and "tracks" in others; kept as "tracks"). An imported file: its path,
      * as the menu and the player name the same file by different urns.
      */
-    static String keyOf(Object urn) {
+    public static String keyOf(Object urn) {
         if (urn == null) return null;
         try {
-            java.io.File imported = com.risound.extension.download.local.LocalAdditions.importedFileOf(urn);
+            java.io.File imported = com.risound.extension.download.local.playlist.LocalAdditions.importedFileOf(urn);
             if (imported != null) return FILE_PREFIX + imported.getPath();
         } catch (Exception ex) {
             return null;

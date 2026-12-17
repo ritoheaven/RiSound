@@ -14,7 +14,7 @@ import androidx.compose.ui.res.StringResources_androidKt;
 import com.soundcloud.android.ui.components.compose.actionlists.ActionListItemKt;
 import kotlin.Unit;
 
-import com.risound.extension.system.shared.KotlinUnit;
+import com.risound.extension.system.shared.reflect.KotlinUnit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function4;
 
@@ -23,7 +23,11 @@ import java.lang.reflect.Method;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.screens.AppIconScreen;
+import com.risound.extension.ui.settings.storage.StorageScreen;
+import com.risound.extension.ui.settings.transfer.TransferScreen;
 
 @SuppressWarnings("unused")
 public final class SettingsEntry {
@@ -109,7 +113,7 @@ public final class SettingsEntry {
     }
 
     private static final Function0<Unit> IMPORT_FILES = () -> {
-        com.risound.extension.download.local.ImportActivity.start(Utils.getContext(), null);
+        com.risound.extension.download.local.library.ImportActivity.start(Utils.getContext(), null);
         return KotlinUnit.VALUE;
     };
 
@@ -122,7 +126,7 @@ public final class SettingsEntry {
      *
      * @param sourceId {@code TransferSource.id()} of the service, or null to leave the choice as it was.
      */
-    static Function0<Unit> openTransfer(String sourceId) {
+    public static Function0<Unit> openTransfer(String sourceId) {
         return () -> {
             try {
                 Context context = Utils.getContext();

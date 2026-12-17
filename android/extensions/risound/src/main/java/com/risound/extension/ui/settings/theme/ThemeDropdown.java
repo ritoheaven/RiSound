@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.theme;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -20,15 +20,19 @@ import com.risound.extension.ui.theme.CustomTheme;
 import com.risound.extension.ui.theme.RuntimeThemes;
 import com.risound.extension.ui.theme.ThemeBackdrop;
 import com.risound.extension.ui.theme.ThemeEffect;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.ReVancedSettingsActivity;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * The theme picker as a drop-down.
  */
-final class ThemeDropdown {
+public final class ThemeDropdown {
     private final ReVancedSettingsActivity activity;
     private final SettingsUi ui;
 
-    ThemeDropdown(SettingsUi ui) {
+    public ThemeDropdown(SettingsUi ui) {
         this.ui = ui;
         this.activity = ui.activity;
     }
@@ -61,7 +65,7 @@ final class ThemeDropdown {
      * The theme picker as a drop-down: a card with the chosen theme, which unfolds into the list of themes.
      * Every theme shows its colours and its animation in a small tile.
      */
-    View create() {
+    public View create() {
         List<ThemeChoice> choices = themeChoices();
         String current = RiSoundTheme.current();
         ThemeChoice chosen = choices.get(0);
@@ -132,7 +136,7 @@ final class ThemeDropdown {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundResource(ui.themeAttribute(android.R.attr.selectableItemBackground));
+        row.setBackground(ui.ripple(0));
         row.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
         row.setContentDescription(choice.name);
 

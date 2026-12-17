@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.ui.Colors;
 
 /**
  * The played part of the waveform in the player is drawn in colours that SoundCloud's style writes as plain numbers

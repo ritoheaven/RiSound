@@ -1,6 +1,6 @@
 package com.risound.extension.network.lyrics;
 
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
 
 /** What the search for the lyrics of one track came to. */
 final class LyricsResult {

@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -6,7 +6,17 @@ import android.database.Cursor;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.provider.OpenableColumns;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.Entry;
+import com.risound.extension.download.local.core.FileIo;
+import com.risound.extension.download.local.core.LocalCovers;
+import com.risound.extension.download.local.likes.ImportedLikes;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.playlist.PlaylistTracks;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -22,10 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.system.shared.Rx;
+
 
 /**
  * Imported audio files and their playback through the regular SoundCloud player.
@@ -91,7 +98,7 @@ public final class LocalMusic {
         public final String artist;
         public final long durationMs;
 
-        Track(File file, String title, String artist, long durationMs) {
+        public Track(File file, String title, String artist, long durationMs) {
             this.file = file;
             this.title = title;
             this.artist = artist;

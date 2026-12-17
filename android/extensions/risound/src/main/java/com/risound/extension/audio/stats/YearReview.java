@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.stats;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 
-import com.risound.extension.ui.recommendations.SongNames;
+import com.risound.extension.wave.SongNames;
 
 /**
  * "Year in review": a summary of a year, or of any period, out of the listens of the statistics, as on the desktop.

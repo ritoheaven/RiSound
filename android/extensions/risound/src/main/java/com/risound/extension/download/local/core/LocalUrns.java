@@ -1,14 +1,14 @@
-package com.risound.extension.download.local;
-
-import java.io.File;
+package com.risound.extension.download.local.core;
 
 import app.revanced.extension.shared.Logger;
+import java.io.File;
+
 
 /**
  * SoundCloud's {@code Urn} objects: finding and making them by name, as the classes are shrunk but their names
  * and methods that are named here stay.
  */
-final class LocalUrns {
+public final class LocalUrns {
     private static final String URN_CLASS = "com.soundcloud.android.foundation.domain.Urn";
     private static final String LOCAL_TRACK_URN_CLASS = "com.soundcloud.android.foundation.domain.LocalTrackUrn";
     private static final String LOCAL_TRACK_URN_SUFFIX = ".LocalTrackUrn";
@@ -17,18 +17,18 @@ final class LocalUrns {
     }
 
     /** The urn of an item such as a playlist or a track item ({@code getUrn()}), as SoundCloud's object. */
-    static Object of(Object item) throws Exception {
-        return com.risound.extension.system.shared.Getters.get(item, "getUrn");
+    public static Object of(Object item) throws Exception {
+        return com.risound.extension.system.shared.reflect.Getters.get(item, "getUrn");
     }
 
     /** The urn of an item as text, e.g. {@code soundcloud:playlists:123}, or null if it has none. */
-    static String textOf(Object item) throws Exception {
+    public static String textOf(Object item) throws Exception {
         Object urn = of(item);
         return urn == null ? null : String.valueOf(urn);
     }
 
     /** The same, or null if the item has no readable urn. */
-    static String textOrNull(Object item) {
+    public static String textOrNull(Object item) {
         try {
             return textOf(item);
         } catch (Exception ex) {
@@ -36,7 +36,7 @@ final class LocalUrns {
         }
     }
 
-    static Class<?> urnClass(ClassLoader loader) throws ClassNotFoundException {
+    public static Class<?> urnClass(ClassLoader loader) throws ClassNotFoundException {
         return Class.forName(URN_CLASS, false, loader);
     }
 
@@ -44,13 +44,13 @@ final class LocalUrns {
     private static volatile java.lang.reflect.Method forTrackMethod, fromFileMethod;
     private static volatile Object localUrnCompanion;
 
-    static Object forTrack(ClassLoader loader, String id) throws Exception {
+    public static Object forTrack(ClassLoader loader, String id) throws Exception {
         java.lang.reflect.Method method = forTrackMethod;
         if (method == null) forTrackMethod = method = urnClass(loader).getMethod("forTrack", String.class);
         return method.invoke(null, id);
     }
 
-    static Object forPlaylist(ClassLoader loader, String id) throws Exception {
+    public static Object forPlaylist(ClassLoader loader, String id) throws Exception {
         return urnClass(loader).getMethod("forPlaylist", String.class).invoke(null, id);
     }
 
@@ -69,12 +69,12 @@ final class LocalUrns {
     }
 
     /** True for the urn of an imported file. */
-    static boolean isLocalFile(Object urn) {
+    public static boolean isLocalFile(Object urn) {
         return urn != null && urn.getClass().getName().endsWith(LOCAL_TRACK_URN_SUFFIX);
     }
 
     /** The imported file of a local file urn. */
-    static File fileOf(Object localFileUrn) throws Exception {
+    public static File fileOf(Object localFileUrn) throws Exception {
         return (File) localFileUrn.getClass().getMethod("getFile").invoke(localFileUrn);
     }
 
@@ -83,7 +83,7 @@ final class LocalUrns {
      *
      * @return The file of an imported track, or null for any other urn.
      */
-    static File menuFileOf(Object trackUrn) {
+    public static File menuFileOf(Object trackUrn) {
         String urn = String.valueOf(trackUrn);
         int start = urn.indexOf(":local_");
         if (!urn.startsWith("sc-local:") || start < 0) return null;
@@ -97,7 +97,7 @@ final class LocalUrns {
     }
 
     /** The id after the last colon of an urn text: {@code soundcloud:playlists:123} gives {@code 123}. */
-    static String idOf(String urnText) {
+    public static String idOf(String urnText) {
         return urnText.substring(urnText.lastIndexOf(':') + 1);
     }
 }

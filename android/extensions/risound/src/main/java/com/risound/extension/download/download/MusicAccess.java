@@ -1,6 +1,6 @@
 package com.risound.extension.download.download;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.content.Context;
@@ -11,8 +11,8 @@ import android.os.Build;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.system.permissions.WelcomePermissions;
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Screens;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.system.shared.reflect.Screens;
 
 /**
  * Asks for access to music files, so downloaded tracks stay playable after the app is reinstalled.

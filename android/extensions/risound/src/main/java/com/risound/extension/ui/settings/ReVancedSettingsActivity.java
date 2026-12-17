@@ -21,6 +21,10 @@ import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.ui.theme.ThemeBackdrop;
 import com.risound.extension.ui.theme.ThemeEffect;
 import com.risound.extension.ui.wallpaper.WallpaperStore;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.framework.SettingsScreen;
+import com.risound.extension.ui.settings.framework.SettingsScreens;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /**
  * Settings screen of the ReVanced SoundCloud patches.
@@ -33,14 +37,14 @@ import com.risound.extension.ui.wallpaper.WallpaperStore;
 @SuppressWarnings("unused")
 public final class ReVancedSettingsActivity extends Activity {
     /** Which screen to open; none means the main one. */
-    static final String EXTRA_SCREEN = "risound_screen";
+    public static final String EXTRA_SCREEN = "risound_screen";
     /** The title of a row to scroll to and let glow once the screen is shown (the search sets it). */
-    static final String EXTRA_HIGHLIGHT = "risound_highlight";
+    public static final String EXTRA_HIGHLIGHT = "risound_highlight";
 
     private static java.lang.ref.WeakReference<ReVancedSettingsActivity> currentActivity = new java.lang.ref.WeakReference<>(null);
     private View rootContentView;
 
-    SettingsScreen screen;
+    public SettingsScreen screen;
     /** What the system kept of this screen when it made it again (a fold, a split screen, a killed process), or null. */
     private Bundle restoredState;
     /** What the wallpaper looked like when this screen was built; a screen opened before a change is built again. */
@@ -113,12 +117,12 @@ public final class ReVancedSettingsActivity extends Activity {
     }
 
     /** What the system kept of this screen the last time, see {@link SettingsScreen#onSaveInstanceState}. */
-    Bundle restoredState() {
+    public Bundle restoredState() {
         return restoredState;
     }
 
     /** This screen shows the wallpaper as it is now (it changed the wallpaper itself), so it need not be built again. */
-    void markWallpaperSeen() {
+    public void markWallpaperSeen() {
         wallpaperStamp = WallpaperStore.stamp();
     }
 
@@ -177,7 +181,7 @@ public final class ReVancedSettingsActivity extends Activity {
 
             TextView button = new TextView(activity);
             button.setId(RESTART_BUTTON_ID);
-            button.setText(com.risound.extension.system.shared.Lang.text("↻ Перезапустить", "↻ Restart"));
+            button.setText(com.risound.extension.system.shared.text.Lang.text("↻ Перезапустить", "↻ Restart"));
             button.setTextColor(0xFFFFFFFF);
             button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -186,7 +190,7 @@ public final class ReVancedSettingsActivity extends Activity {
             int accent = RiSoundTheme.palette(activity, "special");
             if (accent == 0) accent = 0xFF4C7BFE;
             GradientDrawable shape = new GradientDrawable();
-            shape.setColor(com.risound.extension.system.shared.Colors.withAlpha(accent, 0xEE));
+            shape.setColor(com.risound.extension.system.shared.ui.Colors.withAlpha(accent, 0xEE));
             shape.setCornerRadius(1000);
             shape.setStroke(dp(activity, 1), 0x44FFFFFF);
 

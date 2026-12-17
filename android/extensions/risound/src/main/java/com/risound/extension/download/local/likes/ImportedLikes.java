@@ -1,7 +1,13 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import android.content.Context;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.library.LocalMusic;
+import com.risound.extension.download.local.library.LocalTrackLoader;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -11,11 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Rx;
+
 
 /**
  * Imported files among "Your likes", as if the user liked them. On this phone only: nothing is written to the
@@ -154,7 +156,7 @@ public final class ImportedLikes {
     // endregion
 
     /** True while the option "Imported tracks in Your likes" is on. */
-    static boolean isActive() {
+    public static boolean isActive() {
         return Settings.isImportedInLikesEnabled();
     }
 
@@ -179,7 +181,7 @@ public final class ImportedLikes {
      *
      * @return True if that changed the likes.
      */
-    static boolean setLiked(File file, boolean like) {
+    public static boolean setLiked(File file, boolean like) {
         // The choices are read once before they are changed: a heart can be tapped before any list was drawn.
         likedFiles();
         boolean changed = like ? CHOICES.like(file) : CHOICES.unlike(file);
@@ -188,7 +190,7 @@ public final class ImportedLikes {
     }
 
     /** Whether the imported file is liked now. */
-    static boolean isLiked(File file) {
+    public static boolean isLiked(File file) {
         return likedFiles().contains(file);
     }
 

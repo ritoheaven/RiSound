@@ -1,6 +1,6 @@
 package com.risound.extension.audio.stats;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
@@ -14,9 +14,7 @@ import java.util.TimeZone;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.audio.player.ListeningStats;
-import com.risound.extension.audio.player.YearReview;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 
 /**
  * "Year in review" on the statistics screen: a list of the years with listening and "this period" (the period chosen

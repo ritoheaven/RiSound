@@ -1,7 +1,7 @@
 package com.risound.extension.system.power;
 
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.PlaybackStreams;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.PlaybackStreams;
 
 /**
  * Reduces background work that wakes the radio without a visible benefit.

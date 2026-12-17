@@ -7,7 +7,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Reflect;
+import com.risound.extension.system.shared.reflect.Reflect;
 
 /**
  * SoundCloud's loading animation (a Lottie file): the А9 mark drawing itself, as stroked shapes. A theme gives the

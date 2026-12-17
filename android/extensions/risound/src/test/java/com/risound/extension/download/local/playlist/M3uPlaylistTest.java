@@ -1,11 +1,11 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import static org.junit.Assert.assertEquals;
-
-import org.junit.Test;
-
 import java.util.Arrays;
 import java.util.Collections;
+import org.junit.Test;
+
+
 
 public class M3uPlaylistTest {
     @Test

@@ -11,23 +11,17 @@ import java.util.concurrent.TimeUnit;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.download.DownloadIndex;
-import com.risound.extension.download.download.DownloadProgress;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.download.download.UnplayedDownloads;
-import com.risound.extension.download.local.LocalCovers;
-import com.risound.extension.download.local.PlaylistTracks;
-import com.risound.extension.download.local.RemovedTracks;
-import com.risound.extension.download.local.SavedPlaylist;
+import com.risound.extension.media.Downloads;
+import com.risound.extension.media.Media;
 import com.risound.extension.network.network.RegionGuard;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.system.shared.Rx;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.system.shared.reflect.Rx;
 
 /**
  * Saves the contents of every playlist and album in the library ahead of time: titles, artists,
  * durations and artwork links go into SoundCloud's own database, no audio. The playlist covers are
- * kept as files by {@link com.risound.extension.download.local.LocalCovers}. With "Offline first
+ * kept as files by the download side ({@link Downloads}). With "Offline first
  * playlists" a playlist then opens instantly, also without a network.
  * <p>
  * Runs in the background after start, one playlist at a time with a pause, and refreshes a playlist
@@ -64,17 +58,17 @@ public final class PlaylistPreloader {
     /** What the app does for its library a little after start, in this order. */
     private static void runAfterStart() throws Exception {
         Thread.sleep(START_DELAY_MS);
-        UnplayedDownloads.runAtStart();
+        Media.downloads().runUnplayedAtStart();
         adoptEarlierDownloads();
         sweepCutOffDownloads();
         if (!RegionGuard.blocksLastCountry()) {
-            DownloadTrackPatch.rememberOldFileNames();
+            Media.downloads().rememberOldFileNames();
         }
         List<Object> playlists = recordLibrary();
-        DownloadProgress.redrawNow();
+        Media.downloads().redrawNow();
         // Covers first: a few small pictures, while the track lists take a while.
         if (Settings.isPlaylistPreloadEnabled()) {
-            LocalCovers.keepOfflineCopies(playlists);
+            Media.downloads().keepOfflineCovers(playlists);
         }
         // On its own: the preload calls into SoundCloud by names that a new version of it may change, and a failure
         // there must not skip the sweep below.
@@ -87,7 +81,7 @@ public final class PlaylistPreloader {
         }
         // Downloaded tracks deleted on SoundCloud before their playlists were watched.
         if (!RegionGuard.blocksLastCountry()) {
-            RemovedTracks.sweepDownloads();
+            Media.downloads().sweepRemovedTracks();
         }
     }
 
@@ -98,7 +92,7 @@ public final class PlaylistPreloader {
      */
     private static void adoptEarlierDownloads() {
         try {
-            DownloadIndex.adoptAtStart(Utils.getContext());
+            Media.downloads().adoptEarlierDownloads(Utils.getContext());
         } catch (Exception ex) {
             Logger.printException(() -> "Could not take over the files of earlier downloads", ex);
         }
@@ -107,7 +101,7 @@ public final class PlaylistPreloader {
     /** Half written files that a killed process left in a folder of the user, and files that could not be removed while their card was out. */
     private static void sweepCutOffDownloads() {
         try {
-            DownloadIndex.sweepAtStart(Utils.getContext());
+            Media.downloads().sweepCutOffDownloads(Utils.getContext());
         } catch (Exception ex) {
             Logger.printException(() -> "Could not clean up after cut off downloads", ex);
         }
@@ -126,7 +120,7 @@ public final class PlaylistPreloader {
             library.add(String.valueOf(item.getClass().getMethod("getUrn").invoke(item)));
             playlists.add(item.getClass().getMethod("getPlaylist").invoke(item));
         }
-        PlaylistTracks.recordAll(library);
+        Media.downloads().recordPlaylistTracks(library);
         return playlists;
     }
 
@@ -138,7 +132,7 @@ public final class PlaylistPreloader {
     private static void preload() throws Exception {
         if (!Settings.isPlaylistPreloadEnabled()) return;
         Object operations = myPlaylistOperations;
-        Object playlistOperations = SavedPlaylist.playlistOperations();
+        Object playlistOperations = Media.downloads().playlistOperations();
         SharedPreferences preferences = preferences();
         if (operations == null || playlistOperations == null || preferences == null) {
             Logger.printInfo(() -> "Playlist preload: app not ready");
@@ -203,7 +197,7 @@ public final class PlaylistPreloader {
         for (Object item : libraryItems(operations, loader, "LOCAL_ONLY")) {
             String urn = String.valueOf(item.getClass().getMethod("getUrn").invoke(item));
             // The saved local-music playlist has no server tracks to save.
-            if (!SavedPlaylist.isSavedPlaylist(urn)) urns.add(urn);
+            if (!Media.downloads().isSavedPlaylist(urn)) urns.add(urn);
         }
         return urns;
     }

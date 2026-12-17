@@ -1,14 +1,16 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.view.View;
 import android.view.ViewGroup;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.ui.DragReorder;
+import com.risound.extension.settings.Settings;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
+
 
 /**
  * Manual order of the tracks inside a playlist or album, on this device only.
@@ -35,7 +37,7 @@ public final class TrackOrder {
     }
 
     /** Forgets the manual order of a playlist, so it follows the order of its entries again. */
-    static void clear(String playlistUrn) {
+    public static void clear(String playlistUrn) {
         orderOf(playlistUrn).clear();
     }
 
@@ -99,7 +101,7 @@ public final class TrackOrder {
      * Saves the order of a playlist as the track urns, from first to last. The same as dragging a track does,
      * for code that changes the list itself.
      */
-    static void saveUrns(String playlistUrn, List<?> urns) {
+    public static void saveUrns(String playlistUrn, List<?> urns) {
         orderOf(playlistUrn).save(urns);
     }
 
@@ -120,7 +122,7 @@ public final class TrackOrder {
     /** A field of a row, looked up once per class: a drag reads every row of the playlist at each step. */
     private static Object field(Object item, String name) {
         try {
-            return com.risound.extension.system.shared.Getters.field(item, name);
+            return com.risound.extension.system.shared.reflect.Getters.field(item, name);
         } catch (Exception ex) {
             return null;
         }

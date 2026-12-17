@@ -19,7 +19,7 @@ import java.util.concurrent.Executors;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.network.lyrics.LyricsClock;
-import com.risound.extension.ui.settings.LogoMark;
+import com.risound.extension.ui.settings.framework.LogoMark;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.widgets.widget.SquarePlayerWidget;
 

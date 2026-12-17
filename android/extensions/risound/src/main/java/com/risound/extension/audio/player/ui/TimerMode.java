@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
 /**
  * One of the two ways to set the sleep timer: "in 30 minutes" or "at 23:30". The window shows the same two wheels

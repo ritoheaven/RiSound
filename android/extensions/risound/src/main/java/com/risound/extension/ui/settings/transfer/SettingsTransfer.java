@@ -1,4 +1,4 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.transfer;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.TimeZone;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-import com.risound.extension.system.shared.StrictJson;
+import com.risound.extension.system.shared.data.StrictJson;
 
 /**
  * The settings file: turns the values of the preferences files into JSON and back, and works out what importing it

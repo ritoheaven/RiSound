@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
@@ -19,8 +19,8 @@ import java.util.WeakHashMap;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Colors;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Colors;
+import com.risound.extension.system.shared.ui.Dimens;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**
@@ -170,8 +170,8 @@ public final class MiniPlayerRipple {
             if (action == MotionEvent.ACTION_DOWN) {
                 edgeHorizontalSwiping = false;
                 edgeVerticalScrolling = false;
-                long deadDp = com.risound.extension.ui.settings.Settings.getLong(
-                        com.risound.extension.ui.settings.Settings.EDGE_DEAD_ZONE_DP, 24L);
+                long deadDp = com.risound.extension.settings.Settings.getLong(
+                        com.risound.extension.settings.Settings.EDGE_DEAD_ZONE_DP, 24L);
                 if (deadDp > 0) {
                     android.util.DisplayMetrics dm = activity.getResources().getDisplayMetrics();
                     float deadZonePx = deadDp * dm.density;

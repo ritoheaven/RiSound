@@ -6,6 +6,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 public class LikeWritesTest {
     @Test
     public void onlyTheFourWritesOfLikesToTheServerAreLikeWrites() {
@@ -20,6 +24,28 @@ public class LikeWritesTest {
         assertFalse(LikeWrites.isLikeWrite(null, "/likes/tracks/create", "POST"));
         assertFalse(LikeWrites.isLikeWrite("soundcloud.com", null, "POST"));
         assertFalse(LikeWrites.isLikeWrite("soundcloud.com", "/likes/tracks/create", null));
+    }
+
+    @Test
+    public void theTrackIdsAreFoundInAFormOrJsonBodyOrUrl() {
+        assertEquals(Arrays.asList("123456"), LikeWrites.trackIds("track_id=123456"));
+        assertEquals(Arrays.asList("123456"), LikeWrites.trackIds("{\"track_id\":123456}"));
+        assertEquals(Arrays.asList("7", "123456"), LikeWrites.trackIds("https://api-mobile.soundcloud.com/7 body 123456"));
+        assertTrue(LikeWrites.trackIds(null).isEmpty());
+        assertTrue(LikeWrites.trackIds("no numbers").isEmpty());
+    }
+
+    @Test
+    public void aQueuedLikeIsHeldUntilTheQueueSendsIt() {
+        List<String> ids = Arrays.asList("1", "2");
+        // Not a track of the queue: nothing is held.
+        assertFalse(LikeWrites.holdsTrackLike(ids, id -> false, id -> false));
+        // A track of the queue: held while the queue does not send it.
+        assertTrue(LikeWrites.holdsTrackLike(ids, id -> id.equals("2"), id -> false));
+        // The one the queue sends now goes once; a second request of it is held again.
+        AtomicBoolean token = new AtomicBoolean(true);
+        assertFalse(LikeWrites.holdsTrackLike(ids, id -> id.equals("2"), id -> id.equals("2") && token.getAndSet(false)));
+        assertTrue(LikeWrites.holdsTrackLike(ids, id -> id.equals("2"), id -> false));
     }
 
     @Test

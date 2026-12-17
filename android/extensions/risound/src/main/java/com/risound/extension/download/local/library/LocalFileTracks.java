@@ -1,5 +1,9 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
+import android.os.Looper;
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -7,16 +11,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.Rx;
 
-import android.os.Looper;
 
 /**
  * SoundCloud's track repository drops the urns of imported files from track lists. This puts the tracks of the
  * files back at their positions, using {@link LocalTrackLoader} for the files whose tags are not read yet.
  */
-final class LocalFileTracks {
+public final class LocalFileTracks {
     private static final long LOCAL_TRACK_BUDGET_MS = 1_500;
     private static final String RESPONSE_PREFIX = "com.soundcloud.android.foundation.domain.repository.ListResponse$Success$";
 
@@ -32,7 +33,7 @@ final class LocalFileTracks {
      * @param strategy   The {@code LoadStrategy}.
      * @return The {@code Observable<ListResponse<Track>>}, or null to run the original method.
      */
-    static Object withLocalFiles(Object repository, Object urns, Object strategy) {
+    public static Object withLocalFiles(Object repository, Object urns, Object strategy) {
         try {
             List<Object> requested = new ArrayList<>();
             List<Object> remote = new ArrayList<>();
@@ -91,7 +92,7 @@ final class LocalFileTracks {
         else return response;
 
         Map<Object, Object> byUrn = new HashMap<>();
-        for (Object item : found) byUrn.put(com.risound.extension.system.shared.Getters.get(item, "getTrackUrn"), item);
+        for (Object item : found) byUrn.put(com.risound.extension.system.shared.reflect.Getters.get(item, "getTrackUrn"), item);
 
         List<Object> merged = new ArrayList<>();
         for (Object urn : requested) {

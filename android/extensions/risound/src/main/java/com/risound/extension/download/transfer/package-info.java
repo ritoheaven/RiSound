@@ -7,7 +7,7 @@
  * private playlists). RiSound looks each track up on SoundCloud and makes a private playlist of the ones found, with
  * the same name and order (one more, numbered, per 500 tracks). With the tick "Like all the tracks found" they are
  * liked too, for those who listen through their likes. The tracks not found are listed and can be copied. It runs on
- * while the settings are closed, in the foreground service {@code shared.ForegroundWork} (a notification), and a
+ * while the settings are closed, in the foreground service {@code shared.work.ForegroundWork} (a notification), and a
  * transfer the app was closed in the middle of is remembered in {@code running.json}, with the playlists it made, so
  * the screen offers to go on.
  *

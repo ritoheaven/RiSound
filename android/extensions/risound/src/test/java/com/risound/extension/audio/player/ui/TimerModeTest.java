@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.player.ui;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -11,6 +11,8 @@ import org.junit.Test;
 
 import java.util.Calendar;
 import java.util.Locale;
+
+import com.risound.extension.audio.player.TimerFormat;
 
 public class TimerModeTest {
     private Locale saved;

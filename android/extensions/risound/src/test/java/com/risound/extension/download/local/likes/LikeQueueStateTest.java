@@ -1,18 +1,18 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-
-import org.junit.Test;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.TimeZone;
+import org.junit.Test;
+
+
 
 public class LikeQueueStateTest {
     private static List<String> urns(int count) {
@@ -53,31 +53,31 @@ public class LikeQueueStateTest {
     }
 
     @Test
-    public void givesFiftyInAnyTwentyFourHoursAndThenWaits() {
+    public void givesTheDaysLikesAndThenWaits() {
         LikeQueueState state = new LikeQueueState();
         state.add(urns(120), Collections.emptySet());
-        assertEquals(50, state.allowance(NOW));
-        give(state, 50, NOW);
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(NOW));
+        give(state, LikeQueueState.PER_DAY, NOW);
         assertEquals(0, state.allowance(NOW));
         assertTrue(state.waitingForSlot(NOW));
-        assertEquals(70, state.remaining());
-        assertEquals(50, state.done());
-        // Not at midnight, not after 23 hours 59 minutes: only when the first of the fifty is 24 hours old.
+        assertEquals(120 - LikeQueueState.PER_DAY, state.remaining());
+        assertEquals(LikeQueueState.PER_DAY, state.done());
+        // Not at midnight, not after 23 hours 59 minutes: only when the first of them is 24 hours old.
         assertEquals(0, state.allowance(NOW + 24 * H - 1));
         assertEquals(NOW + 24 * H, state.nextSlotAt(NOW));
-        assertEquals(50, state.allowance(NOW + 24 * H + 1));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(NOW + 24 * H + 1));
     }
 
     @Test
     public void aSpreadOutDayFreesTheLikesOneByOne() {
         LikeQueueState state = new LikeQueueState();
         state.add(urns(120), Collections.emptySet());
-        give(state, 25, NOW);
-        give(state, 25, NOW + 10 * H);
+        give(state, 20, NOW);
+        give(state, 20, NOW + 10 * H);
         assertEquals(0, state.allowance(NOW + 11 * H));
         assertEquals(NOW + 24 * H, state.nextSlotAt(NOW + 11 * H));
-        // The first 25 are 24 hours old: 25 may go, not 50.
-        assertEquals(25, state.allowance(NOW + 24 * H + 1));
+        // The first 20 are 24 hours old: 20 may go, not the day's limit.
+        assertEquals(20, state.allowance(NOW + 24 * H + 1));
     }
 
     @Test
@@ -89,7 +89,7 @@ public class LikeQueueStateTest {
         long back = NOW - 48 * H;
         assertEquals(0, state.allowance(back));
         assertEquals(0, state.allowance(back + 40 * H));
-        assertEquals(50, state.allowance(NOW + 24 * H + 1));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(NOW + 24 * H + 1));
     }
 
     @Test
@@ -98,12 +98,12 @@ public class LikeQueueStateTest {
         state.add(urns(120), Collections.emptySet());
         give(state, 50, NOW);
         // Forward 30 hours (the window is empty), then the clock comes back: the likes are counted again, nothing was dropped.
-        assertEquals(50, state.allowance(NOW + 30 * H));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(NOW + 30 * H));
         assertEquals(0, state.allowance(NOW + H));
         // A like given while the clock was forward, then back: it counts too, until 24 hours after its own moment.
         state.count(NOW + 30 * H);
         assertEquals(1, state.countIn(NOW + H) - 50);
-        assertEquals(49, state.allowance(NOW + 25 * H));
+        assertEquals(LikeQueueState.PER_DAY - 1, state.allowance(NOW + 25 * H));
     }
 
     @Test
@@ -142,10 +142,10 @@ public class LikeQueueStateTest {
     public void aLikeIsGivenOnlyWhenItsCountIsWritten() {
         LikeQueueState state = new LikeQueueState();
         assertTrue(state.countAndKeep(NOW, () -> true));
-        assertEquals(49, state.allowance(NOW));
+        assertEquals(LikeQueueState.PER_DAY - 1, state.allowance(NOW));
         // Not written: taken back, and no like is to be given.
         assertFalse(state.countAndKeep(NOW + 1, () -> false));
-        assertEquals(49, state.allowance(NOW + 1));
+        assertEquals(LikeQueueState.PER_DAY - 1, state.allowance(NOW + 1));
     }
 
     @Test
@@ -165,13 +165,14 @@ public class LikeQueueStateTest {
         // 50 given at 23:00 and read at 05:00 the next day are not 29 hours old: they are counted from the migration.
         long migrated = dayStart + 29 * H;
         LikeQueueState state = LikeQueueState.parse(old, zone, migrated);
-        assertEquals(20, state.allowance(migrated + H));
-        assertEquals(20, state.allowance(migrated + 23 * H));
-        assertEquals(50, state.allowance(migrated + 24 * H + 1));
+        assertEquals(LikeQueueState.PER_DAY - 30, state.allowance(migrated + H));
+        assertEquals(LikeQueueState.PER_DAY - 30, state.allowance(migrated + 23 * H));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(migrated + 24 * H + 1));
         // Saved anew it is the new kind: no day any more, the moments only.
         assertFalse(state.serialize().contains("day="));
         // A day long past has nothing in the window.
-        assertEquals(50, LikeQueueState.parse(old, zone, dayStart + 10 * 24 * H).allowance(dayStart + 10 * 24 * H));
+        assertEquals(LikeQueueState.PER_DAY,
+                LikeQueueState.parse(old, zone, dayStart + 10 * 24 * H).allowance(dayStart + 10 * 24 * H));
     }
 
     @Test
@@ -187,7 +188,7 @@ public class LikeQueueStateTest {
         LikeQueueState state = new LikeQueueState();
         state.add(urns(3), Collections.emptySet());
         state.skipped("soundcloud:tracks:3");
-        assertEquals(50, state.allowance(NOW));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(NOW));
         assertEquals(1, state.done());
         assertEquals(2, state.remaining());
     }
@@ -199,6 +200,85 @@ public class LikeQueueStateTest {
         state.postponed("soundcloud:tracks:3");
         assertEquals("soundcloud:tracks:2", state.peek());
         assertEquals(3, state.remaining());
+    }
+
+    @Test
+    public void aWaitingTrackIsLikedLocallyBeforeTheServer() {
+        LikeQueueState state = new LikeQueueState();
+        state.add(urns(2), Collections.emptySet());
+        assertEquals(Arrays.asList("soundcloud:tracks:2", "soundcloud:tracks:1"), state.unrequested());
+        state.markRequested("soundcloud:tracks:2");
+        assertTrue(state.isRequested("soundcloud:tracks:2"));
+        assertEquals(Collections.singletonList("soundcloud:tracks:1"), state.unrequested());
+        // The server took it: it is not asked for again.
+        state.liked("soundcloud:tracks:2");
+        assertFalse(state.isRequested("soundcloud:tracks:2"));
+        assertEquals(1, state.remaining());
+    }
+
+    @Test
+    public void aTrackNotQueuedCannotBeMarked() {
+        LikeQueueState state = new LikeQueueState();
+        state.markRequested("soundcloud:tracks:1");
+        assertFalse(state.isRequested("soundcloud:tracks:1"));
+        assertFalse(state.queues("soundcloud:tracks:1"));
+    }
+
+    @Test
+    public void aPostponedLikeIsAskedForAgain() {
+        LikeQueueState state = new LikeQueueState();
+        state.add(urns(1), Collections.emptySet());
+        state.markRequested("soundcloud:tracks:1");
+        state.postponed("soundcloud:tracks:1");
+        // The refusal may have taken the local like back: the next look asks for it again.
+        assertFalse(state.isRequested("soundcloud:tracks:1"));
+        assertEquals(Collections.singletonList("soundcloud:tracks:1"), state.unrequested());
+    }
+
+    @Test
+    public void theLocalLikesSurviveTheTrip() {
+        LikeQueueState state = new LikeQueueState();
+        state.add(urns(3), Collections.emptySet());
+        state.markRequested("soundcloud:tracks:3");
+        state.markRequested("soundcloud:tracks:1");
+        LikeQueueState back = LikeQueueState.parse(state.serialize());
+        assertTrue(back.isRequested("soundcloud:tracks:3"));
+        assertTrue(back.isRequested("soundcloud:tracks:1"));
+        assertFalse(back.isRequested("soundcloud:tracks:2"));
+        assertEquals(Collections.singletonList("soundcloud:tracks:2"), back.unrequested());
+    }
+
+    @Test
+    public void aLocalLineOfATrackNoLongerQueuedIsDropped() {
+        String saved = "RiSound-like-queue 1\ntotal=1\ndone=0\ngiven=\nsoundcloud:tracks:5\n"
+                + "local:soundcloud:tracks:5\nlocal:soundcloud:tracks:6\nend\n";
+        LikeQueueState state = LikeQueueState.tryParse(saved, TimeZone.getTimeZone("UTC"), NOW);
+        assertTrue(state != null);
+        assertTrue(state.isRequested("soundcloud:tracks:5"));
+        assertFalse(state.isRequested("soundcloud:tracks:6"));
+    }
+
+    @Test
+    public void aTrackForgottenByTheUserLeavesTheQueue() {
+        LikeQueueState state = new LikeQueueState();
+        state.add(urns(2), Collections.emptySet());
+        state.markRequested("soundcloud:tracks:2");
+        assertTrue(state.forget("soundcloud:tracks:2"));
+        assertFalse(state.queues("soundcloud:tracks:2"));
+        assertFalse(state.isRequested("soundcloud:tracks:2"));
+        assertEquals(1, state.remaining());
+        assertEquals(1, state.total());
+        assertFalse(state.forget("soundcloud:tracks:2"));
+    }
+
+    @Test
+    public void aStoppedQueueDropsItsLocalRequests() {
+        LikeQueueState state = new LikeQueueState();
+        state.add(urns(1), Collections.emptySet());
+        state.markRequested("soundcloud:tracks:1");
+        state.clear();
+        assertFalse(state.isRequested("soundcloud:tracks:1"));
+        assertEquals(0, state.unrequested().size());
     }
 
     @Test
@@ -330,13 +410,13 @@ public class LikeQueueStateTest {
     public void aLikeCountedBetweenTheCheckAndTheCountMakesTheQueueStopNotGiveThe51st() {
         LikeQueueState state = new LikeQueueState();
         state.add(urns(60), Collections.emptySet());
-        give(state, 49, NOW);
+        give(state, LikeQueueState.PER_DAY - 1, NOW);
         // The queue looked: one place left ...
         assertEquals(1, state.allowance(NOW));
         // ... and a heart by hand (or a My Wave like) was counted before the queue counted its own.
         state.count(NOW);
         assertEquals(LikeQueueState.Counted.LIMIT, state.countIfAllowed(NOW, () -> true));
-        assertEquals(50, state.countIn(NOW));
+        assertEquals(LikeQueueState.PER_DAY, state.countIn(NOW));
     }
 
     @Test
@@ -364,7 +444,7 @@ public class LikeQueueStateTest {
         LikeQueueState state = LikeQueueState.afterUnreadable(NOW);
         assertEquals(0, state.allowance(NOW + H));
         assertEquals(0, state.allowance(NOW + 24 * H - 1));
-        assertEquals(50, state.allowance(NOW + 24 * H + 1));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(NOW + 24 * H + 1));
     }
 
     @Test
@@ -378,8 +458,8 @@ public class LikeQueueStateTest {
         for (int i = 0; i < 100; i++) {
             if (state.countIfAllowed(dead + i, () -> true) == LikeQueueState.Counted.LIMIT) break;
         }
-        // The new likes were not pruned as they came: the window filled, and fifty is the end.
-        assertEquals(50, state.countIn(dead + 100));
+        // The new likes were not pruned as they came: the window filled, and the day's limit is the end.
+        assertEquals(LikeQueueState.PER_DAY, state.countIn(dead + 100));
     }
 
     @Test
@@ -405,7 +485,7 @@ public class LikeQueueStateTest {
         long forward = NOW + 10 * 24 * H;
         state.count(forward);
         // Nothing was dropped by age.
-        assertEquals(51, state.countIn(NOW + H));
+        assertEquals(LikeQueueState.PER_DAY + 11, state.countIn(NOW + H));
         assertEquals(0, state.allowance(NOW + H));
     }
 
@@ -464,7 +544,7 @@ public class LikeQueueStateTest {
         assertEquals(0, state.allowance(at(NOW + 25 * H, 1_000 + H, "7")));
         assertEquals(0, state.allowance(at(NOW + 25 * H, 1_000 + 24 * H - 1_000, "7")));
         // 24 hours of elapsed time later the window opens, whatever the wall clock says.
-        assertEquals(50, state.allowance(at(NOW + H, 1_000 + 24 * H + 100, "7")));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(at(NOW + H, 1_000 + 24 * H + 100, "7")));
     }
 
     @Test
@@ -472,12 +552,12 @@ public class LikeQueueStateTest {
         LikeQueueState state = new LikeQueueState();
         state.add(urns(60), Collections.emptySet());
         giveAt(state, 50, at(NOW, 1_000, "7"));
-        assertEquals(50, state.allowance(at(NOW + 25 * H, 5, "8")));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(at(NOW + 25 * H, 5, "8")));
         assertEquals(0, state.allowance(at(NOW + 23 * H, 5, "8")));
         // A stamp of an older file has no start: it is another start.
         LikeQueueState old = new LikeQueueState();
         old.count(NOW);
-        assertEquals(49, LikeQueueState.parse(old.serialize()).allowance(Moment.wall(NOW + H)));
+        assertEquals(LikeQueueState.PER_DAY - 1, LikeQueueState.parse(old.serialize()).allowance(Moment.wall(NOW + H)));
     }
 
     @Test
@@ -489,8 +569,8 @@ public class LikeQueueStateTest {
         state.count(at(NOW + year, 1_000, "7"));
         giveAt(state, 49, at(NOW, 2_000, "7"));
         assertEquals(0, state.allowance(at(NOW, 3_000, "7")));
-        // After 24 hours of the phone's own time all fifty are old, though the stamps' wall moments are a year ahead.
-        assertEquals(50, state.allowance(at(NOW + 25 * H, 2_000 + 24 * H + 100, "7")));
+        // After 24 hours of the phone's own time all of them are old, though the stamps' wall moments are a year ahead.
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(at(NOW + 25 * H, 2_000 + 24 * H + 100, "7")));
     }
 
     @Test
@@ -509,7 +589,7 @@ public class LikeQueueStateTest {
         assertEquals(0, state.allowance(rebooted));
         assertFalse(state.repairOffered(rebooted));
         assertEquals(rebooted.wall + 24 * H, state.nextSlotAt(rebooted));
-        assertEquals(50, state.allowance(at(rebooted.wall + 24 * H + 1, 10 + 24 * H + 1, "8")));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(at(rebooted.wall + 24 * H + 1, 10 + 24 * H + 1, "8")));
     }
 
     @Test
@@ -541,7 +621,7 @@ public class LikeQueueStateTest {
         assertEquals(2, state.remaining());
         assertEquals("soundcloud:tracks:11", state.peek());
         assertEquals(0, state.allowance(now));
-        assertEquals(50, state.allowance(at(NOW + 24 * H + 1, 5 + 24 * H + 1, "7")));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(at(NOW + 24 * H + 1, 5 + 24 * H + 1, "7")));
     }
 
     @Test
@@ -579,7 +659,7 @@ public class LikeQueueStateTest {
         assertTrue(again != null);
         assertEquals(2, again.remaining());
         assertEquals(0, again.allowance(at(NOW + 10 * H, 5 + 10 * H, "7")));
-        assertEquals(50, again.allowance(at(NOW + 25 * H, 5 + 24 * H + 1, "7")));
+        assertEquals(LikeQueueState.PER_DAY, again.allowance(at(NOW + 25 * H, 5 + 24 * H + 1, "7")));
     }
 
     @Test
@@ -593,9 +673,9 @@ public class LikeQueueStateTest {
     public void aClockFixedWhileTheWindowIsFullIsLiftedAndSavedByTheLooksWithoutAnyLike() {
         LikeQueueState state = new LikeQueueState();
         state.add(urns(120), Collections.emptySet());
-        // Start B, the clock three days behind: fifty likes counted through the public step.
+        // Start B, the clock three days behind: the day's limit of likes counted through the public step.
         Moment behind = at(NOW - 72 * H, 100, "B");
-        for (int i = 0; i < 50; i++) {
+        for (int i = 0; i < LikeQueueState.PER_DAY; i++) {
             assertEquals(LikeQueueState.Counted.COUNTED,
                     state.countIfAllowed(new Moment(behind.wall, behind.elapsed + i, "B"), () -> true));
         }
@@ -613,7 +693,7 @@ public class LikeQueueStateTest {
             return true;
         }));
         assertEquals(1, saves[0]);
-        // The phone starts again: the fifty are not three days old by the wall clock.
+        // The phone starts again: the day's likes are not three days old by the wall clock.
         assertEquals(0, state.allowance(at(NOW + 2 * H, 10, "C")));
     }
 
@@ -637,9 +717,9 @@ public class LikeQueueStateTest {
         giveAt(state, 50, at(NOW, 1_000, ""));
         // The wall clock jumps 25 hours; the phone's own time went on by an hour only.
         assertEquals(0, state.allowance(at(NOW + 25 * H, 1_000 + H, "")));
-        assertEquals(50, state.allowance(at(NOW + H, 1_000 + 24 * H + 100, "")));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(at(NOW + H, 1_000 + 24 * H + 100, "")));
         // The elapsed time went back: the phone started again, and only the wall clock is left.
-        assertEquals(50, state.allowance(at(NOW + 25 * H, 5, "")));
+        assertEquals(LikeQueueState.PER_DAY, state.allowance(at(NOW + 25 * H, 5, "")));
         assertEquals(0, state.allowance(at(NOW + 23 * H, 5, "")));
         // The stamps keep their elapsed time through the file.
         LikeQueueState back = LikeQueueState.parse(state.serialize());

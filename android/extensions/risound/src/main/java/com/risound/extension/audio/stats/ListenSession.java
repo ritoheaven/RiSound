@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.stats;
 
 /**
  * The listen in progress: which track, when it started and how long it has really played. Not thread safe on its own:

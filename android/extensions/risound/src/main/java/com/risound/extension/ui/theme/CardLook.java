@@ -2,9 +2,9 @@ package com.risound.extension.ui.theme;
 
 import android.content.Context;
 
-import com.risound.extension.ui.settings.BoolSettings;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.Colors;
 
 /**
  * How a card looks: the rounded, softly outlined panel RiSound's settings group their rows in. With "Cards and

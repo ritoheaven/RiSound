@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
-private const val COVERS_DESCRIPTOR = "Lcom/risound/extension/download/local/LocalCovers;"
+private const val COVERS_DESCRIPTOR = "Lcom/risound/extension/download/local/core/LocalCovers;"
 
 /** Reads a local file for the player: title, artist, duration and the picture embedded in it. */
 private val BytecodePatchContext.localTrackMethod by gettingFirstMethodDeclaratively {

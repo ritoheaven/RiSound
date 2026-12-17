@@ -1,10 +1,8 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.content.SharedPreferences;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
+import app.revanced.extension.shared.Logger;
+import com.risound.extension.download.local.core.LocalPrefs;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -14,14 +12,17 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-import app.revanced.extension.shared.Logger;
+
+
 
 /**
  * What the user added to playlists on this phone, and the playlists opened recently (the targets to pick from).
  * Every change reads and writes under one lock: two imports must not lose each other.
  */
-final class AdditionsStore {
+public final class AdditionsStore {
     private static final String ADDITIONS = "additions";
     private static final String RECENT_PLAYLISTS = "recent_playlists";
     private static final int RECENT_LIMIT = 30;
@@ -108,7 +109,7 @@ final class AdditionsStore {
     }
 
     /** Replaces the added entries of a playlist, keeping the given order. */
-    static synchronized void setEntries(String playlistUrn, List<String> entries) {
+    public static synchronized void setEntries(String playlistUrn, List<String> entries) {
         Map<String, List<String>> additions = readAdditions();
         additions.put(playlistUrn, new ArrayList<>(entries));
         writeAdditions(additions);

@@ -1,15 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
-
-import org.junit.Test;
-
+import com.risound.extension.download.download.ClientProfiles.FoundTrack;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import org.junit.Test;
 
-import com.risound.extension.download.download.ClientProfiles.FoundTrack;
+
+
 
 public class SongChoiceTest {
     private static FoundTrack track(String id, String title, String user, long duration) {

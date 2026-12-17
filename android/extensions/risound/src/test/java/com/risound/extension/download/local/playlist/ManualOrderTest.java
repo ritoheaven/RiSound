@@ -1,11 +1,11 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import static org.junit.Assert.assertEquals;
-
 import java.util.Arrays;
 import java.util.List;
-
 import org.junit.Test;
+
+
 
 public class ManualOrderTest {
     private static final List<String> SAVED = Arrays.asList("b", "a");

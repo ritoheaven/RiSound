@@ -1,6 +1,6 @@
 package com.risound.extension.ui.theme.effect;
 
-import static com.risound.extension.system.shared.Colors.blend;
+import static com.risound.extension.system.shared.ui.Colors.blend;
 import static com.risound.extension.ui.theme.effect.Keyframes.progress;
 import static com.risound.extension.ui.theme.effect.Keyframes.pulse;
 

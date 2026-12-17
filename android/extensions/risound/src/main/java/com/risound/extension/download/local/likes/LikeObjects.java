@@ -1,5 +1,6 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.likes;
 
+import com.risound.extension.download.local.playlist.LocalAdditions;
 import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -9,7 +10,7 @@ import java.util.Date;
  * Makes the SoundCloud objects that stand for an imported file in the likes: its urn, a {@code Like} row for the
  * list and a {@code PlayItemInfo} for the play queue. Reflection, because the extension does not see the app's classes.
  */
-final class LikeObjects {
+public final class LikeObjects {
     private static final String LOCAL_URN_SUFFIX = ".LocalTrackUrn";
 
     private static volatile Method getFile;
@@ -48,7 +49,7 @@ final class LikeObjects {
     }
 
     /** The file of a local urn, or null for any other urn. */
-    static File fileOf(Object urn) {
+    public static File fileOf(Object urn) {
         if (!isLocal(urn)) return null;
         try {
             Method method = getFile;

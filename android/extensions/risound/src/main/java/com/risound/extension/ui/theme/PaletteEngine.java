@@ -422,7 +422,7 @@ public final class PaletteEngine {
 
     /** Material You in the dark look: near-black tinted surfaces, the light accent tone for the accent. */
     public static Map<String, String> monetDark(Map<String, String> tones) {
-        boolean amoled = com.risound.extension.ui.settings.BoolSettings.MATERIAL_EXPRESSIVE_AMOLED.get();
+        boolean amoled = com.risound.extension.settings.BoolSettings.MATERIAL_EXPRESSIVE_AMOLED.get();
         String surface = amoled ? "#000000" : mix(tones.get("neutral1_1000"), tones.get("neutral1_900"), .6);
         String dialog = amoled ? "#141414" : mix(tones.get("neutral1_900"), tones.get("neutral1_800"), .25);
         String highlight = amoled ? "#1C1C1C" : tones.get("neutral2_800");

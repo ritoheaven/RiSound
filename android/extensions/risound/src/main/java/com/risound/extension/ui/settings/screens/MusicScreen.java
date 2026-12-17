@@ -1,58 +1,65 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.risound.extension.download.local.ImportActivity;
-import com.risound.extension.download.local.ImportedLikes;
-import com.risound.extension.download.local.PlaylistOrder;
-import com.risound.extension.download.local.TrackOrder;
-import com.risound.extension.download.local.WatchFolder;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.download.local.library.ImportActivity;
+import com.risound.extension.download.local.likes.ImportedLikes;
+import com.risound.extension.download.local.playlist.PlaylistOrder;
+import com.risound.extension.download.local.playlist.TrackOrder;
+import com.risound.extension.download.local.library.WatchFolder;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
+import com.risound.extension.settings.BoolSettings;
+import com.risound.extension.ui.settings.framework.ActionRow;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingsUi;
+import com.risound.extension.ui.settings.framework.SubRows;
+import com.risound.extension.ui.settings.preview.MusicImportPreviewCard;
+import com.risound.extension.ui.settings.transfer.TransferScreen;
 
 /** The phone's own music: importing files, the "Imported" playlist, the order of playlists and tracks. */
-final class MusicScreen extends SectionScreen {
-    static final String ID = "music";
+public final class MusicScreen extends SectionScreen {
+    public static final String ID = "music";
 
     /** The line under the watched folder's row, shown again when the screen comes back from the folder picker. */
     private TextView folderName;
 
-    MusicScreen(SettingsUi ui) {
+    public MusicScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Своя музыка", "Your music");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Импорт файлов, плейлист «Импортированные», свой порядок", "Import files, \"Imported\" playlist, custom order");
     }
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "music";
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return text("Файлы с телефона: ", "Files from the phone: ")
                 + (WatchFolder.isEnabled() ? text("слежу за папкой", "watching a folder") : text("импорт вручную", "manual import"));
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(new MusicImportPreviewCard(activity, ui));
         list.addView(ui.createSubHeading(text("Файлы", "Files")));
         list.addView(ui.createActionRow(
@@ -193,7 +200,7 @@ final class MusicScreen extends SectionScreen {
     }
 
     @Override
-    void onResume() {
+    public void onResume() {
         updateFolderName();
     }
 

@@ -1,6 +1,6 @@
 package com.risound.extension.ui.wallpaper;
 
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.settings.Settings;
 
 /**
  * The wallpaper sources there are, and which one the catalogue shows. The sources are listed on every call rather than in

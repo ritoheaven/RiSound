@@ -16,9 +16,9 @@ import java.util.List;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.settings.Settings;
-import com.risound.extension.system.shared.AppResources;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.settings.Settings;
+import com.risound.extension.system.shared.ui.AppResources;
+import com.risound.extension.system.shared.text.Lang;
 import com.risound.extension.widgets.widget.WidgetDiagnostics;
 import com.risound.extension.widgets.widget.WidgetHeart;
 
@@ -273,7 +273,7 @@ public final class RiSoundTheme {
 
     /** The chosen theme id, {@link #RISOUND} for the signature look, or Monet if Material 3 Expressive is on. */
     public static String current() {
-        if (com.risound.extension.ui.settings.BoolSettings.MATERIAL_EXPRESSIVE.get()) {
+        if (com.risound.extension.settings.BoolSettings.MATERIAL_EXPRESSIVE.get()) {
             return RuntimeThemes.MONET;
         }
         return Settings.getString(KEY, RISOUND);
@@ -369,7 +369,7 @@ public final class RiSoundTheme {
     public static void onApplicationCreate(Application application) {
         // Initializes clean link clipboard sanitization
         try {
-            com.risound.extension.system.shared.CleanShareLinks.init(application);
+            com.risound.extension.system.shared.text.CleanShareLinks.init(application);
         } catch (Throwable ignored) {
         }
         // The widget's heart is fitted to the card of the phone's day or night look; it follows the look flipping on

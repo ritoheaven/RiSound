@@ -1,6 +1,6 @@
 package com.risound.extension.network.search;
 
-import static com.risound.extension.system.shared.Dimens.dpTruncated;
+import static com.risound.extension.system.shared.ui.Dimens.dpTruncated;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -19,7 +19,7 @@ import android.widget.TextView;
 
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Colors;
+import com.risound.extension.system.shared.ui.Colors;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

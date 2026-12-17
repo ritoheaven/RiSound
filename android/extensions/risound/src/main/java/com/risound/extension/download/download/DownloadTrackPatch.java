@@ -31,10 +31,10 @@ import java.util.regex.Pattern;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.BatchedPreferences;
-import com.risound.extension.system.shared.Getters;
-import com.risound.extension.system.shared.Lang;
-import com.risound.extension.system.shared.SerialWork;
+import com.risound.extension.system.shared.data.BatchedPreferences;
+import com.risound.extension.system.shared.reflect.Getters;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.system.shared.work.SerialWork;
 
 /**
  * Adds a "Download" row to the track menu.
@@ -109,11 +109,11 @@ public final class DownloadTrackPatch {
     public static void onTrackMenu(Dialog dialog, Object trackUrn) {
         try {
             // An imported file: nothing to download, but its cover can be picked.
-            java.io.File imported = com.risound.extension.download.local.LocalAdditions.importedFileOf(trackUrn);
+            java.io.File imported = com.risound.extension.download.local.playlist.LocalAdditions.importedFileOf(trackUrn);
             if (imported != null) {
                 Utils.runOnMainThread(() -> {
-                    com.risound.extension.download.local.LocalAdditions.addTrackCoverRow(dialog, imported);
-                    com.risound.extension.audio.player.TrackSpeedPanel.addTrackMenuRow(dialog, trackUrn);
+                    com.risound.extension.download.local.playlist.LocalAdditions.addTrackCoverRow(dialog, imported);
+                    com.risound.extension.audio.player.ui.TrackSpeedPanel.addTrackMenuRow(dialog, trackUrn);
                 });
                 return;
             }
@@ -122,9 +122,9 @@ public final class DownloadTrackPatch {
 
             Utils.runOnMainThread(() -> {
                 addDownloadRow(dialog, trackId);
-                com.risound.extension.download.local.LocalAdditions.addTrackMenuRow(dialog, trackUrn);
-                com.risound.extension.ui.recommendations.TrackDislikes.addTrackMenuRow(dialog, trackUrn);
-                com.risound.extension.audio.player.TrackSpeedPanel.addTrackMenuRow(dialog, trackUrn);
+                com.risound.extension.download.local.playlist.LocalAdditions.addTrackMenuRow(dialog, trackUrn);
+                com.risound.extension.wave.TrackDislikes.addTrackMenuRow(dialog, trackUrn);
+                com.risound.extension.audio.player.ui.TrackSpeedPanel.addTrackMenuRow(dialog, trackUrn);
             });
         } catch (Exception ex) {
             Logger.printException(() -> "onTrackMenu failure", ex);
@@ -172,11 +172,11 @@ public final class DownloadTrackPatch {
             }
             // A DRM track lives in SoundCloud's offline library, not as an RiSound file, but the user wants it to
             // look the same: show it the same downloaded (or downloading) icon from SoundCloud's own offline state.
-            String nativeState = com.risound.extension.offline.offline.NativeOffline.offlineState(trackId);
+            String nativeState = com.risound.extension.media.Media.offline().offlineState(trackId);
             if ("DOWNLOADED".equals(nativeState)) return iconState("DOWNLOADED");
             if ("REQUESTED".equals(nativeState) || "DOWNLOADING".equals(nativeState)) return iconState("DOWNLOADING");
             // Asked to download a moment ago: the spinner turns at the tap, not when the source is found and queued.
-            if (starting.contains(trackId) || com.risound.extension.offline.offline.NativeOffline.isJustRequested(trackId)) {
+            if (starting.contains(trackId) || com.risound.extension.media.Media.offline().isJustRequested(trackId)) {
                 return iconState("DOWNLOADING");
             }
             return icon;
@@ -249,11 +249,11 @@ public final class DownloadTrackPatch {
         boolean downloaded = getDownloadedTracks().contains(trackId);
         // A track waiting in SoundCloud's own offline download (a DRM one) can be taken back: SoundCloud never gives
         // up on such a request by itself, and its spinner turned for hours.
-        boolean nativeWaiting = !downloaded && com.risound.extension.offline.offline.NativeOffline.isDownloading(trackId);
+        boolean nativeWaiting = !downloaded && com.risound.extension.media.Media.offline().isDownloading(trackId);
         // A DRM track downloaded by SoundCloud's own offline download has its file there, not in RiSound's folder: the row
         // deletes it, as it does for any other downloaded track.
         boolean nativeDownloaded = !downloaded && !nativeWaiting
-                && com.risound.extension.offline.offline.NativeOffline.isDownloaded(trackId);
+                && com.risound.extension.media.Media.offline().isDownloaded(trackId);
         title.setText(nativeDownloaded
                 ? text("Удалить скачанный файл", "Delete the downloaded file")
                 : nativeWaiting
@@ -270,14 +270,14 @@ public final class DownloadTrackPatch {
             Context appContext = context.getApplicationContext();
             if (nativeDownloaded) {
                 Utils.runOnBackgroundThread(() -> {
-                    com.risound.extension.offline.offline.NativeOffline.cancel(appContext, trackId);
+                    com.risound.extension.media.Media.offline().cancel(appContext, trackId);
                     showToast(appContext, text("Файл удалён", "The file is deleted"));
                 });
                 return;
             }
             if (nativeWaiting) {
                 Utils.runOnBackgroundThread(() -> {
-                    com.risound.extension.offline.offline.NativeOffline.cancel(appContext, trackId);
+                    com.risound.extension.media.Media.offline().cancel(appContext, trackId);
                     showToast(appContext, text("Скачивание отменено", "The download is cancelled"));
                 });
                 return;
@@ -350,7 +350,7 @@ public final class DownloadTrackPatch {
                 // A DRM track (RiSound cannot get its key) or a subscription track goes to SoundCloud's own offline
                 // download instead of RiSound's file downloader.
                 if (goesToNativeOffline(source.status)) {
-                    com.risound.extension.offline.offline.NativeOffline.makeAvailable(context, trackId);
+                    com.risound.extension.media.Media.offline().makeAvailable(context, trackId);
                     return;
                 }
                 if (!source.isDownloadable()) {
@@ -561,7 +561,7 @@ public final class DownloadTrackPatch {
             if (source == null || !source.isFresh()) source = resolveSource(trackId);
             // A DRM or subscription track is handed to SoundCloud's own offline download; RiSound cannot save it.
             if (goesToNativeOffline(source.status)) {
-                com.risound.extension.offline.offline.NativeOffline.makeAvailable(context, trackId);
+                com.risound.extension.media.Media.offline().makeAvailable(context, trackId);
                 return true;
             }
             if (!source.isDownloadable()) return false;
@@ -1487,6 +1487,14 @@ public final class DownloadTrackPatch {
     }
 
     /**
+     * The OAuth header of the session in use ("OAuth ..."), or null before SoundCloud made its OAuth helper: tells
+     * which of several accounts kept by the app is the one signed in.
+     */
+    public static String sessionAuthorization() {
+        return getAuthorization();
+    }
+
+    /**
      * SoundCloud's OAuth helper has a single public method without parameters returning the header value.
      * Its name is obfuscated, so it is looked up by signature.
      */
@@ -1522,7 +1530,7 @@ public final class DownloadTrackPatch {
         // An HLS track has no file until its segments are packed.
         if (DownloadProgress.isAssembling(trackId)) return DownloadState.IN_PROGRESS;
         // A DRM track downloaded through SoundCloud's own offline library counts as downloaded like any other.
-        String nativeState = com.risound.extension.offline.offline.NativeOffline.offlineState(trackId);
+        String nativeState = com.risound.extension.media.Media.offline().offlineState(trackId);
         if ("DOWNLOADED".equals(nativeState)) return DownloadState.DOWNLOADED;
         if ("REQUESTED".equals(nativeState) || "DOWNLOADING".equals(nativeState)) return DownloadState.IN_PROGRESS;
         if (!getDownloadedTracks().contains(trackId)) return DownloadState.NOT_DOWNLOADED;

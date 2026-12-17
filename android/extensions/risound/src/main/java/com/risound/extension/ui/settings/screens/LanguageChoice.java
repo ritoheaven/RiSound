@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.screens;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.app.Activity;
 import android.app.LocaleManager;
@@ -13,7 +13,7 @@ import android.provider.Settings;
 import java.util.Arrays;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.system.shared.RiSoundDialog;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
 import com.risound.extension.system.update.UpdateChecker;
 

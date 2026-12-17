@@ -1,6 +1,6 @@
 package com.risound.extension.download.transfer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.widget.Toast;
@@ -16,9 +16,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.ClientProfiles;
-import com.risound.extension.download.local.DailyLikeQueue;
-import com.risound.extension.download.local.SoundCloudLikes;
-import com.risound.extension.system.shared.ForegroundWork;
+import com.risound.extension.download.local.likes.DailyLikeQueue;
+import com.risound.extension.download.local.likes.SoundCloudLikes;
+import com.risound.extension.system.shared.work.ForegroundWork;
 
 /**
  * One transfer at a time, from a collection of a {@link TransferSource} (Yandex Music, VK, YouTube Music) to private

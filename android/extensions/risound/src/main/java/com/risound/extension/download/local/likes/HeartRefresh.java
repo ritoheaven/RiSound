@@ -1,12 +1,12 @@
-package com.risound.extension.download.local;
-
-import java.lang.reflect.Field;
-import java.util.concurrent.TimeUnit;
+package com.risound.extension.download.local.likes;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Reflect;
-import com.risound.extension.system.shared.Rx;
+import com.risound.extension.system.shared.reflect.Reflect;
+import com.risound.extension.system.shared.reflect.Rx;
+import java.lang.reflect.Field;
+import java.util.concurrent.TimeUnit;
+
 
 /**
  * Makes the hearts redraw after an imported track is liked or un-liked here.
@@ -15,7 +15,7 @@ import com.risound.extension.system.shared.Rx;
  * asking {@code isLiked} again each time it emits. A like that never reaches the database changes nothing in that
  * set, so the relay is made to emit its latest value once more.
  */
-final class HeartRefresh {
+public final class HeartRefresh {
     private static volatile Object stateProvider;
 
     private HeartRefresh() {
@@ -34,7 +34,7 @@ final class HeartRefresh {
         return Rx.blockingFirst(observable, 2, TimeUnit.SECONDS);
     }
 
-    static void emitAgain() {
+    public static void emitAgain() {
         Object provider = stateProvider;
         if (provider == null) return;
         Utils.runOnBackgroundThread(() -> {

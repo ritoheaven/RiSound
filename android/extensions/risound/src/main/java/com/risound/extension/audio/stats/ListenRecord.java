@@ -1,4 +1,4 @@
-package com.risound.extension.audio.player;
+package com.risound.extension.audio.stats;
 
 /**
  * One listen: when the track started, which track, and how many milliseconds of it really played. The same three

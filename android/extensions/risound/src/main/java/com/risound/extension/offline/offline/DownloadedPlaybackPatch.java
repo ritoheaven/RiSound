@@ -1,8 +1,9 @@
 package com.risound.extension.offline.offline;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.download.download.DownloadTrackPatch;
-import com.risound.extension.ui.settings.Settings;
+import com.risound.extension.media.Downloads;
+import com.risound.extension.media.Media;
+import com.risound.extension.settings.Settings;
 
 /**
  * Plays tracks downloaded by RiSound from their file instead of streaming them.
@@ -28,7 +29,8 @@ public final class DownloadedPlaybackPatch {
     public static String playableFilePath(Object track) {
         try {
             Object urn = track.getClass().getMethod("getTrackUrn").invoke(track);
-            String source = DownloadTrackPatch.playableSource(DownloadTrackPatch.parseTrackId(urn));
+            Downloads downloads = Media.downloads();
+            String source = downloads.playableSource(downloads.parseTrackId(urn));
             if (source == null) return null;
 
             Logger.printInfo(() -> "Playing downloaded file for " + urn + " via " + route(source) + ": " + source);

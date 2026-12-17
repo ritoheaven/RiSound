@@ -1,8 +1,13 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.library;
 
 import android.content.Context;
 import android.widget.Toast;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.Entry;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.playlist.SavedPlaylist;
+import com.risound.extension.download.local.playlist.TrackOrder;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -25,8 +30,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
+
 
 /**
  * One run of the batch download (see {@link BatchActivity}): reads the list and the report of earlier runs, finds

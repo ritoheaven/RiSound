@@ -1,17 +1,17 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.ui;
 
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
+import com.risound.extension.system.shared.ui.Dimens;
+import com.risound.extension.system.shared.ui.RiSoundDialog;
 
-import com.risound.extension.system.shared.RiSoundDialog;
-import com.risound.extension.system.shared.Dimens;
 
 /** The whole content of the window: fits the list to the height the dialog allows, below the parts that stay in view. */
-final class PickerContent extends LinearLayout {
-    CappedScroll scroll;
+public final class PickerContent extends LinearLayout {
+    public CappedScroll scroll;
 
-    PickerContent(Context context) {
+    public PickerContent(Context context) {
         super(context);
     }
 

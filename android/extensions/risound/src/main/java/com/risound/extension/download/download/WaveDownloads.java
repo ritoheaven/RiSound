@@ -1,6 +1,6 @@
 package com.risound.extension.download.download;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 import android.os.SystemClock;
@@ -12,7 +12,7 @@ import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.ui.recommendations.WaveBatch;
+import com.risound.extension.wave.WaveBatch;
 
 /**
  * "Download" of the "My Wave" tab: downloads the tracks the list holds at the moment of the tap. The tracks are fixed

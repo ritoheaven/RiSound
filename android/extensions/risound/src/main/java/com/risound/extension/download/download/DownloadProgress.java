@@ -19,8 +19,8 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.revanced.extension.shared.Logger;
-import com.risound.extension.offline.offline.NativeOffline;
-import com.risound.extension.system.shared.ComposeFollow;
+import com.risound.extension.media.Media;
+import com.risound.extension.system.shared.ui.ComposeFollow;
 import app.revanced.extension.shared.Utils;
 
 /**
@@ -194,7 +194,7 @@ public final class DownloadProgress {
     }
 
     /**
-     * Called when SoundCloud's requests start or stop waiting for Wi-Fi ({@link NativeOffline#isWaitingForWifi}). The
+     * Called when SoundCloud's requests start or stop waiting for Wi-Fi ({@link com.risound.extension.media.OfflineLibrary#isWaitingForWifi}). The
      * counter leaves them out or takes them up again, and the polling, which stopped while they only waited, goes on
      * when they do not wait any more. The icons do not change, so the lists are not drawn again. Main thread.
      */
@@ -234,7 +234,7 @@ public final class DownloadProgress {
     private static final Runnable RECOUNT = () -> Utils.runOnBackgroundThread(() -> {
         // Cleared first: a change made while this counts asks for another count.
         recountQueued.set(false);
-        com.risound.extension.download.local.PlaylistTracks.recountAll();
+        com.risound.extension.download.local.playlist.PlaylistTracks.recountAll();
         DownloadsScreen.refresh();
         Utils.runOnMainThread(() -> redrawLists(resumed.get()));
     });
@@ -282,13 +282,13 @@ public final class DownloadProgress {
                 downloading = current;
             }
             // SoundCloud's own offline library: the DRM tracks change their icon when its state of them does.
-            Map<String, String> nativeNow = NativeOffline.libraryStates();
+            Map<String, String> nativeNow = Media.offline().libraryStates();
             boolean nativeChanged = !nativeNow.equals(nativeStates);
             nativeStates = nativeNow;
             // A request that only waits for Wi-Fi is no work to follow: the polling stops, and NativeOffline starts it
             // again (onNativeWaitChanged) when the phone is on an unmetered network and the request goes on.
             boolean nativeBusy = nativeNow.containsValue("DOWNLOADING")
-                    || (nativeNow.containsValue("REQUESTED") && !NativeOffline.isWaitingForWifi())
+                    || (nativeNow.containsValue("REQUESTED") && !Media.offline().isWaitingForWifi())
                     || android.os.SystemClock.elapsedRealtime() < nativeWatchUntil;
             // The numbers of the playlists count the tracks of the library too.
             if (nativeChanged) recountAndRedraw();

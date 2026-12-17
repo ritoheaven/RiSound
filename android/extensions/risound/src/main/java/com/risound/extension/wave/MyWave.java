@@ -1,6 +1,6 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
 
@@ -11,8 +11,8 @@ import java.util.Set;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
-import com.risound.extension.download.local.LocalAdditions;
-import com.risound.extension.download.local.LocalMusic;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.download.local.library.LocalMusic;
 
 /**
  * "My Wave": a queue that follows the person's taste and does not end. It starts from the likes and what was heard to a

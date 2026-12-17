@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import com.risound.extension.system.shared.AppResources;
+import com.risound.extension.system.shared.ui.AppResources;
 import com.risound.extension.ui.theme.RiSoundTheme;
 
 /**

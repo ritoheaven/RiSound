@@ -1,4 +1,4 @@
-package com.risound.extension.ui.recommendations;
+package com.risound.extension.wave;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -53,7 +53,7 @@ final class SystemPlaylistTitles {
                 if (!gaveUp[0]) return;
             }
             app.revanced.extension.shared.Utils.runOnMainThread(
-                    () -> com.risound.extension.download.local.LocalAdditions.notifyPlaylistChanged(playlistUrn));
+                    () -> com.risound.extension.download.local.playlist.LocalAdditions.notifyPlaylistChanged(playlistUrn));
         });
         long deadline = System.currentTimeMillis() + WAIT_MS;
         synchronized (done) {

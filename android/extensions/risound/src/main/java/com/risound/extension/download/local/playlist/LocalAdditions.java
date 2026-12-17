@@ -1,8 +1,15 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.playlist;
 
 import android.app.Dialog;
 import android.content.Context;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.core.Entry;
+import com.risound.extension.download.local.core.LocalUrns;
+import com.risound.extension.download.local.core.TrackTitles;
+import com.risound.extension.download.local.library.ImportedView;
+import com.risound.extension.download.local.library.LocalFileTracks;
+import com.risound.extension.system.shared.reflect.Rx;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -10,9 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.Rx;
+
 
 /**
  * Tracks added to a playlist or album only on this device, including playlists of other users.
@@ -88,7 +93,7 @@ public final class LocalAdditions {
     }
 
     /** The opened playlists, newest first: urn and title. */
-    static List<String[]> readRecentPlaylists() {
+    public static List<String[]> readRecentPlaylists() {
         return AdditionsStore.recentPlaylists();
     }
 
@@ -169,7 +174,7 @@ public final class LocalAdditions {
         // What SoundCloud lists itself: the library cell adds only the difference to its own number.
         int serverSize = urns.size();
         RemovedTracks.onTrackList(key, urns);
-        com.risound.extension.ui.recommendations.DuplicateFilter.filterSystemPlaylist(key, urns);
+        com.risound.extension.wave.DuplicateFilter.filterSystemPlaylist(key, urns);
         List<String> shown = getShownEntries(key);
         Logger.printInfo(() -> "Track urns requested for " + key + ", local additions: " + shown.size());
         // A set beside the list: the saved playlist adds every download, each checked against the list.
@@ -192,7 +197,7 @@ public final class LocalAdditions {
         return ordered;
     }
 
-    static Object toUrn(ClassLoader loader, String entry) {
+    public static Object toUrn(ClassLoader loader, String entry) {
         return Entry.parse(entry).toUrn(loader);
     }
 
@@ -279,7 +284,7 @@ public final class LocalAdditions {
     }
 
     /** The entry of a track urn: the file entry of an imported file, the urn text of a SoundCloud track. */
-    static String entryOf(Object trackUrn) {
+    public static String entryOf(Object trackUrn) {
         if (LocalUrns.isLocalFile(trackUrn)) {
             try {
                 return fileEntry(LocalUrns.fileOf(trackUrn));

@@ -12,7 +12,7 @@ import android.graphics.Shader;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.system.shared.ui.Dimens;
 
 /**
  * What stands in for the lyrics while they are looked up: faint rounded bars where the lines will be, with a soft

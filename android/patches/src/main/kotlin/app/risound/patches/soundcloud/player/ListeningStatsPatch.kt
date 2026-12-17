@@ -7,7 +7,7 @@ import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
-    "Lcom/risound/extension/audio/player/ListeningStats;"
+    "Lcom/risound/extension/audio/stats/ListeningStats;"
 
 /** Listening statistics: counts what was played and for how long, on this phone only. Part of the "RiSound" patch, not shown on its own. */
 val listeningStatsPatch = bytecodePatch {

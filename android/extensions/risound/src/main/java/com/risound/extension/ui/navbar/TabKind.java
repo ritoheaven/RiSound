@@ -1,7 +1,7 @@
 package com.risound.extension.ui.navbar;
 
-import com.risound.extension.ui.settings.BoolSetting;
-import com.risound.extension.ui.settings.BoolSettings;
+import com.risound.extension.settings.BoolSetting;
+import com.risound.extension.settings.BoolSettings;
 
 /**
  * The tabs of SoundCloud's bottom bar the user may take out, found by the name of the class SoundCloud made the tab

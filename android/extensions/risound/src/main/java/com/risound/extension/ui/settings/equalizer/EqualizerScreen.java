@@ -1,6 +1,6 @@
-package com.risound.extension.ui.settings;
+package com.risound.extension.ui.settings.equalizer;
 
-import static com.risound.extension.system.shared.Lang.text;
+import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.view.View;
 import android.widget.LinearLayout;
@@ -10,33 +10,36 @@ import java.util.function.IntConsumer;
 
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.audio.player.AudioEqualizer;
-import com.risound.extension.system.shared.Lang;
+import com.risound.extension.system.shared.text.Lang;
+import com.risound.extension.ui.settings.framework.SectionScreen;
+import com.risound.extension.ui.settings.framework.SettingRow;
+import com.risound.extension.ui.settings.framework.SettingsUi;
 
 /** The preamp, and the equalizer of the player (ten bands, in software) with presets and a curve to drag. */
-final class EqualizerScreen extends SectionScreen {
-    static final String ID = "equalizer";
+public final class EqualizerScreen extends SectionScreen {
+    public static final String ID = "equalizer";
 
-    EqualizerScreen(SettingsUi ui) {
+    public EqualizerScreen(SettingsUi ui) {
         super(ui);
     }
 
     @Override
-    String id() {
+    public String id() {
         return ID;
     }
 
     @Override
-    String title() {
+    public String title() {
         return text("Эквалайзер", "Equalizer");
     }
 
     @Override
-    String description() {
+    public String description() {
         return text("Преамп и громкость низких, средних и высоких частот", "Preamp and levels of low, middle and high frequencies");
     }
 
     @Override
-    boolean searched() {
+    public boolean searched() {
         return false;
     }
 
@@ -47,17 +50,17 @@ final class EqualizerScreen extends SectionScreen {
     private static volatile AudioEqualizer.Info equalizerInfo;
 
     @Override
-    String iconKey() {
+    public String iconKey() {
         return "eq";
     }
 
     @Override
-    String summary() {
+    public String summary() {
         return AudioEqualizer.isEnabled() ? text("Включён", "On") : text("Выключен", "Off");
     }
 
     @Override
-    void fill(LinearLayout list) {
+    public void fill(LinearLayout list) {
         list.addView(ui.createSubHeading(text("Эквалайзер", "Equalizer")));
         LinearLayout options = ui.createColumn();
         list.addView(ui.createToggleRow(

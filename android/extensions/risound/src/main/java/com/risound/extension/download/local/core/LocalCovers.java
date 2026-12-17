@@ -1,4 +1,4 @@
-package com.risound.extension.download.local;
+package com.risound.extension.download.local.core;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -6,7 +6,11 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.util.LruCache;
-
+import app.revanced.extension.shared.Logger;
+import app.revanced.extension.shared.Utils;
+import com.risound.extension.download.local.library.LocalTrackLoader;
+import com.risound.extension.download.local.playlist.LocalAdditions;
+import com.risound.extension.system.shared.data.AtomicFiles;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -19,9 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import app.revanced.extension.shared.Logger;
-import app.revanced.extension.shared.Utils;
-import com.risound.extension.system.shared.AtomicFiles;
+
 
 /**
  * Covers of imported tracks and of playlists on this device, kept apart from the audio files.
@@ -146,7 +148,7 @@ public final class LocalCovers {
      * @param side    About how many pixels wide the picture is shown.
      * @return The picture, or null if there is none or it cannot be loaded (for example without a network).
      */
-    static Bitmap thumbnail(String address, int side) {
+    public static Bitmap thumbnail(String address, int side) {
         if (address == null || address.isEmpty()) return null;
         try {
             byte[] bytes = address.startsWith("file:")
@@ -410,7 +412,7 @@ public final class LocalCovers {
     }
 
     /** Called when the tracks of a playlist changed: its first track is compared again at the next bind. */
-    static void onPlaylistChanged(String playlistUrn) {
+    public static void onPlaylistChanged(String playlistUrn) {
         firstTrackCheckedAt.remove(playlistUrn);
         if (firstTrackChecks.contains(playlistUrn)) firstTrackRechecks.add(playlistUrn);
     }
@@ -476,7 +478,7 @@ public final class LocalCovers {
     }
 
     /** The covers set on this device for playlists, playlist urn to the file of the cover. */
-    static Map<String, File> playlistCoverFiles() {
+    public static Map<String, File> playlistCoverFiles() {
         Map<String, File> files = new LinkedHashMap<>();
         SharedPreferences preferences = preferences();
         File directory = directory();
@@ -494,7 +496,7 @@ public final class LocalCovers {
     }
 
     /** The cover set on this device for one playlist goes to another. */
-    static void movePlaylistCover(String from, String to) {
+    public static void movePlaylistCover(String from, String to) {
         SharedPreferences preferences = preferences();
         if (preferences == null) return;
         String stored = preferences.getString(PLAYLIST_PREFIX + from, null);

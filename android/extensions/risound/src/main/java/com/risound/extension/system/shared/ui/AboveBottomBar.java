@@ -1,4 +1,4 @@
-package com.risound.extension.system.shared;
+package com.risound.extension.system.shared.ui;
 
 import android.animation.ObjectAnimator;
 import android.content.Context;
@@ -9,8 +9,8 @@ import android.view.animation.DecelerateInterpolator;
 
 import java.lang.ref.WeakReference;
 
-import com.risound.extension.audio.player.PlayerSheet;
-import com.risound.extension.system.shared.Dimens;
+import com.risound.extension.audio.player.ui.PlayerSheet;
+import com.risound.extension.system.shared.ui.Dimens;
 
 /**
  * Keeps a small element of RiSound above the lowest bar of the main screen: the collapsed player, the bottom
