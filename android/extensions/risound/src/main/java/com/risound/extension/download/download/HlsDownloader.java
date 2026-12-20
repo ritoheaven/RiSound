@@ -121,9 +121,14 @@ public final class HlsDownloader {
             String base = track.fileBase != null ? track.fileBase : "soundcloud-" + trackId;
 
             if (cancelled.getAsBoolean()) throw new CancelledException();
-            // Another track may already have this name (two uploads of one song): the id tells them apart.
-            return publish(context, location, result.file,
-                    DownloadTrackPatch.freeFileName(location, base + result.extension, trackId), track.title, track.artist);
+            // Another track may already have this name (two uploads of one song): the id tells them apart. The name
+            // is reserved until the file is saved, so two assemblies of different tracks at once cannot take one.
+            String fileName = DownloadTrackPatch.reserveFileName(location, base + result.extension, trackId);
+            try {
+                return publish(context, location, result.file, fileName, track.title, track.artist);
+            } finally {
+                DownloadTrackPatch.releaseName(location.id(), fileName, trackId);
+            }
         } catch (CancelledException ex) {
             Logger.printInfo(() -> "HLS assembly of " + trackId + " was cancelled");
             return null;
@@ -131,8 +136,9 @@ public final class HlsDownloader {
             Logger.printInfo(() -> "HLS track " + trackId + " has no room: " + ex.getMessage());
             throw ex;
         } catch (Exception ex) {
-            // A write that failed on a full storage says only "ENOSPC" in a message that differs between systems.
-            if (cache.getUsableSpace() < MIN_FREE_BYTES / 2) {
+            // A write that failed on a full storage says only "ENOSPC" in a message that differs between systems,
+            // and the selected destination can be full while the cache is not.
+            if (isNoSpace(ex, cache.getUsableSpace())) {
                 NoSpaceException noSpace = new NoSpaceException("The storage ran full: " + ex);
                 Logger.printInfo(() -> "HLS track " + trackId + " has no room: " + noSpace.getMessage());
                 throw noSpace;
@@ -281,6 +287,14 @@ public final class HlsDownloader {
         if (free < bytes) {
             throw new NoSpaceException(free / (1024 * 1024) + " MB free, " + bytes / (1024 * 1024) + " MB needed");
         }
+    }
+
+    /**
+     * Whether a failure was the storage running out of room: the system says so for the selected destination (its
+     * message differs between systems), or the cache the assembly writes through has almost no room left.
+     */
+    static boolean isNoSpace(Throwable error, long cacheUsableSpace) {
+        return DownloadLocation.isFull(error) || cacheUsableSpace < MIN_FREE_BYTES / 2;
     }
 
     /**

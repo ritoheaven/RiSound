@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.patcher.definingClass
@@ -68,7 +69,7 @@ private val BytecodePatchContext.playStateUrnMethod by gettingFirstMethodDeclara
  * patch, not shown on its own.
  */
 val currentPlayStatePatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         sessionStateMethod.addInstruction(0, "invoke-static { p1 }, $EXTENSION_CLASS_DESCRIPTOR->onState($PLAY_STATE)V")

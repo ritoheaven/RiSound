@@ -86,7 +86,7 @@ final class AccountAvatars {
             }
             return false;
         }
-        if (android.os.Build.VERSION.SDK_INT >= 23 && drawable instanceof android.graphics.drawable.DrawableWrapper) {
+        if (drawable instanceof android.graphics.drawable.DrawableWrapper) {
             return isPlaceholder(((android.graphics.drawable.DrawableWrapper) drawable).getDrawable(), depth + 1);
         }
         return false;
@@ -106,7 +106,7 @@ final class AccountAvatars {
             }
             return null;
         }
-        if (android.os.Build.VERSION.SDK_INT >= 23 && drawable instanceof android.graphics.drawable.DrawableWrapper) {
+        if (drawable instanceof android.graphics.drawable.DrawableWrapper) {
             return photo(((android.graphics.drawable.DrawableWrapper) drawable).getDrawable(), depth + 1);
         }
         return null;

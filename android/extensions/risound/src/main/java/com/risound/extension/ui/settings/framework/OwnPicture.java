@@ -1,5 +1,7 @@
 package com.risound.extension.ui.settings.framework;
 
+import java.util.Locale;
+
 import com.risound.extension.ui.wallpaper.WallpaperStore;
 
 /** The rules and the words of picking an own wallpaper file: its size limit and the room its copy needs. */
@@ -37,7 +39,7 @@ public final class OwnPicture {
     public static boolean isNoSpace(Throwable failure) {
         for (int depth = 0; failure != null && depth < 6; depth++, failure = failure.getCause()) {
             String message = failure.getMessage();
-            if (message != null && (message.contains("ENOSPC") || message.toLowerCase().contains("no space left"))) return true;
+            if (message != null && (message.contains("ENOSPC") || message.toLowerCase(Locale.ROOT).contains("no space left"))) return true;
         }
         return false;
     }

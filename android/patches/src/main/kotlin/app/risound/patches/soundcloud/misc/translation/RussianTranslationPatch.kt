@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.translation
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.resources.ensureValuesFile
 import app.risound.patches.soundcloud.misc.resources.patchResourceStream
 import app.risound.util.asSequence
@@ -18,7 +19,7 @@ private val TRANSLATIONS = mapOf(
 
 /** Russian: Translates the SoundCloud interface into Russian and offers Russian in the per-app language list. Part of the "RiSound" patch, not shown on its own. */
 val russianTranslationPatch = resourcePatch {
-    compatibleWith("com.soundcloud.android")
+    compatibleWith(SOUNDCLOUD_PACKAGE)
 
     apply {
         TRANSLATIONS.forEach { (source, target) ->

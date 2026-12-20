@@ -208,7 +208,14 @@ public final class QueueSwipe {
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    if (!swiping) return false;
+                    if (!swiping) {
+                        // A click or long-click row handles this itself; a non-clickable row has no click to run.
+                        if (event.getActionMasked() == MotionEvent.ACTION_UP
+                                && !view.isClickable() && !view.isLongClickable() && !view.isContextClickable()) {
+                            view.performClick();
+                        }
+                        return false;
+                    }
                     swiping = false;
                     Action action = event.getActionMasked() == MotionEvent.ACTION_UP
                             ? Action.at(-row.getTranslationX() / row.getWidth()) : Action.NONE;

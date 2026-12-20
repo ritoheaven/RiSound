@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.GuardExit
 import app.risound.patches.soundcloud.misc.hooks.insertGuard
@@ -47,7 +48,7 @@ private val BytecodePatchContext.requestAudioFocusMethod by gettingFirstMethodDe
 val mixWithOtherAppsPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         requestAudioFocusMethod.apply {

@@ -105,16 +105,16 @@ public final class DnsRows {
         SubRows options = ui.createSubRows();
         list.addView(ui.createToggleRow(
                 text("Свой DNS", "Custom DNS"),
-                text("Приложение узнаёт адреса серверов через выбранный DNS, а не через DNS провайдера. "
+                text("Для запросов SoundCloud (OkHttp) адреса серверов узнаются через выбранный DNS, а не через DNS провайдера. "
                                 + "Помогает, если провайдер режет или подменяет SoundCloud. Если сервер не отвечает, "
                                 + "используется обычный DNS.",
-                        "The app resolves server addresses through the chosen DNS instead of the provider DNS. "
-                                + "If the server does not answer, the normal DNS is used."),
+                        "SoundCloud requests (OkHttp) resolve server addresses through the chosen DNS instead of the "
+                                + "provider DNS. If the server does not answer, the normal DNS is used."),
                 BoolSettings.CUSTOM_DNS,
                 options,
                 (button, checked) -> CustomDns.clearCache()
-        ).icon("dns").brief(text("Адреса серверов узнаются через выбранный DNS, а не DNS провайдера.",
-                "Server addresses are resolved through the chosen DNS, not the provider's.")));
+        ).icon("dns").brief(text("Адреса серверов SoundCloud узнаются через выбранный DNS, а не DNS провайдера.",
+                "SoundCloud server addresses are resolved through the chosen DNS, not the provider's.")));
         list.addView(options);
 
         TextView[] serverDescription = new TextView[1];

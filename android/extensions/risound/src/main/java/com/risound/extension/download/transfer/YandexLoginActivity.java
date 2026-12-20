@@ -20,6 +20,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import com.risound.extension.network.login.LoginWebPolicy;
+
 import app.revanced.extension.shared.Logger;
 
 /**
@@ -55,12 +57,18 @@ public final class YandexLoginActivity extends Activity {
             WebSettings settings = web.getSettings();
             settings.setJavaScriptEnabled(true);
             settings.setDomStorageEnabled(true);
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
             web.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                    return takeToken(request.getUrl());
+                    if (!request.isForMainFrame()) return false;
+                    Uri url = request.getUrl();
+                    if (takeToken(url)) return true;
+                    // Anything else is not opened, in the WebView or in another app.
+                    return !LoginWebPolicy.isAllowed(url.toString(), LoginWebPolicy.YANDEX_DOMAINS);
                 }
 
                 @Override
@@ -110,8 +118,10 @@ public final class YandexLoginActivity extends Activity {
 
     /** @return True if the address carried the token (or a refusal) and the page must not be opened. */
     private boolean takeToken(Uri url) {
+        // Only Yandex's own HTTPS callback may hand over a token: not another host, not a plain-text page.
+        if (done || url == null || !LoginWebPolicy.isYandexCallback(url.toString())) return false;
         String fragment = url.getEncodedFragment();
-        if (done || fragment == null || !fragment.contains("access_token=") && !fragment.contains("error=")) return false;
+        if (fragment == null || !fragment.contains("access_token=") && !fragment.contains("error=")) return false;
         done = true;
         Uri values = Uri.parse("risound://token?" + fragment);
         String token = values.getQueryParameter("access_token");

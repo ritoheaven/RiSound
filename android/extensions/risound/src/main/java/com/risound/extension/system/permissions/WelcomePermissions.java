@@ -154,6 +154,17 @@ public final class WelcomePermissions {
     }
 
     /**
+     * One tick of the lock countdown: counts the time the greeting was in front since the last tick and says whether
+     * another tick is needed. A tick after the screen is gone counts nothing and is not posted again: the dialog of a
+     * destroyed screen can still report itself shown.
+     */
+    static boolean countTick(long elapsed, boolean inFront, boolean dialogShowing, boolean activityGone) {
+        if (activityGone) return false;
+        if (inFront) WelcomeLock.spend(elapsed);
+        return dialogShowing && WelcomeLock.isLocked();
+    }
+
+    /**
      * The buttons stay locked for {@link WelcomeLock#LOCK_MS} of time spent in front of the greeting, with the seconds
      * left in their labels. Nothing else closes it: it is not cancelable, and Back and a tap outside do nothing.
      */
@@ -166,13 +177,28 @@ public final class WelcomePermissions {
             @Override
             public void run() {
                 long now = SystemClock.elapsedRealtime();
-                boolean inFront = dialog.isShowing() && dialog.getWindow() != null
+                boolean gone = activity.isDestroyed() || activity.isFinishing();
+                boolean showing = !gone && dialog.isShowing();
+                boolean inFront = showing && dialog.getWindow() != null
                         && dialog.getWindow().getDecorView().hasWindowFocus();
-                if (inFront) WelcomeLock.spend(now - last[0]);
+                boolean again = countTick(now - last[0], inFront, showing, gone);
                 last[0] = now;
-                if (!dialog.isShowing()) return; // the screen went away; the next greeting goes on from what is left
+                // A destroyed screen's dialog can still report itself as shown: the tick would then run
+                // for ever without spending time. The greeting of the screen made again goes on from what
+                // is left of the lock.
+                if (gone) {
+                    if (dialog.isShowing()) {
+                        try {
+                            dialog.dismiss();
+                        } catch (RuntimeException ignored) {
+                            // The window went away with the screen already.
+                        }
+                    }
+                    return;
+                }
+                if (!showing) return; // the screen went away; the next greeting goes on from what is left
                 labelButtons(dialog, askPermissions);
-                if (WelcomeLock.isLocked()) handler.postDelayed(this, 250);
+                if (again) handler.postDelayed(this, 250);
             }
         };
         handler.postDelayed(tick, 250);

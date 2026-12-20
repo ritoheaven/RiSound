@@ -12,15 +12,30 @@ set "JAVA_HOME=C:\Users\heavenrito\.gradle\jdks\jetbrains_s_r_o_-21-amd64-window
 set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
 set "PATH=%JAVA_HOME%\bin;%ANDROID_HOME%\platform-tools;%PATH%"
 
-set "APK_IN=local\apk\soundcloud-2026.11.05-arm64-merged.apk"
+set "APK_IN=local\apk\phone-12.04\sc-2026.12.04-arm64-merged.apk"
 set "APK_OUT=local\out\risound-debug.apk"
 set "CACHE_DIR=local\tmp_cache"
 set "KEYSTORE_PROPS=local\secrets\keystore.properties"
+
+rem Patch bundle is named from the single version source; fail closed when it cannot be read.
+set "VERSION_NAME="
+if exist "version.properties" (
+    for /f "usebackq tokens=1,2 delims==" %%A in ("version.properties") do (
+        if "%%A"=="VERSION_NAME" set "VERSION_NAME=%%B"
+    )
+)
+if not defined VERSION_NAME (
+    echo [Error] VERSION_NAME missing in version.properties
+    exit /b 1
+)
 
 if not exist "%APK_IN%" (
     echo [Error] Target SoundCloud APK not found: %APK_IN%
     exit /b 1
 )
+
+rem Fail closed: the merged APK must be the supported build, and the source splits must carry the pinned SoundCloud signer.
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\verify-soundcloud-apk.ps1" -MergedApk "%APK_IN%" -SplitDir "local\apk\phone-12.04" || exit /b 1
 
 if not exist "%KEYSTORE_PROPS%" (
     echo [Error] Keystore configuration not found: %KEYSTORE_PROPS%
@@ -46,18 +61,14 @@ if not exist "local\out" mkdir "local\out"
 if not exist "%CACHE_DIR%" mkdir "%CACHE_DIR%"
 
 echo [RiSound] 1/3 Compiling patches (tests skipped for fast build)...
-call "%~dp0gradlew.bat" :patches:buildAndroid -x test --console=plain || (
+call "%~dp0..\gradlew.bat" :patches:buildAndroid -x test --console=plain || (
     echo [Error] Gradle build failed.
     exit /b 1
 )
 
-set "RVP="
-for /f "delims=" %%F in ('dir /b /o:-d patches\build\libs\patches-*.rvp 2^>nul') do (
-    if not defined RVP set "RVP=patches\build\libs\%%F"
-)
-
-if not defined RVP (
-    echo [Error] No .rvp file found in patches\build\libs\
+set "RVP=patches\build\libs\patches-%VERSION_NAME%.rvp"
+if not exist "%RVP%" (
+    echo [Error] Patches bundle not found: %RVP%
     exit /b 1
 )
 
@@ -100,6 +111,7 @@ set "ADB_BIN=adb"
 if exist "%ANDROID_HOME%\platform-tools\adb.exe" set "ADB_BIN=%ANDROID_HOME%\platform-tools\adb.exe"
 
 set "FOUND_DEVICE=0"
+set "INSTALL_FAILED=0"
 for /f "skip=1 tokens=1,2" %%A in ('"%ADB_BIN%" devices') do (
     if "%%B"=="device" (
         set "FOUND_DEVICE=1"
@@ -109,12 +121,18 @@ for /f "skip=1 tokens=1,2" %%A in ('"%ADB_BIN%" devices') do (
             echo [RiSound] Successfully installed on %%A.
         ) else (
             echo [Warning] Installation failed on %%A.
+            set "INSTALL_FAILED=1"
         )
     )
 )
 
 if "%FOUND_DEVICE%"=="0" (
     echo [Info] No connected devices found. APK is ready at: %APK_OUT%
+)
+
+if "%INSTALL_FAILED%"=="1" (
+    echo [Error] Installation failed on one or more connected devices.
+    exit /b 1
 )
 
 echo [RiSound] Fast build workflow complete.

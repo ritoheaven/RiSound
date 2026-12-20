@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.theme
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.util.findInstructionIndicesReversed
 import app.risound.util.indexOfFirstInstruction
 import app.risound.util.indexOfFirstInstructionOrThrow
@@ -214,7 +215,7 @@ private fun MutableMethod.replaceSurfaceColourAt(index: Int) {
  * the same transparent colour, and the blurred cover behind a playlist's title is left out. Part of the theme patch.
  */
 val wallpaperSurfacesPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android")
+    compatibleWith(SOUNDCLOUD_PACKAGE)
 
     apply {
         fragmentViewCreatedMethod.apply {

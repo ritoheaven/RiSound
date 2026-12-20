@@ -12,7 +12,6 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.DisplayMetrics;
@@ -170,7 +169,7 @@ final class WallpaperPreviewScreen {
         // The controls keep clear of the status bar, a camera cut-out and the navigation bar.
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             int top = insets.getSystemWindowInsetTop();
-            if (android.os.Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+            if (insets.getDisplayCutout() != null) {
                 top = Math.max(top, insets.getDisplayCutout().getSafeInsetTop());
             }
             topBar.setPadding(topBar.getPaddingLeft(), top + dp(4), topBar.getPaddingRight(), topBar.getPaddingBottom());
@@ -184,10 +183,8 @@ final class WallpaperPreviewScreen {
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                window.getAttributes().layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            }
+            window.getAttributes().layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         dialog.setOnDismissListener(d -> {
             open = false;
@@ -369,16 +366,8 @@ final class WallpaperPreviewScreen {
 
                 values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
                 values.put(MediaStore.Images.Media.MIME_TYPE, mime);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RiSound");
-                    values.put(MediaStore.Images.Media.IS_PENDING, 1);
-                } else {
-                    File picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES);
-                    File risoundDir = new File(picturesDir, "RiSound");
-                    if (!risoundDir.exists()) risoundDir.mkdirs();
-                    File dest = new File(risoundDir, displayName);
-                    values.put(MediaStore.Images.Media.DATA, dest.getAbsolutePath());
-                }
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RiSound");
+                values.put(MediaStore.Images.Media.IS_PENDING, 1);
 
                 Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri != null) {
@@ -390,11 +379,9 @@ final class WallpaperPreviewScreen {
                             out.write(buf, 0, len);
                         }
                     }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        values.clear();
-                        values.put(MediaStore.Images.Media.IS_PENDING, 0);
-                        resolver.update(uri, values, null, null);
-                    }
+                    values.clear();
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                    resolver.update(uri, values, null, null);
                     try {
                         ui.activity.sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, uri));
                     } catch (Throwable ignored) {

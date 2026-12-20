@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,15 +34,21 @@ public final class LogFile {
     private static final String PREVIOUS_FILE_NAME = "risound-log.1.txt";
     private static final int MAX_FILE_BYTES = 1_000_000;
 
+    private static volatile Thread writerThread;
+
     /** A single thread keeps the lines in order and off the thread that logged them. */
     private static final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "risound-log");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
+        writerThread = thread;
         return thread;
     });
 
     private static final SimpleDateFormat TIME = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US);
+
+    /** Test seam: the directory the log files live in; null uses the app storage. */
+    static volatile File directory;
 
     private static volatile Boolean enabled;
 
@@ -73,6 +80,11 @@ public final class LogFile {
         enabled = value;
     }
 
+    /** Test seam: sets the cached setting when there is no Android context. */
+    static void setEnabledForTests(boolean value) {
+        enabled = value;
+    }
+
     /**
      * Appends one line. Does nothing while the setting is off, and never throws:
      * logging must not be able to break the app it logs.
@@ -101,6 +113,48 @@ public final class LogFile {
 
     /** @return The whole log, oldest lines first, or an empty string if nothing was written. */
     public static String read() {
+        return callOnWriter(LogFile::readNow, "");
+    }
+
+    public static void clear() {
+        callOnWriter(() -> {
+            clearNow();
+            return null;
+        }, null);
+    }
+
+    /** @return The size of the stored log in bytes. */
+    public static long size() {
+        return callOnWriter(LogFile::sizeNow, 0L);
+    }
+
+    /**
+     * Runs the operation on the writer thread, so it is ordered with the queued lines and with
+     * rotation instead of racing them. Waits for the queued lines, so a clear cannot be followed
+     * by writes that were queued before it, and a read never sees half a rotation.
+     * <p>
+     * Called from the writer thread itself it runs inline: waiting there would deadlock.
+     */
+    private static <T> T callOnWriter(Callable<T> operation, T fallback) {
+        if (Thread.currentThread() == writerThread) {
+            try {
+                return operation.call();
+            } catch (Exception ignored) {
+                return fallback;
+            }
+        }
+
+        try {
+            return writer.submit(operation).get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return fallback;
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private static String readNow() {
         StringBuilder text = new StringBuilder();
         for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
             File file = getFile(name);
@@ -123,7 +177,7 @@ public final class LogFile {
         return text.toString();
     }
 
-    public static void clear() {
+    private static void clearNow() {
         for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
             File file = getFile(name);
             if (file != null && file.exists() && !file.delete()) {
@@ -133,8 +187,7 @@ public final class LogFile {
         }
     }
 
-    /** @return The size of the stored log in bytes. */
-    public static long size() {
+    private static long sizeNow() {
         long size = 0;
         for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
             File file = getFile(name);
@@ -148,11 +201,15 @@ public final class LogFile {
             File file = getFile(FILE_NAME);
             if (file == null) return;
 
-            if (file.length() + line.getBytes(StandardCharsets.UTF_8).length > MAX_FILE_BYTES) {
+            // Rotate only an existing file. A first line larger than the cap has nothing to
+            // rotate, and renaming a missing file would fail and drop the line.
+            if (file.exists() && file.length() + line.getBytes(StandardCharsets.UTF_8).length > MAX_FILE_BYTES) {
                 File previous = getFile(PREVIOUS_FILE_NAME);
-                if (previous != null) {
-                    if (previous.exists() && !previous.delete()) return;
-                    if (!file.renameTo(previous)) return;
+                if (previous != null && (!previous.exists() || previous.delete())) {
+                    // Rotation is best effort: if the rename fails, the line is still appended
+                    // to the active file below. Retention may briefly exceed the cap, but
+                    // nothing is lost.
+                    file.renameTo(previous);
                 }
             }
 
@@ -165,6 +222,9 @@ public final class LogFile {
     }
 
     private static File getFile(String name) {
+        File override = directory;
+        if (override != null) return new File(override, name);
+
         Context context = Utils.peekContext();
         return context == null ? null : new File(context.getFilesDir(), name);
     }

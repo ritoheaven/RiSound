@@ -3,7 +3,6 @@ package com.risound.extension.system.debug;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
-import android.os.Build;
 import android.util.Log;
 
 import java.io.File;
@@ -99,7 +98,7 @@ public final class CrashLog {
                 text.append("==== crashes: unreadable, ").append(ex).append('\n');
             }
         }
-        if (Build.VERSION.SDK_INT >= 30) appendExitReasons(context, text);
+        appendExitReasons(context, text);
         return text.toString();
     }
 

@@ -4,10 +4,8 @@ import android.app.ActivityManager;
 import android.app.Application;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
-import android.os.Build;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 
 /** Private, cross-process markers. The launcher can open diagnostics even if the player process dies during startup. */
@@ -19,7 +17,7 @@ public final class RecoveryStartup {
 
     // Called immediately after ContextWrapper.attachBaseContext, before SoundCloud builds its application graph.
     public static boolean attach(Context context) {
-        String process = Build.VERSION.SDK_INT >= 28 ? Application.getProcessName() : legacyProcessName();
+        String process = Application.getProcessName();
         diagnostics = (context.getApplicationInfo().processName + ":risound_logs").equals(process);
         if (!diagnostics) {
             try {
@@ -31,24 +29,12 @@ public final class RecoveryStartup {
         return diagnostics;
     }
 
-    private static String legacyProcessName() {
-        try (FileInputStream in = new FileInputStream("/proc/self/cmdline")) {
-            StringBuilder name = new StringBuilder();
-            int b;
-            while ((b = in.read()) > 0) name.append((char) b);
-            return name.toString();
-        } catch (IOException ignored) {
-            return "";
-        }
-    }
-
     public static boolean isDiagnostics() {
         return diagnostics;
     }
 
     /** The last main-process exit on Android 11+. A native crash or ANR cannot call our Java handler. */
     static long unacknowledgedExit(Context context) {
-        if (Build.VERSION.SDK_INT < 30) return 0;
         try {
             for (ApplicationExitInfo exit : context.getSystemService(ActivityManager.class)
                     .getHistoricalProcessExitReasons(context.getPackageName(), 0, 12)) {

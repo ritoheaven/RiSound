@@ -1,6 +1,7 @@
 package app.risound.patches.soundcloud.misc.permissions
 
 import app.revanced.patcher.patch.resourcePatch
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.util.asSequence
 import org.w3c.dom.Element
 
@@ -9,7 +10,7 @@ import org.w3c.dom.Element
  * Part of the "RiSound" patch, not shown on its own.
  */
 val removePhonePermissionPatch = resourcePatch {
-    compatibleWith("com.soundcloud.android")
+    compatibleWith(SOUNDCLOUD_PACKAGE)
 
     apply {
         document("AndroidManifest.xml").use { document ->

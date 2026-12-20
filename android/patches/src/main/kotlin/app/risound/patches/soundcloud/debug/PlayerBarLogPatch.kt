@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.debug
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.risound.patches.soundcloud.player.TRACK_PAGE_PRESENTER
@@ -40,7 +41,7 @@ private val BytecodePatchContext.playStatePlayerPageMethod by gettingFirstMethod
 val playerBarLogPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // The range form is required: these methods use dozens of registers, and a plain

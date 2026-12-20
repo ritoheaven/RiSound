@@ -170,28 +170,75 @@ public final class AutoplayQueue {
      * track (SoundCloud's {@code PlayQueueFactory.reapplyAnyItemsExplicitlyAdded}), ahead of the rest of the new list.
      * Only the places after the playing one are touched, so the playing track keeps its number. Main thread only.
      *
-     * @return How many items were taken out.
+     * @return The items taken out, in their order, to put back if the new queue is not started.
      */
-    static int removeAdded() {
+    static Removed removeAdded() {
         Object manager = queueManager.get();
-        if (manager == null) return 0;
+        if (manager == null) return Removed.NONE;
+        List<Object> entries = null;
+        List<Integer> places = new ArrayList<>();
+        List<Object> items = new ArrayList<>();
         try {
             Object queue = queueOf(manager);
             int position = positionOf(manager);
-            List<?> entries = (List<?>) queue.getClass().getMethod("getEntries").invoke(queue);
-            int removed = 0;
+            @SuppressWarnings("unchecked")
+            List<Object> queueEntries = (List<Object>) queue.getClass().getMethod("getEntries").invoke(queue);
+            entries = queueEntries;
             synchronized (entries) {
                 for (int index = entries.size() - 1; index > position; index--) {
                     if (!isAddedByUser(Getters.get(entries.get(index), "getPlayQueueItem"))) continue;
-                    entries.remove(index);
-                    removed++;
+                    items.add(0, entries.remove(index));
+                    places.add(0, index);
                 }
             }
-            return removed;
         } catch (Exception ex) {
             Logger.printException(() -> "Autoplay: could not take the added tracks out of the queue", ex);
-            return 0;
         }
+        if (entries == null) return Removed.NONE;
+        int[] placesArray = new int[places.size()];
+        for (int i = 0; i < placesArray.length; i++) placesArray[i] = places.get(i);
+        return new Removed(entries, placesArray, items.toArray());
+    }
+
+    /**
+     * The waiting explicit items {@link #removeAdded()} took out of the queue, with their places: they go back if
+     * the wave's queue is not started.
+     */
+    static final class Removed {
+        private static final Removed NONE = new Removed(null, new int[0], new Object[0]);
+        private final List<Object> entries;
+        private final int[] places;
+        private final Object[] items;
+
+        private Removed(List<Object> entries, int[] places, Object[] items) {
+            this.entries = entries;
+            this.places = places;
+            this.items = items;
+        }
+
+        int count() {
+            return items.length;
+        }
+
+        /**
+         * Puts the items back where they were, into the list they were taken from: when the player has replaced that
+         * queue already, this changes nothing that plays.
+         */
+        void restore() {
+            if (items.length == 0) return;
+            synchronized (entries) {
+                putBack(entries, places, items);
+            }
+        }
+    }
+
+    /**
+     * Puts entries taken from a list back at their places, oldest place first: a place is the index the entry had
+     * before the entries after it were taken, so the earlier ones must be back first. A place past the end (the list
+     * changed since) puts the entry last.
+     */
+    static void putBack(List<Object> entries, int[] places, Object[] items) {
+        for (int i = 0; i < places.length; i++) entries.add(Math.min(places[i], entries.size()), items[i]);
     }
 
     /**

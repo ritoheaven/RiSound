@@ -38,14 +38,12 @@ public final class AtomicFiles {
      */
     public static void replace(File from, File to) throws IOException {
         if (!from.isFile()) throw new IOException("Nothing to move: " + from.getName());
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
-            try {
-                java.nio.file.Files.move(from.toPath(), to.toPath(),
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-                return;
-            } catch (IOException | UnsupportedOperationException ex) {
-                // A file system without an atomic move: the rename below.
-            }
+        try {
+            java.nio.file.Files.move(from.toPath(), to.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            return;
+        } catch (IOException | UnsupportedOperationException ex) {
+            // A file system without an atomic move: the rename below.
         }
         if (from.renameTo(to)) return;
         File aside = new File(to.getPath() + ".old");

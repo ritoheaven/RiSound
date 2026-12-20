@@ -96,9 +96,7 @@ public final class HomeGreeting extends LinearLayout {
         title.setIncludeFontPadding(false);
         // Wide heading fonts (Unbounded) shrink to keep the question on one line.
         title.setMaxLines(1);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            title.setAutoSizeTextTypeUniformWithConfiguration(20, 32, 1, TypedValue.COMPLEX_UNIT_SP);
-        }
+        title.setAutoSizeTextTypeUniformWithConfiguration(20, 32, 1, TypedValue.COMPLEX_UNIT_SP);
         LayoutParams titleParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dp(4);
         addView(title, titleParams);
@@ -128,7 +126,7 @@ public final class HomeGreeting extends LinearLayout {
     private static Typeface font(Context context, String name) {
         try {
             int id = AppResources.identifier(context, name, "font");
-            if (id != 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            if (id != 0) {
                 return context.getResources().getFont(id);
             }
         } catch (Exception ex) {

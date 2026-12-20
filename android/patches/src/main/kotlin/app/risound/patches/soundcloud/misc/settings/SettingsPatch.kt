@@ -12,13 +12,16 @@ import app.revanced.patcher.extensions.replaceInstruction
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.applicationOnCreateMethod
 import app.risound.patches.soundcloud.misc.extension.sharedExtensionPatch
 import app.risound.patches.soundcloud.misc.hooks.GuardExit
 import app.risound.patches.soundcloud.misc.hooks.insertGuard
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
+import app.risound.patches.soundcloud.misc.manifest.insertBeforeApplication
 import app.risound.util.ResourceGroup
+import app.risound.util.asSequence
 import app.risound.util.copyResources
 import app.risound.util.getNode
 import app.risound.util.indexOfFirstInstructionOrThrow
@@ -52,6 +55,25 @@ private val settingsActivityPatch = resourcePatch {
                 "android:theme" to "@style/SoundcloudAppTheme",
                 "android:configChanges" to "orientation|screenSize|uiMode",
             )
+
+            // Permissions used by the extension; avoid duplicates in the patched host manifest.
+            val permissions = listOf(
+                "android.permission.ACCESS_NETWORK_STATE",
+                "android.permission.VIBRATE",
+                "android.permission.POST_NOTIFICATIONS",
+            )
+            val manifest = document.getNode("manifest") as Element
+            val declared = manifest
+                .getElementsByTagName("uses-permission").asSequence()
+                .map { (it as Element).getAttribute("android:name") }
+                .toSet()
+            permissions.filterNot(declared::contains).forEach { permission ->
+                document.insertBeforeApplication(
+                    document.createElement("uses-permission").apply {
+                        setAttribute("android:name", permission)
+                    },
+                )
+            }
         }
     }
 }
@@ -90,11 +112,14 @@ private val updaterResourcePatch = resourcePatch {
             manifest.setAttribute("android:versionCode", (380000 + app.risound.patches.RiSoundVersion.VERSION_CODE).toString())
 
             // Allow requesting installation of APK packages for OTA updater
-            val permission = document.createElement("uses-permission")
-            permission.setAttribute("android:name", "android.permission.REQUEST_INSTALL_PACKAGES")
-            manifest.appendChild(permission)
+            document.insertBeforeApplication(
+                document.createElement("uses-permission").apply {
+                    setAttribute("android:name", "android.permission.REQUEST_INSTALL_PACKAGES")
+                },
+            )
 
-            // Register FileProvider for secure APK installation
+            // Register FileProvider for secure APK installation. UpdateChecker asks for
+            // "<package>.risound.fileprovider": unique next to the host's own "<package>.fileprovider".
             val provider = document.addApplicationComponent(
                 "provider",
                 "android:name" to "androidx.core.content.FileProvider",
@@ -114,7 +139,7 @@ private val updaterResourcePatch = resourcePatch {
 val settingsPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch, settingsActivityPatch, settingsIconsResourcePatch, updaterResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         settingsScreenContentMethod.apply {

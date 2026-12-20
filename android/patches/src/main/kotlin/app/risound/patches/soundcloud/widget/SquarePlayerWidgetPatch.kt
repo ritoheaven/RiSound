@@ -1,7 +1,9 @@
 package app.risound.patches.soundcloud.widget
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
+import app.risound.patches.soundcloud.misc.manifest.insertBeforeApplication
 import app.risound.patches.soundcloud.misc.resources.ensureValuesFile
 import app.risound.util.ResourceGroup
 import app.risound.util.asSequence
@@ -67,14 +69,15 @@ private val squarePlayerWidgetResourcePatch = resourcePatch {
         }
 
         document("AndroidManifest.xml").use { document ->
-            val manifest = document.documentElement
             val hasVibrate = document.getElementsByTagName("uses-permission").asSequence()
                 .map { it as org.w3c.dom.Element }
                 .any { it.getAttribute("android:name") == "android.permission.VIBRATE" }
             if (!hasVibrate) {
-                manifest.appendChild(document.createElement("uses-permission").apply {
-                    setAttribute("android:name", "android.permission.VIBRATE")
-                })
+                document.insertBeforeApplication(
+                    document.createElement("uses-permission").apply {
+                        setAttribute("android:name", "android.permission.VIBRATE")
+                    },
+                )
             }
 
             val receiver = document.addApplicationComponent(
@@ -108,7 +111,7 @@ private val squarePlayerWidgetResourcePatch = resourcePatch {
 val squarePlayerWidgetPatch = bytecodePatch {
     dependsOn(squarePlayerWidgetResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         pushPlayerWidgetMethod.addInstruction(

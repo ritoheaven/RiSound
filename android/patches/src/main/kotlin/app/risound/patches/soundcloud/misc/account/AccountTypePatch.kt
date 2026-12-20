@@ -2,6 +2,7 @@ package app.risound.patches.soundcloud.misc.account
 
 import app.revanced.patcher.patch.resourcePatch
 import app.risound.patches.all.misc.packagename.setOrGetFallbackPackageName
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.resources.findString
 import app.risound.patches.soundcloud.misc.resources.findStringOrNull
 
@@ -10,7 +11,7 @@ private const val ORIGINAL_AUTHORITY = "com.soundcloud.android.provider.ScConten
 
 /** Change account type: Uses a separate Android account type, so the app can sign in while the original SoundCloud app is installed. Required with "Change package name". Part of the "RiSound" patch, not shown on its own. */
 val accountTypePatch = resourcePatch {
-    compatibleWith("com.soundcloud.android")
+    compatibleWith(SOUNDCLOUD_PACKAGE)
 
     apply {
         // Named after the final package: "com.risound.app.account" for the usual build, another one

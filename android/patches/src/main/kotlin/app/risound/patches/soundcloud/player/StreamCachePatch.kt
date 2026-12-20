@@ -7,6 +7,7 @@ import app.revanced.patcher.name
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.returnType
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.GuardExit
 import app.risound.patches.soundcloud.misc.hooks.insertGuard
@@ -33,7 +34,7 @@ private val BytecodePatchContext.openCacheMethod by gettingFirstMethodDeclarativ
 val streamCachePatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // A size set by the user replaces the default one; the size is a long, so the guard returns it from a pair.

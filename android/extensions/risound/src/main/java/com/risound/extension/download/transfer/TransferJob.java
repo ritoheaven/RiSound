@@ -134,10 +134,9 @@ public final class TransferJob {
         phase = Phase.READING;
         changed();
         Context context = Utils.getContext();
-        if (context != null) {
-            ForegroundWork.begin(context, text("Перенос ", "Transfer ") + source.fromName(), status());
-        }
-        Thread thread = new Thread(() -> run(link, like, like && daily), "RiSound transfer");
+        long foregroundToken = context == null ? 0 : ForegroundWork.begin(
+                context, text("Перенос ", "Transfer ") + source.fromName(), status());
+        Thread thread = new Thread(() -> run(link, like, like && daily, foregroundToken), "RiSound transfer");
         worker = thread;
         thread.start();
         return true;
@@ -176,7 +175,7 @@ public final class TransferJob {
         if (thread != null) thread.interrupt();
     }
 
-    private static void run(TransferLink link, boolean like, boolean daily) {
+    private static void run(TransferLink link, boolean like, boolean daily, long foregroundToken) {
         // Its own source, not the static one: a new transfer may start while this one still tells of its end.
         TransferSource from = link.source();
         try {
@@ -272,7 +271,7 @@ public final class TransferJob {
             // stay and start() would refuse every later transfer until the app is restarted.
             if (mine && isRunning()) fail(from, text("Перенос не удался", "The transfer failed"));
             Context context = Utils.getContext();
-            if (context != null && !isRunning()) ForegroundWork.end(context);
+            if (context != null && !isRunning()) ForegroundWork.end(context, foregroundToken);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.risound.extension.ui.settings.framework;
 
+import android.annotation.SuppressLint;
 import android.view.Gravity;
 import android.widget.TextView;
 
@@ -9,6 +10,7 @@ import com.risound.extension.system.shared.ui.DesignTokens;
  * The small accent title above a card ("ТЕМА", "ОБОИ"). A {@link SettingsPage} starts a new card after it. Made by
  * SettingsUi.createSubHeading.
  */
+@SuppressLint("AppCompatCustomView") // Programmatic-only view; never inflated by AppCompat from XML.
 final class GroupHeading extends TextView {
     GroupHeading(SettingsUi ui, String label) {
         super(ui.activity);

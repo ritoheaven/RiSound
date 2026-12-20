@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.theme
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.patcher.definingClass
@@ -112,7 +113,7 @@ private fun MutableMethod.cardOnFirstCallResult(callClass: String, callName: Str
  * The idea is KayLight2's (github.com/KayLight2/arsound, branch feature/cards-and-borders).
  */
 val cardSurfacesPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         swipeCellMethod.apply {

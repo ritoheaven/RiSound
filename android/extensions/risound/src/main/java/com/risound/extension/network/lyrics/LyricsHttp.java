@@ -33,6 +33,10 @@ final class LyricsHttp {
     private static final long REQUEST_GAP_MS = 300;
     private static final int MAX_ATTEMPTS = 3;
     private static final long MAX_RETRY_WAIT_MS = 3_000;
+    /** The most a lyrics answer may be: the texts are small, and a runaway answer must not fill the memory. */
+    private static final int MAX_BODY_BYTES = 2 * 1024 * 1024;
+    /** The most of an error answer that is read for the log. */
+    private static final int MAX_SAMPLE_BYTES = 512;
 
     private static final Object PACE = new Object();
     private static long lastRequest;
@@ -71,7 +75,7 @@ final class LyricsHttp {
                     drain(connection.getErrorStream());
                     return null;
                 }
-                if (code == 200) return read(connection.getInputStream());
+                if (code == 200) return read(connection.getInputStream(), MAX_BODY_BYTES, true);
                 String refusal = sample(connection.getErrorStream());
                 if (code == 429 || code / 100 == 5) {
                     Logger.printInfo(() -> "Lyrics: HTTP " + code + " from " + url + ", server "
@@ -143,12 +147,24 @@ final class LyricsHttp {
         if (wait > 0) Pause.cancellable(wait, watch);
     }
 
-    private static String read(InputStream stream) throws IOException {
+    /**
+     * Reads at most {@code limit} bytes of a reply as UTF-8: a longer successful reply is an error, a longer one that
+     * is only sampled for the log is cut. An answer is never read whole just to throw most of it away.
+     */
+    static String read(InputStream stream, int limit, boolean failIfLonger) throws IOException {
         try (InputStream input = stream) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             int count;
-            while ((count = input.read(buffer)) > 0) output.write(buffer, 0, count);
+            while ((count = input.read(buffer)) > 0) {
+                int room = limit - output.size();
+                if (count > room) {
+                    if (failIfLonger) throw new IOException("The lyrics answer is longer than " + limit + " bytes");
+                    output.write(buffer, 0, Math.max(0, room));
+                    break;
+                }
+                output.write(buffer, 0, count);
+            }
             return output.toString(StandardCharsets.UTF_8.name());
         }
     }
@@ -157,7 +173,7 @@ final class LyricsHttp {
     private static String sample(InputStream stream) {
         if (stream == null) return "";
         try {
-            String body = read(stream).replaceAll("\\s+", " ").trim();
+            String body = read(stream, MAX_SAMPLE_BYTES, false).replaceAll("\\s+", " ").trim();
             return body.length() > 200 ? body.substring(0, 200) : body;
         } catch (IOException ex) {
             return "";
@@ -167,7 +183,7 @@ final class LyricsHttp {
     private static void drain(InputStream stream) {
         if (stream == null) return;
         try {
-            read(stream);
+            read(stream, MAX_SAMPLE_BYTES, false);
         } catch (IOException ignored) {
             // The reply is not wanted.
         }

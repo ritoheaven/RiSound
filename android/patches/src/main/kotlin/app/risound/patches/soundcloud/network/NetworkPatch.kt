@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.network
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.wrapEveryReturn
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
@@ -48,7 +49,7 @@ private val BytecodePatchContext.dataDomeChallengeStartMethod by gettingFirstMet
 val networkPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // Ask before the bot protection check screen opens over the app.

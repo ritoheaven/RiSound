@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.download
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.addInstructions
@@ -12,8 +13,8 @@ import app.revanced.patcher.gettingFirstMethodDeclaratively
 import app.revanced.patcher.name
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.patch.resourcePatch
-import app.risound.util.getNode
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
+import app.risound.patches.soundcloud.misc.manifest.insertBeforeApplication
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.risound.util.indexOfFirstInstructionReversedOrThrow
@@ -28,18 +29,18 @@ private val downloadPermissionPatch = resourcePatch {
     apply {
         document("AndroidManifest.xml").use { document ->
             // Allows downloads without a system notification.
-            document.getNode("manifest").appendChild(
+            document.insertBeforeApplication(
                 document.createElement("uses-permission").apply {
                     setAttribute("android:name", "android.permission.DOWNLOAD_WITHOUT_NOTIFICATION")
                 },
             )
             // Reads tracks downloaded before a reinstall, which no longer belong to the app.
-            document.getNode("manifest").appendChild(
+            document.insertBeforeApplication(
                 document.createElement("uses-permission").apply {
                     setAttribute("android:name", "android.permission.READ_MEDIA_AUDIO")
                 },
             )
-            document.getNode("manifest").appendChild(
+            document.insertBeforeApplication(
                 document.createElement("uses-permission").apply {
                     setAttribute("android:name", "android.permission.READ_EXTERNAL_STORAGE")
                     setAttribute("android:maxSdkVersion", "32")
@@ -47,7 +48,7 @@ private val downloadPermissionPatch = resourcePatch {
             )
             // Before Android 10 a file is written into Music by its path, which needs this permission. Newer
             // systems write through the media store and ask for nothing.
-            document.getNode("manifest").appendChild(
+            document.insertBeforeApplication(
                 document.createElement("uses-permission").apply {
                     setAttribute("android:name", "android.permission.WRITE_EXTERNAL_STORAGE")
                     setAttribute("android:maxSdkVersion", "28")
@@ -92,7 +93,7 @@ private val BytecodePatchContext.offlinePropertiesProviderConstructorMethod by g
 val downloadTrackPatch = bytecodePatch {
     dependsOn(settingsPatch, downloadPermissionPatch, downloadsSearchPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // Legacy Downloads screen (removed in SoundCloud 2026.12 in favour of DownloadsV2).

@@ -3,6 +3,7 @@ package com.risound.extension.audio.player;
 import com.soundcloud.android.playback.session.PlayState;
 
 import java.lang.reflect.Method;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import app.revanced.extension.shared.Utils;
@@ -79,7 +80,7 @@ public final class CurrentPlayState {
         } catch (Throwable ignored) {
             for (Method m : now.getClass().getMethods()) {
                 if (m.getParameterTypes().length == 0 && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {
-                    String name = m.getName().toLowerCase();
+                    String name = m.getName().toLowerCase(Locale.ROOT);
                     if (name.contains("play") || name.contains("buffer")) {
                         try {
                             Object res = m.invoke(now);

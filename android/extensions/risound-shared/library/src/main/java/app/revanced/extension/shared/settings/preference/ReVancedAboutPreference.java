@@ -78,10 +78,13 @@ public class ReVancedAboutPreference extends Preference {
                 backgroundColorHex, foregroundColorHex, foregroundColorHex));
 
         if (isNetworkConnected) {
-            builder.append("<img style=\"width: 100px; height: 100px;\" "
-                    // Hide the image if it does not load.
-                    + "onerror=\"this.style.display='none';\" "
-                    + "src=\"").append(AboutLinksRoutes.aboutLogoUrl).append("\" />");
+            String logoUrl = HtmlEscaper.safeHttpUrl(AboutLinksRoutes.aboutLogoUrl);
+            if (!logoUrl.isEmpty()) {
+                builder.append("<img style=\"width: 100px; height: 100px;\" ")
+                        // Hide the image if it does not load.
+                        .append("onerror=\"this.style.display='none';\" ")
+                        .append("src=\"").append(HtmlEscaper.escape(logoUrl)).append("\" />");
+            }
         }
 
         String patchesVersion = Utils.getPatchesReleaseVersion();
@@ -114,8 +117,14 @@ public class ReVancedAboutPreference extends Preference {
 
         builder.append("<div>");
         for (WebLink link : aboutLinks) {
+            String url = HtmlEscaper.safeHttpUrl(link.url);
+            if (url.isEmpty()) {
+                continue;
+            }
             builder.append("<div style=\"margin-bottom: 20px;\">");
-            builder.append(String.format("<a href=\"%s\">%s</a>", link.url, link.name));
+            builder.append("<a href=\"").append(HtmlEscaper.escape(url)).append("\">")
+                    .append(HtmlEscaper.escape(link.name))
+                    .append("</a>");
             builder.append("</div>");
         }
         builder.append("</div>");
@@ -373,5 +382,52 @@ class AboutLinksRoutes {
         }
 
         return NO_CONNECTION_STATIC_LINKS;
+    }
+}
+
+/**
+ * Escaping helpers for HTML built from remote values.
+ */
+final class HtmlEscaper {
+    private HtmlEscaper() {
+    }
+
+    /**
+     * Escapes text so it is inert as HTML text content or as a quoted attribute value.
+     */
+    static String escape(@Nullable String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder(text.length() + 16);
+        for (int i = 0, length = text.length(); i < length; i++) {
+            char c = text.charAt(i);
+            switch (c) {
+                case '&' -> builder.append("&amp;");
+                case '<' -> builder.append("&lt;");
+                case '>' -> builder.append("&gt;");
+                case '"' -> builder.append("&quot;");
+                case '\'' -> builder.append("&#39;");
+                default -> builder.append(c);
+            }
+        }
+        return builder.toString();
+    }
+
+    /**
+     * Returns the trimmed URL if it is an http(s) URL, otherwise an empty string.
+     * The about dialog renders API supplied URLs in a JavaScript enabled WebView,
+     * so script-capable schemes such as {@code javascript:} must never reach the HTML.
+     */
+    static String safeHttpUrl(@Nullable String url) {
+        if (url == null) {
+            return "";
+        }
+        String trimmed = url.trim();
+        if (trimmed.regionMatches(true, 0, "https://", 0, 8)
+                || trimmed.regionMatches(true, 0, "http://", 0, 7)) {
+            return trimmed;
+        }
+        return "";
     }
 }

@@ -7,6 +7,7 @@ import app.revanced.patcher.parameterTypes
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.returnType
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.GuardExit
 import app.risound.patches.soundcloud.misc.hooks.insertGuard
@@ -115,7 +116,7 @@ private val BytecodePatchContext.bannerSectionsMethod by gettingFirstMethodDecla
 val playbackAdsPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         val isAdsBlocked = "invoke-static { }, $EXTENSION_CLASS_DESCRIPTOR->isAdsBlocked()Z"

@@ -20,6 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.network.network.RegionGuard;
 import com.risound.extension.network.network.StreamText;
 
 /**
@@ -481,6 +482,7 @@ public final class PlayerCipher {
     //region Networking
 
     private static String httpGet(String url, long timeoutMs) throws IOException {
+        RegionGuard.throwIfBlockedAnyHost();
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod("GET");

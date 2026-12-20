@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.widget
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.revanced.patcher.definingClass
@@ -44,7 +45,7 @@ private val BytecodePatchContext.likesWidgetImageFileMethod by gettingFirstMetho
 val likesWidgetPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // The cover files come from WidgetImages.find instead of ImageFileFinder.b(context, url): the finder object

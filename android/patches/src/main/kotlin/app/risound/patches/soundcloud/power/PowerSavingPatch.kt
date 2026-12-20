@@ -13,6 +13,7 @@ import app.revanced.patcher.method
 import app.revanced.patcher.name
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.risound.patches.soundcloud.player.playerPlayMethod
@@ -47,7 +48,7 @@ private val BytecodePatchContext.updateWakeAndWifiLockMethod by gettingFirstMeth
 val powerSavingPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         playerPlayMethod.addInstruction(

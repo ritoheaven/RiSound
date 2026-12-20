@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 import app.risound.shaded.newpipe.extractor.MediaFormat;
 import app.risound.shaded.newpipe.extractor.stream.AudioStream;
 import app.revanced.extension.shared.Utils;
+import com.risound.extension.network.network.RegionGuard;
 import com.risound.extension.network.network.StreamText;
 
 /**
@@ -138,6 +139,7 @@ final class YouTubeWebPlayer {
     }
 
     private static JSONObject postPlayerRequest(JSONObject body, String version, String visitorData, String cookies) throws Exception {
+        RegionGuard.throwIfBlockedAnyHost();
         HttpURLConnection connection = (HttpURLConnection)
                 new URL(MUSIC_ORIGIN + "/youtubei/v1/player?prettyPrint=false").openConnection();
         connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -177,6 +179,7 @@ final class YouTubeWebPlayer {
     }
 
     private static MusicPage musicPage(String cookies) throws Exception {
+        RegionGuard.throwIfBlockedAnyHost();
         HttpURLConnection connection = (HttpURLConnection) new URL(MUSIC_ORIGIN + "/").openConnection();
         connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
         connection.setReadTimeout(READ_TIMEOUT_MS);

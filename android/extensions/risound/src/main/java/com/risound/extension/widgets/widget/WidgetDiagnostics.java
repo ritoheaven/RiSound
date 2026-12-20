@@ -279,7 +279,7 @@ public final class WidgetDiagnostics {
 
     private static void logProcessStart(Application application) {
         try {
-            String process = Build.VERSION.SDK_INT >= 28 ? Application.getProcessName() : "";
+            String process = Application.getProcessName();
             boolean main = process == null || process.isEmpty() || process.equals(application.getPackageName());
             List<String> starts = describeStarts(application, 1);
             String line = "process start: " + (main ? "main process" : process) + ", pid " + Process.myPid()
@@ -323,11 +323,11 @@ public final class WidgetDiagnostics {
             text.append(", ignores battery optimisation ").append(power.isIgnoringBatteryOptimizations(context.getPackageName()));
         }
         ActivityManager activities = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-        if (activities != null && Build.VERSION.SDK_INT >= 28) {
+        if (activities != null) {
             text.append(", background restricted ").append(activities.isBackgroundRestricted());
         }
         UsageStatsManager usage = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
-        if (usage != null && Build.VERSION.SDK_INT >= 28) {
+        if (usage != null) {
             text.append(", standby bucket ").append(usage.getAppStandbyBucket())
                     .append(" (10 active, 20 working, 30 frequent, 40 rare, 45 restricted)");
         }
@@ -410,7 +410,7 @@ public final class WidgetDiagnostics {
         if (home == null || home.activityInfo == null) return "not found";
         String name = home.activityInfo.packageName;
         PackageInfo info = packages.getPackageInfo(name, 0);
-        return name + " " + info.versionName + " (" + (Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode) + ")";
+        return name + " " + info.versionName + " (" + info.getLongVersionCode() + ")";
     }
 
     /**

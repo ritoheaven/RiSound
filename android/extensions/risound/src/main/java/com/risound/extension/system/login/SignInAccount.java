@@ -4,7 +4,6 @@ import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.app.Activity;
 import android.content.Context;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.UserManager;
 
@@ -103,7 +102,7 @@ public final class SignInAccount {
         try {
             Context context = Utils.getContext();
             UserManager users = context == null ? null : (UserManager) context.getSystemService(Context.USER_SERVICE);
-            if (users != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            if (users != null) {
                 text.append(", user unlocked ").append(users.isUserUnlocked());
             }
         } catch (RuntimeException ignored) {

@@ -62,10 +62,10 @@ final class DownloadAdoption {
                 Logger.printInfo(() -> "Download index: no tracks to take over among " + byTrack.size() + " named by id");
                 return 0;
             }
-            DownloadTrackPatch.rememberAdopted(found);
-            Logger.printInfo(() -> "Download index: took over the files of " + found.size() + " tracks");
-            DownloadProgress.onFilesChanged();
-            return found.size();
+            Map<String, DownloadLocation.Row> accepted = DownloadTrackPatch.rememberAdopted(found);
+            Logger.printInfo(() -> "Download index: took over the files of " + accepted.size() + " tracks");
+            if (!accepted.isEmpty()) DownloadProgress.onFilesChanged();
+            return accepted.size();
         }
     }
 

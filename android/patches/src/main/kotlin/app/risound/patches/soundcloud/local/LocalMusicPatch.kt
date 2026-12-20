@@ -1,6 +1,7 @@
 package app.risound.patches.soundcloud.local
 
 import app.risound.patches.soundcloud.download.downloadTrackPatch
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
@@ -46,7 +47,7 @@ private val importActivityPatch = resourcePatch {
             // manifest already asks for FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC.
             document.addApplicationComponent(
                 "service",
-                "android:name" to "com.risound.extension.system.shared.ForegroundWork",
+                "android:name" to "com.risound.extension.system.shared.work.ForegroundWork",
                 "android:exported" to "false",
                 "android:foregroundServiceType" to "dataSync",
             )
@@ -90,5 +91,5 @@ val localMusicPatch = bytecodePatch {
         savedPlaylistsPatch,
     )
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 }

@@ -12,8 +12,8 @@
  * <p>Classes:
  * <ul>
  * <li>{@code SettingsScreen} - one screen; the Activity only shows it and passes on back, resume and results.
- * {@code ScrollingScreen} - a screen that is a list under a toolbar; {@code SectionScreen} - a screen of rows under
- * its own title, also read by the search off screen.</li>
+ * {@code ScrollingScreen} - a screen that is a list under a toolbar, and the one shared gate for the two data-reset
+ * entrypoints; {@code SectionScreen} - a screen of rows under its own title, also read by the search off screen.</li>
  * <li>{@code SettingsUi} - the views the screens are made of (rows, sliders, buttons, the toolbar); every look is
  * taken from the SoundCloud resources by name. {@code SettingsPage} - the list of a screen: puts every run of
  * {@code CardItem}s into a {@code SettingsGroup} card. {@code SettingsGroup} - the card itself; {@code CardSurface}

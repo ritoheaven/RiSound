@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import app.revanced.extension.shared.Logger;
+import com.risound.extension.network.network.RegionGuard;
 import com.risound.extension.network.network.StreamText;
 
 /**
@@ -589,6 +590,7 @@ public final class PoTokenWebView {
         // the main thread.
         new Thread(() -> {
             try {
+                RegionGuard.throwIfBlockedAnyHost();
                 HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
                 try {
                     connection.setRequestMethod("POST");

@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.UriPermission;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.DocumentsContract;
 
 import java.util.Set;
@@ -46,13 +45,11 @@ public final class DownloadFolder {
         return DownloadLocation.current().isAvailable(context);
     }
 
-    /** The system's folder picker, opened at the chosen folder (Android 8 and later) or at Music. */
+    /** The system's folder picker, opened at the chosen folder. */
     public static Intent pickerIntent() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
                 .addFlags(GRANT | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DownloadLocation.current().pickerStart());
-        }
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DownloadLocation.current().pickerStart());
         return intent;
     }
 

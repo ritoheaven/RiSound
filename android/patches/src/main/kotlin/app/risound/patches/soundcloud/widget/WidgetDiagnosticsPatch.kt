@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.widget
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
 import app.revanced.patcher.patch.resourcePatch
@@ -72,7 +73,7 @@ private val BytecodePatchContext.providerReceiveMethod by gettingFirstMethodDecl
 val widgetDiagnosticsPatch = bytecodePatch {
     dependsOn(widgetRelayResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // The three buttons that send a broadcast (pause, previous, next) are built by PendingIntent.getBroadcast; each call

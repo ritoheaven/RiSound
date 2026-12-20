@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.widget
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.risound.util.findInstructionIndicesReversed
@@ -44,7 +45,7 @@ private val BytecodePatchContext.playerWidgetViewsMethod by gettingFirstMethodDe
 val playerWidgetHeartPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // The extension finds the cover by its type: it has to be the only bitmap the builder holds.

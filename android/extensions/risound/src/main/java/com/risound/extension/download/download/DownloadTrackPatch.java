@@ -560,6 +560,9 @@ public final class DownloadTrackPatch {
         // for started before it ended, a start that then failed marked the playlist downloaded.
         if (!starting.add(trackId)) return awaitOtherStart(trackId);
         try {
+            // On its way already (a job queued from the menu or another list, or one still there from before the app
+            // was closed): a second DownloadManager job would download the same track again under another name.
+            if (isDownloadPending(trackId) || getDownloadState(context, trackId) == DownloadState.IN_PROGRESS) return true;
             if (source == null || !source.isFresh()) source = resolveSource(trackId);
             // A DRM or subscription track is handed to SoundCloud's own offline download; RiSound cannot save it.
             if (goesToNativeOffline(source.status)) {
@@ -599,11 +602,15 @@ public final class DownloadTrackPatch {
         }
 
         // The file is downloaded (HLS: decrypted and packed) by the app itself, which takes time and CPU.
-        if (!DownloadProgress.tryBeginAssembly(trackId, playlistId)) {
-            if (notify) showToast(context, text("Этот трек уже скачивается", "This track is already downloading"));
-            return;
+        synchronized (DOWNLOADS_LOCK) {
+            if (!DownloadProgress.tryBeginAssembly(trackId, playlistId)) {
+                if (notify) showToast(context, text("Этот трек уже скачивается", "This track is already downloading"));
+                return;
+            }
+            // A mark left by the deletion of an assembly that already ended is not about this one. Cleared under the
+            // lock: a deletion of this assembly marks it after this, and is not cleared by it.
+            cancelledAssemblies.remove(trackId);
         }
-        cancelledAssemblies.remove(trackId);
         if (notify) {
             announced.add(trackId);
             showToast(context, singleFile
@@ -641,11 +648,16 @@ public final class DownloadTrackPatch {
                 // An error (out of memory on a weak phone) would end the whole app together with the pool thread.
                 Logger.printException(() -> "Could not assemble " + trackId, ex);
             } finally {
-                if (cancelledAssemblies.remove(trackId)) {
+                // The decision and the record write are made under the lock a deletion takes: a deletion cannot come
+                // between them and be followed by the record of this assembly.
+                DownloadIndex.Ref completed = saved;
+                boolean deleted = finishAssembly(trackId, () -> {
+                    if (completed != null) rememberDownload(trackId, completed, -1, null);
+                });
+                if (deleted) {
                     // The user deleted the track while it was queued or assembled: no file, and no "failed" either.
                     if (saved != null) DownloadIndex.delete(context, saved);
                 } else if (saved != null) {
-                    rememberDownload(trackId, saved, -1, null);
                     // Downloaded again under another name: the new file is complete, so the earlier one goes.
                     if (previous != null && !previous.sameFileAs(saved)) deleteReplaced(context, previous);
                     if (notify) {
@@ -1071,25 +1083,95 @@ public final class DownloadTrackPatch {
     private static void enqueue(Context context, String trackId, TrackSource source, boolean notify, String playlistId,
                                 DownloadIndex.Ref previous, DownloadLocation location) {
         Uri uri = Uri.parse(source.url);
-        String fileName = freeFileName(location, progressiveFileName(trackId, source), trackId);
+        // Taken before the download manager is asked, and kept until the record of the job is written: two tracks
+        // started at once would otherwise both see the name free, and the manager would rename one of the files
+        // while the track keeps the name it asked for.
+        String fileName = reserveFileName(location, progressiveFileName(trackId, source), trackId);
+        long job = -1;
+        DownloadManager manager = null;
+        try {
+            manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+            DownloadManager.Request request = new DownloadManager.Request(uri)
+                    .setTitle(fileName)
+                    // Downloads stay silent, like the rest of the app. Requires DOWNLOAD_WITHOUT_NOTIFICATION.
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
+            location.setDestination(request, fileName);
 
-        DownloadManager.Request request = new DownloadManager.Request(uri)
-                .setTitle(fileName)
-                // Downloads stay silent, like the rest of the app. Requires DOWNLOAD_WITHOUT_NOTIFICATION.
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
-        location.setDestination(request, fileName);
+            job = manager.enqueue(request);
 
-        DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
-        long job = manager.enqueue(request);
-
-        // Before the job is recorded: a job that is recorded is settled, and the settling looks for these.
-        rememberTags(trackId, source);
-        // The row of the file is not known until the download manager is done with it, see settle.
-        rememberDownload(trackId, new DownloadIndex.Ref(location.id(), fileName, null), job, previous);
+            // Before the job is recorded: a job that is recorded is settled, and the settling looks for these.
+            rememberTags(trackId, source);
+            // The row of the file is not known until the download manager is done with it, see settle.
+            rememberDownload(trackId, new DownloadIndex.Ref(location.id(), fileName, null), job, previous);
+        } catch (RuntimeException | Error ex) {
+            // No record will name the file: its job would write it unseen, and its name is given back.
+            if (job >= 0) {
+                try {
+                    manager.remove(job);
+                } catch (Exception removeEx) {
+                    Logger.printInfo(() -> "Could not remove the download of " + trackId + ": " + removeEx);
+                }
+            }
+            throw ex;
+        } finally {
+            releaseName(location.id(), fileName, trackId);
+        }
         if (notify) announced.add(trackId);
         DownloadProgress.onStarted(trackId, playlistId);
 
         if (notify) showToast(context, text("Скачивание началось: ", "Downloading to ") + location.label());
+    }
+
+    /** Names tracks took in a location before their records were written: the location and name to the track. */
+    private static final Map<String, String> reservedNames = new java.util.HashMap<>();
+    /** Guards {@link #reservedNames}: the search for a free name and the reservation of it are one step. */
+    private static final Object RESERVED_NAMES = new Object();
+
+    private static String reservationKey(String locationId, String fileName) {
+        // A file name cannot contain the separator, so two locations cannot make one key.
+        return locationId + '\u0000' + fileName;
+    }
+
+    /**
+     * The name a track takes in a location, reserved for it until its record is written: the name asked for, or a
+     * copy with its id. The search and the reservation are one step under one lock, so two tracks started at once
+     * cannot both be given the same name, which the download manager would rename one of.
+     */
+    static String reserveFileName(DownloadLocation location, String fileName, String trackId) {
+        synchronized (RESERVED_NAMES) {
+            // Read under the lock: a record written since would otherwise be missed, and its name taken again.
+            java.util.Map<String, String> taken = trackIdsByFileName();
+            return reserveName(location.id(), fileName, trackId,
+                    candidate -> !isFreeOnDisk(location, candidate, trackId, taken));
+        }
+    }
+
+    /**
+     * The same for callers that only have the id of the location and no files to look at.
+     *
+     * @param taken Whether a name is taken by a file or the record of another track.
+     */
+    static String reserveName(String locationId, String fileName, String trackId,
+                              java.util.function.Predicate<String> taken) {
+        synchronized (RESERVED_NAMES) {
+            String reserved = freeName(fileName, trackId, candidate -> !taken.test(candidate)
+                    && !isReservedByOther(locationId, candidate, trackId));
+            reservedNames.put(reservationKey(locationId, reserved), trackId);
+            return reserved;
+        }
+    }
+
+    /** Lets go of a name taken by {@link #reserveFileName}: the download was recorded, failed or cancelled. */
+    static void releaseName(String locationId, String fileName, String trackId) {
+        synchronized (RESERVED_NAMES) {
+            String key = reservationKey(locationId, fileName);
+            if (trackId.equals(reservedNames.get(key))) reservedNames.remove(key);
+        }
+    }
+
+    private static boolean isReservedByOther(String locationId, String fileName, String trackId) {
+        String owner = reservedNames.get(reservationKey(locationId, fileName));
+        return owner != null && !owner.equals(trackId);
     }
 
     /**
@@ -1098,20 +1180,30 @@ public final class DownloadTrackPatch {
      * install, which this one cannot read, and the listing of the media store the ones it cannot see by path.
      */
     static String freeFileName(DownloadLocation location, String fileName, String trackId) {
-        // Names given to other tracks count too: their files may not exist yet, and a playlist asks for many at once.
-        java.util.Map<String, String> taken = trackIdsByFileName();
-        if (isFree(location, fileName, trackId, taken)) return fileName;
+        synchronized (RESERVED_NAMES) {
+            // Names given to other tracks count too: their files may not exist yet, and a playlist asks for many at once.
+            java.util.Map<String, String> taken = trackIdsByFileName();
+            return freeName(fileName, trackId, candidate ->
+                    isFreeOnDisk(location, candidate, trackId, taken)
+                            && !isReservedByOther(location.id(), candidate, trackId));
+        }
+    }
+
+    /** The first of the names for the track that is free: the one asked for, then copies with its id. */
+    static String freeName(String fileName, String trackId, java.util.function.Predicate<String> free) {
+        if (free.test(fileName)) return fileName;
         int dot = fileName.lastIndexOf('.');
         String base = dot > 0 ? fileName.substring(0, dot) : fileName;
         String extension = dot > 0 ? fileName.substring(dot) : "";
         for (int copy = 1; copy < 100; copy++) {
             String candidate = base + "-" + trackId + (copy == 1 ? "" : "-" + copy) + extension;
-            if (isFree(location, candidate, trackId, taken)) return candidate;
+            if (free.test(candidate)) return candidate;
         }
         return base + "-" + trackId + "-" + System.currentTimeMillis() + extension;
     }
 
-    private static boolean isFree(DownloadLocation location, String fileName, String trackId, java.util.Map<String, String> taken) {
+    private static boolean isFreeOnDisk(DownloadLocation location, String fileName, String trackId,
+                                        java.util.Map<String, String> taken) {
         String owner = taken.get(fileName);
         java.io.File file = location.file(fileName);
         return !DownloadIndex.hasFile(new DownloadIndex.Ref(location.id(), fileName, null))
@@ -1206,17 +1298,56 @@ public final class DownloadTrackPatch {
     }
 
     /**
+     * The files that can be taken over now: a track on its way has a record of its own, which adoption must not
+     * replace. Called under {@link #DOWNLOADS_LOCK}, like the record writes it decides.
+     */
+    static <T> Map<String, T> adoptable(Map<String, T> files, java.util.function.Predicate<String> onItsWay) {
+        Map<String, T> accepted = new java.util.HashMap<>();
+        for (Map.Entry<String, T> entry : files.entrySet()) {
+            if (!onItsWay.test(entry.getKey())) accepted.put(entry.getKey(), entry.getValue());
+        }
+        return accepted;
+    }
+
+    /**
+     * Whether a track has a record adoption must leave alone: it is being assembled, a download manager job is
+     * recorded for it (running, or ended and not settled yet), or the file it records has content. Read under
+     * {@link #DOWNLOADS_LOCK} from what the app already knows: nothing is asked of the download manager, whose
+     * query would hold the lock while it runs.
+     */
+    static boolean hasRecordOfItsOwn(String trackId, boolean assembling, boolean jobRecorded,
+                                     java.util.function.Predicate<String> fileHasContent) {
+        return assembling || jobRecorded || fileHasContent.test(trackId);
+    }
+
+    /** Whether the file recorded for the track is there with content, from the listing or the path. */
+    private static boolean hasContentOfRecord(String trackId) {
+        DownloadIndex.Ref ref = fileRefOf(trackId);
+        return ref != null && hasContent(ref);
+    }
+
+    /**
      * Takes over files the app had no record of (see {@link DownloadIndex#adopt}): each track is marked downloaded
      * and gets the file, its location and its row.
+     *
+     * @return The tracks actually taken over: one that started downloading meanwhile is left to its download.
      */
-    static void rememberAdopted(Map<String, DownloadLocation.Row> files) {
+    static Map<String, DownloadLocation.Row> rememberAdopted(Map<String, DownloadLocation.Row> files) {
         SharedPreferences preferences = getPreferences();
-        if (preferences == null) return;
+        if (preferences == null) return java.util.Collections.emptyMap();
         synchronized (DOWNLOADS_LOCK) {
+            // Checked again under the lock of the record writes: a download that started while the files were looked
+            // for has its own record by now, and adoption must not replace it. A job that started and ended in that
+            // time has no job record left, but its file is recorded with content; the record of the job wins.
+            Map<String, DownloadLocation.Row> accepted = adoptable(files, trackId -> hasRecordOfItsOwn(trackId,
+                    DownloadProgress.isAssembling(trackId),
+                    preferences.contains(TRACK_JOB_PREFIX + trackId),
+                    DownloadTrackPatch::hasContentOfRecord));
+            if (accepted.isEmpty()) return accepted;
             Set<String> tracks = new HashSet<>(getDownloadedTracks());
             Set<String> deleted = deletedTrackIds();
             SharedPreferences.Editor editor = preferences.edit();
-            for (Map.Entry<String, DownloadLocation.Row> entry : files.entrySet()) {
+            for (Map.Entry<String, DownloadLocation.Row> entry : accepted.entrySet()) {
                 DownloadLocation.Row row = entry.getValue();
                 tracks.add(entry.getKey());
                 deleted.remove(entry.getKey());
@@ -1226,6 +1357,7 @@ public final class DownloadTrackPatch {
             }
             editor.putStringSet(DOWNLOADED_TRACKS, tracks).putStringSet(DELETED_TRACKS, deleted).apply();
             downloadedChanged();
+            return accepted;
         }
     }
 
@@ -1582,6 +1714,36 @@ public final class DownloadTrackPatch {
     }
 
     /**
+     * Marks a track deleted while it was queued or assembled, under {@link #DOWNLOADS_LOCK}: the assembly that ends
+     * takes the mark under the same lock, and writes no record when it finds it.
+     *
+     * @param assembling Whether the track is being assembled right now.
+     * @return True if the track was marked.
+     */
+    static boolean cancelAssembly(String trackId, java.util.function.BooleanSupplier assembling) {
+        synchronized (DOWNLOADS_LOCK) {
+            if (!assembling.getAsBoolean()) return false;
+            cancelledAssemblies.add(trackId);
+            return true;
+        }
+    }
+
+    /**
+     * The end of an assembly, under {@link #DOWNLOADS_LOCK}: the record is written only if the track was not deleted
+     * meanwhile. A deletion takes the same lock, so it cannot come between this check and the write.
+     *
+     * @param writeRecord Writes the record of the assembled file.
+     * @return True if the track was deleted: no record was written, and the file is to be removed.
+     */
+    static boolean finishAssembly(String trackId, Runnable writeRecord) {
+        synchronized (DOWNLOADS_LOCK) {
+            if (cancelledAssemblies.remove(trackId)) return true;
+            writeRecord.run();
+            return false;
+        }
+    }
+
+    /**
      * Deletes the file of a downloaded track and forgets it.
      * <p>
      * Tracks imported from the phone are not touched: they are not downloads, and the user removes
@@ -1602,13 +1764,20 @@ public final class DownloadTrackPatch {
                 Logger.printInfo(() -> "Could not stop the download of " + trackId + ": " + ex);
             }
         }
-        // An HLS track being assembled has no file yet; the assembly drops it when it ends.
-        if (DownloadProgress.isAssembling(trackId)) cancelledAssemblies.add(trackId);
+        // An HLS track being assembled has no file yet; the assembly drops it when it ends. Marked under the same
+        // lock the assembly writes its record under, so that a deletion is never followed by that record.
+        cancelAssembly(trackId, () -> DownloadProgress.isAssembling(trackId));
         // The user deleted it on purpose: no failure to tell about it.
         announced.remove(trackId);
 
-        DownloadIndex.Ref file = fileRefOf(trackId);
-        DownloadIndex.Ref replaced = replacedRefOf(trackId);
+        DownloadIndex.Ref file;
+        DownloadIndex.Ref replaced;
+        synchronized (DOWNLOADS_LOCK) {
+            // Read under the lock as well: an assembly that ended just before this deletion has written its record
+            // by now, and it is this file that is deleted.
+            file = fileRefOf(trackId);
+            replaced = replacedRefOf(trackId);
+        }
         if (replaced != null) deleteReplaced(context, replaced);
         // A file that stays (made before a reinstall, so not this app's own) keeps its record: it still plays,
         // and the settings can have it removed through the system.

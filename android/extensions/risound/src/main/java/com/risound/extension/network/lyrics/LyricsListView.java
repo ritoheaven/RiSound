@@ -1,5 +1,6 @@
 package com.risound.extension.network.lyrics;
 
+import android.annotation.SuppressLint;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -153,6 +154,7 @@ final class LyricsListView extends ScrollView {
     }
 
     /** One line of the song. */
+    @SuppressLint("AppCompatCustomView") // Programmatic-only view; never inflated by AppCompat from XML.
     private static final class LineView extends TextView {
         final LineKind kind;
         boolean rtl;

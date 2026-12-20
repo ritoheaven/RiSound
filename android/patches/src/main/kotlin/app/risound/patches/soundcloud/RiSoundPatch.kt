@@ -11,6 +11,7 @@ import app.risound.patches.soundcloud.download.downloadTrackPatch
 import app.risound.patches.soundcloud.download.headerDownloadButtonPatch
 import app.risound.patches.soundcloud.library.hideImportBannerPatch
 import app.risound.patches.soundcloud.local.localMusicPatch
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.navbar.bottomTabsPatch
 import app.risound.patches.soundcloud.misc.account.accountTypePatch
@@ -96,7 +97,7 @@ private fun risoundGroup(name: String, description: String, vararg features: Pat
     description = description,
 ) {
     dependsOn(basePatch, *features)
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 }
 
 @Suppress("unused")

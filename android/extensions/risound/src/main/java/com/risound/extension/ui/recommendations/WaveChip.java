@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 
@@ -54,6 +55,8 @@ final class WaveChip extends View {
     /** How far the accent has flooded the chip, from 0 (off) to 1 (on). */
     private float progress;
     private float touchX, touchY;
+    private int touchSlop;
+    private boolean touchMoved;
     private ValueAnimator flood;
     private Toggle toggle;
 
@@ -64,6 +67,7 @@ final class WaveChip extends View {
         this.progress = on ? 1f : 0f;
         this.accent = accent;
         this.textColor = textColor;
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         padH = Dimens.dp(context, 12);
         height = Dimens.dp(context, 32);
         dotSpace = Dimens.dp(context, 8 + 7);
@@ -95,14 +99,39 @@ final class WaveChip extends View {
             case MotionEvent.ACTION_DOWN:
                 touchX = event.getX();
                 touchY = event.getY();
+                touchMoved = false;
                 animate().scaleX(0.94f).scaleY(0.94f).setDuration(80).setInterpolator(new DecelerateInterpolator()).start();
                 break;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(event.getX() - touchX, event.getY() - touchY) > touchSlop) touchMoved = true;
+                break;
             case MotionEvent.ACTION_UP:
+                animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new OvershootInterpolator(3f)).start();
+                boolean click = !touchMoved
+                        && Math.hypot(event.getX() - touchX, event.getY() - touchY) <= touchSlop
+                        && isEnabled() && isClickable()
+                        && event.getX() >= 0 && event.getX() < getWidth()
+                        && event.getY() >= 0 && event.getY() < getHeight();
+                touchMoved = false;
+                boolean handled = cancelSuperTouch(event);
+                if (click) performClick();
+                return handled || click;
             case MotionEvent.ACTION_CANCEL:
                 animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new OvershootInterpolator(3f)).start();
+                touchMoved = false;
                 break;
         }
         return super.onTouchEvent(event);
+    }
+
+    private boolean cancelSuperTouch(MotionEvent event) {
+        MotionEvent cancel = MotionEvent.obtain(event);
+        try {
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            return super.onTouchEvent(cancel);
+        } finally {
+            cancel.recycle();
+        }
     }
 
     @Override

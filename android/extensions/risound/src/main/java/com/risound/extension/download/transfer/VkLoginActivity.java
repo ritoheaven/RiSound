@@ -6,17 +6,19 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import com.risound.extension.network.login.LoginWebPolicy;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -55,14 +57,22 @@ public final class VkLoginActivity extends Activity {
             WebSettings settings = web.getSettings();
             settings.setJavaScriptEnabled(true);
             settings.setDomStorageEnabled(true);
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
             web.setWebViewClient(new WebViewClient() {
                 @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (!request.isForMainFrame()) return false;
+                    // Anything else is not opened, in the WebView or in another app.
+                    return !LoginWebPolicy.isAllowed(request.getUrl().toString(), LoginWebPolicy.VK_DOMAINS);
+                }
+
+                @Override
                 public void onPageFinished(WebView view, String url) {
                     view.requestFocus(View.FOCUS_DOWN);
-                    String host = url == null ? null : Uri.parse(url).getHost();
-                    if (host != null && (host.endsWith("vk.ru") || host.endsWith("vk.com"))) checkSession();
+                    if (LoginWebPolicy.isAllowed(url, LoginWebPolicy.VK_DOMAINS)) checkSession();
                 }
 
                 @Override

@@ -16,6 +16,16 @@ internal fun Document.appendElement(parentTag: String, tag: String, vararg attri
     return element
 }
 
+/**
+ * Inserts [element] at the manifest root before the `application` element, so that permissions stay above it, or
+ * appends it when the manifest has no `application`.
+ */
+internal fun Document.insertBeforeApplication(element: Element) {
+    val manifest = getNode("manifest")
+    val application = getElementsByTagName("application").item(0)
+    if (application == null) manifest.appendChild(element) else manifest.insertBefore(element, application)
+}
+
 /** Adds an `activity`, `receiver` or `service` (the [tag]) to the `application` element. */
 internal fun Document.addApplicationComponent(tag: String, vararg attributes: Pair<String, String>): Element =
     appendElement("application", tag, *attributes)

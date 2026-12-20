@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.GuardExit
 import app.risound.patches.soundcloud.misc.hooks.insertGuard
@@ -46,7 +47,7 @@ private val BytecodePatchContext.licenseForStreamMethod by gettingFirstMethodDec
  * the "RiSound" patch, not shown on its own.
  */
 val drmLicenseGuardPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // Both returns: the one with the found licence is checked, the one with null passes through unchanged.

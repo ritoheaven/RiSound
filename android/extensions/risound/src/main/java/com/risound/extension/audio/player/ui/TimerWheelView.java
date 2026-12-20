@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 
 import com.risound.extension.system.shared.ui.Dimens;
@@ -26,6 +27,7 @@ final class TimerWheelView extends View {
     private final Paint bold = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float itemHeight;
     private final int textColor;
+    private final int touchSlop;
 
     private String[] labels = new String[0];
     private int value;
@@ -33,8 +35,10 @@ final class TimerWheelView extends View {
     private float offset;
     private ValueAnimator snap;
     private float touchY;
+    private float touchX;
     private float touchOffset;
     private boolean dragging;
+    private boolean moved;
 
     /** Answers a change of the value, after it was chosen. */
     interface OnValueChanged {
@@ -47,6 +51,7 @@ final class TimerWheelView extends View {
         super(context);
         this.textColor = textColor;
         itemHeight = Dimens.dpExact(context, ITEM_DP);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         float size = Dimens.dpExact(context, TEXT_SP);
         text.setTextSize(size);
         text.setTextAlign(Paint.Align.CENTER);
@@ -85,14 +90,17 @@ final class TimerWheelView extends View {
         if (!isEnabled() || labels.length == 0) return false;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                touchX = event.getX();
                 touchY = event.getY();
                 touchOffset = offset;
                 dragging = true;
+                moved = false;
                 if (snap != null) snap.cancel();
                 getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (!dragging) return false;
+                if (Math.hypot(event.getX() - touchX, event.getY() - touchY) > touchSlop) moved = true;
                 offset = touchOffset + (touchY - event.getY()) / itemHeight;
                 // No wrapping: the ends of the range simply stop.
                 offset = Math.max(0f, Math.min(offset, labels.length - 1));
@@ -103,10 +111,18 @@ final class TimerWheelView extends View {
                 if (!dragging) return false;
                 dragging = false;
                 getParent().requestDisallowInterceptTouchEvent(false);
+                // A tap that did not turn the wheel is its click; a turn is not.
+                boolean tap = event.getActionMasked() == MotionEvent.ACTION_UP && !moved;
                 snapTo(Math.round(offset));
+                if (tap) performClick();
                 return true;
         }
         return super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
     }
 
     private void snapTo(int target) {

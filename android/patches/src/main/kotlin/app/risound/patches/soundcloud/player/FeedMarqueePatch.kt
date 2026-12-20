@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.addInstruction
@@ -21,7 +22,7 @@ private val BytecodePatchContext.basicMarqueeMethod by gettingFirstMethodDeclara
  * Part of the "RiSound" patch, not shown on its own.
  */
 val feedMarqueePatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         basicMarqueeMethod.addInstruction(0, "const/4 p1, 0x0")

@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
@@ -60,7 +61,7 @@ private fun MutableMethod.endTweenAtOnce() {
  * Part of the "RiSound" patch, not shown on its own.
  */
 val progressRingPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         miniPlayerRingMethod.endTweenAtOnce()

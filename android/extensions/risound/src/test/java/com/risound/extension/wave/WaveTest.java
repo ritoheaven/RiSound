@@ -362,6 +362,27 @@ public class WaveTest {
     }
 
     @Test
+    public void aTrackStartedWhileTheFirstBatchBuildsDropsIt() {
+        // While the first batch is still being built, a track started meanwhile ends the wave even inside the start hold.
+        assertTrue(MyWave.endsOnForeignTrack(true, Long.MAX_VALUE, 0));
+        // Once the batch plays, the start hold keeps a stale player report from ending the wave.
+        assertFalse(MyWave.endsOnForeignTrack(false, 5_000, 4_999));
+        assertTrue(MyWave.endsOnForeignTrack(false, 5_000, 5_000));
+    }
+
+    @Test
+    public void theAddedTracksTakenOutOfTheQueueGoBackWhereTheyWere() {
+        // What removeAdded left after taking b (at 1) and d (at 3), the places in their order.
+        List<Object> entries = new ArrayList<>(Arrays.asList("a", "c", "e"));
+        AutoplayQueue.putBack(entries, new int[]{1, 3}, new Object[]{"b", "d"});
+        assertEquals(Arrays.asList("a", "b", "c", "d", "e"), entries);
+        // A queue shorter than the places (changed since): the entries go last, nothing is thrown.
+        List<Object> shorter = new ArrayList<>(Collections.singletonList("a"));
+        AutoplayQueue.putBack(shorter, new int[]{1, 5}, new Object[]{"b", "c"});
+        assertEquals(Arrays.asList("a", "b", "c"), shorter);
+    }
+
+    @Test
     public void aSkippedTrackRestsAFewDaysAndThenMayComeAgain() {
         WaveLedger ledger = new WaveLedger();
         long skippedAt = 1_000_000L;

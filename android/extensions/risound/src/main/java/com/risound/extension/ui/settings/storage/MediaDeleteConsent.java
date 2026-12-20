@@ -2,7 +2,6 @@ package com.risound.extension.ui.settings.storage;
 
 import android.app.Activity;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.MediaStore;
 
 import java.util.List;
@@ -19,7 +18,7 @@ final class MediaDeleteConsent {
 
     /** Whether there is anything to ask about and this Android can ask. */
     static boolean canAsk(List<Uri> files) {
-        return !files.isEmpty() && Build.VERSION.SDK_INT >= 30;
+        return !files.isEmpty();
     }
 
     /**

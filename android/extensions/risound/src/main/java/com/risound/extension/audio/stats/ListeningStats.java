@@ -15,6 +15,7 @@ import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.UnplayedDownloads;
 import com.risound.extension.wave.SongNames;
 import com.risound.extension.wave.WaveMemory;
+import com.risound.extension.audio.player.CrossfadeOverlap;
 import com.risound.extension.audio.scrobble.Scrobbler;
 import com.risound.extension.settings.Settings;
 
@@ -142,6 +143,9 @@ public final class ListeningStats {
      * @param state         The ExoPlayer state; 3 is ready.
      */
     public static synchronized void onPlayerState(boolean playWhenReady, int state) {
+        // A pause ends the transition at once: the second player of the overlap stops, and a start still being
+        // prepared is dropped instead of playing under the pause.
+        if (!playWhenReady) CrossfadeOverlap.cancel();
         boolean playing = playWhenReady && state == STATE_READY;
         // Before the session check: the scrobbler also needs to know whether sound is playing when a track starts.
         Scrobbler.onPlayingChanged(playing);

@@ -2,7 +2,6 @@ package com.risound.extension.system.debug;
 
 import android.content.Context;
 import android.net.Uri;
-import android.os.Build;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -28,9 +27,7 @@ interface LogDestination {
     void removeEarlier(String prefix);
 
     static LogDestination create(Context context, String fileName) {
-        return Build.VERSION.SDK_INT >= 29
-                ? new DownloadsDestination(context, fileName)
-                : new AppFilesDestination(context, fileName);
+        return new DownloadsDestination(context, fileName);
     }
 
     /** Download folder through MediaStore: needs no permission. */
@@ -93,49 +90,6 @@ interface LogDestination {
                         new String[]{prefix + "%.txt", "arsound-logs-%.txt", fileName});
             } catch (Exception ex) {
                 app.revanced.extension.shared.Logger.printInfo(() -> "Could not remove the earlier log files: " + ex);
-            }
-        }
-    }
-
-    /** The app's own folder: before Android 10 the app cannot write to Downloads without a permission. */
-    final class AppFilesDestination implements LogDestination {
-        private final java.io.File file;
-
-        AppFilesDestination(Context context, String fileName) {
-            java.io.File base = context.getExternalFilesDir(null);
-            file = new java.io.File(base != null ? base : context.getFilesDir(), fileName);
-        }
-
-        @Override
-        public OutputStream open() throws IOException {
-            return new java.io.FileOutputStream(file);
-        }
-
-        @Override
-        public String shownPath() {
-            return file.getAbsolutePath();
-        }
-
-        @Override
-        public Uri finish() {
-            return null;
-        }
-
-        @Override
-        public void discard() {
-            if (file.exists() && !file.delete()) {
-                app.revanced.extension.shared.Logger.printInfo(() -> "Could not remove " + file);
-            }
-        }
-
-        @Override
-        public void removeEarlier(String prefix) {
-            java.io.File[] earlier = file.getParentFile() == null ? null : file.getParentFile().listFiles(
-                    (folder, name) -> (name.startsWith(prefix) || name.startsWith("arsound-logs-")) && name.endsWith(".txt") && !name.equals(file.getName()));
-            if (earlier == null) return;
-            for (java.io.File old : earlier) {
-                //noinspection ResultOfMethodCallIgnored
-                old.delete();
             }
         }
     }

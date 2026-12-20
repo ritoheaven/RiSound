@@ -1,5 +1,6 @@
 package com.risound.extension.system.shared.ui;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.util.TypedValue;
@@ -164,9 +165,11 @@ public final class DesignTokens {
      * The press of a row or a button: it shrinks to {@link #PRESS_SCALE} in {@link #FEEDBACK_MS} and settles back in
      * {@link #PRESS_RELEASE_MS}, without overshoot.
      */
+    @SuppressLint("ClickableViewAccessibility") // This listener only animates; returning false leaves clicks to View.
     public static void press(View view) {
         view.setOnTouchListener((v, event) -> {
             if (!v.isEnabled()) return false;
+            if (!v.isClickable() && !v.isLongClickable() && !v.isContextClickable()) return false;
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 v.animate().cancel();

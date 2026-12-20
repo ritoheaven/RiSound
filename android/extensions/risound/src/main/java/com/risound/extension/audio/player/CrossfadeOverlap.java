@@ -9,6 +9,9 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 
+import java.util.concurrent.Executor;
+import java.util.function.LongSupplier;
+
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.download.download.DownloadTrackPatch;
@@ -42,6 +45,10 @@ public final class CrossfadeOverlap {
     private static final long HANDOFF_WAIT_MS = 6_000;
 
     private static final Object lock = new Object();
+    /** The clock of the overlap: the player's uptime in the app; the tests set a fixed one. */
+    static LongSupplier clock = SystemClock::uptimeMillis;
+    /** Where the tasks of the overlap run: its own thread in the app; the tests run them themselves. */
+    static Executor scheduler = task -> handler().post(task);
     private static Handler handler;
     private static MediaPlayer player;
     private static String trackId;
@@ -100,7 +107,7 @@ public final class CrossfadeOverlap {
         long left = duration - position;
         boolean seekedAway;
         synchronized (lock) {
-            reportedAt = SystemClock.uptimeMillis();
+            reportedAt = clock.getAsLong();
             // A seek back out of the fade: the overlap is not wanted any more. That holds also while the second player is
             // still being prepared, so its pending start is cancelled too.
             seekedAway = (player != null || starting) && !handedOff && left > startWindow(fade) + 500;
@@ -108,7 +115,7 @@ public final class CrossfadeOverlap {
                 starting = false;
                 attempt++;
             } else {
-                endAt = endAtFor(SystemClock.uptimeMillis(), left, currentFactor);
+                endAt = endAtFor(clock.getAsLong(), left, currentFactor);
                 // A change of speed mid-track moves the end, and the fade with it (the fade of a handed-off track is over).
                 if ((starting || player != null) && !handedOff) {
                     fadeWallMs = wallLeft(fadeMs, currentFactor);
@@ -117,7 +124,7 @@ public final class CrossfadeOverlap {
             }
         }
         if (seekedAway) {
-            handler().post(CrossfadeOverlap::stop);
+            scheduler.execute(CrossfadeOverlap::stop);
             return;
         }
         synchronized (lock) {
@@ -125,13 +132,13 @@ public final class CrossfadeOverlap {
             // Too late to be heard properly, or a track too short for a fade of its own.
             if (left > startWindow(fade) || left < fade / 2 || duration < 3 * fade) return;
             starting = true;
-            long now = SystemClock.uptimeMillis();
+            long now = clock.getAsLong();
             endAt = endAtFor(now, left, currentFactor);
             fadeMs = fade;
             fadeWallMs = wallLeft(fade, currentFactor);
             fadeStartAt = fadeStartFor(endAt, fade, currentFactor);
             long mine = ++attempt;
-            handler().post(() -> start(mine));
+            scheduler.execute(() -> start(mine));
         }
     }
 
@@ -550,8 +557,8 @@ public final class CrossfadeOverlap {
         return true;
     }
 
-    /** A pause, a seek or anything else that ends the transition. */
-    static void cancel() {
+    /** A pause, a seek or anything else that ends the transition. Called by the pause hook in {@code ListeningStats}. */
+    public static void cancel() {
         synchronized (lock) {
             starting = false;
             attempt++;

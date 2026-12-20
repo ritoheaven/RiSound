@@ -2,6 +2,7 @@ package app.risound.patches.soundcloud.player
 
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
 import app.risound.patches.soundcloud.misc.manifest.appendElement
+import app.risound.patches.soundcloud.misc.manifest.insertBeforeApplication
 import app.revanced.patcher.patch.resourcePatch
 
 /**
@@ -13,10 +14,10 @@ val vivoMusicCardPatch = resourcePatch {
     apply {
         document("AndroidManifest.xml").use { document ->
             // Only adb can grant it; without it RiSound only reads the list.
-            document.appendElement(
-                "manifest",
-                "uses-permission",
-                "android:name" to "android.permission.WRITE_SECURE_SETTINGS",
+            document.insertBeforeApplication(
+                document.createElement("uses-permission").apply {
+                    setAttribute("android:name", "android.permission.WRITE_SECURE_SETTINGS")
+                },
             )
             // Lets RiSound see whether the vivo player is on the phone.
             document.appendElement("manifest", "queries").appendChild(

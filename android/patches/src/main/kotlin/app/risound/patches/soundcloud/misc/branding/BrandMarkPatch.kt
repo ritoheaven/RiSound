@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.branding
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.util.findInstructionIndicesReversed
 import app.risound.util.indexOfFirstInstruction
@@ -70,7 +71,7 @@ private fun MutableMethod.chooseIconAfterReads(field: String): Int {
 val brandMarkPatch = bytecodePatch {
     dependsOn(brandingPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         NOTIFICATION_CLASSES.forEach { type ->

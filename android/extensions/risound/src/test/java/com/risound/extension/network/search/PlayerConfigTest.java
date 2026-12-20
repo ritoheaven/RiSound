@@ -123,4 +123,50 @@ public class PlayerConfigTest {
             }
         }
     }
+
+    @Test
+    public void aBrokenNumberIsAnIoError() {
+        for (String json : new String[]{"{\"a\":-}", "{\"a\":1e}", "{\"a\":+}", "{\"a\":}"}) {
+            try {
+                new SimpleJsonParser(json).parse();
+                fail(json);
+            } catch (IOException expected) {
+                assertFalse(expected.getMessage().isEmpty());
+            }
+        }
+    }
+
+    @Test
+    public void aBrokenUnicodeEscapeIsAnIoError() {
+        for (String json : new String[]{"{\"a\":\"\\u12\"}", "{\"a\":\"\\uZZZZ\"}"}) {
+            try {
+                new SimpleJsonParser(json).parse();
+                fail(json);
+            } catch (IOException expected) {
+                assertFalse(expected.getMessage().isEmpty());
+            }
+        }
+    }
+
+    @Test
+    public void deeplyNestedJsonIsAnIoErrorNotAStackOverflow() {
+        StringBuilder json = new StringBuilder();
+        for (int i = 0; i < 10_000; i++) json.append('[');
+        try {
+            new SimpleJsonParser(json.toString()).parse();
+            fail();
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("deep"));
+        }
+    }
+
+    @Test
+    public void aMalformedTableIsAnIoError() {
+        try {
+            PlayerConfig.parseTable("{\"schemaVersion\":1,\"players\":{\"x\":[}");
+            fail();
+        } catch (IOException expected) {
+            assertFalse(expected.getMessage().isEmpty());
+        }
+    }
 }

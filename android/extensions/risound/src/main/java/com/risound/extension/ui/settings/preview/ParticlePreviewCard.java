@@ -11,7 +11,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -65,9 +64,7 @@ public final class ParticlePreviewCard extends FrameLayout {
         bg.setStroke(Math.max(1, Math.round(Dimens.dp(context, 1.5f))), (strokeColor & 0x00FFFFFF) | 0x66000000);
         setBackground(bg);
         setElevation(ui.dp(4));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            setClipToOutline(true);
-        }
+        setClipToOutline(true);
 
         canvasView = new ParticleCanvasView(context);
         addView(canvasView, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

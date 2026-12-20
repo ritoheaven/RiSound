@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.DrawContext;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 import app.revanced.extension.shared.Logger;
@@ -411,7 +412,7 @@ public final class CardSurfaces {
     private static boolean isArtworkCandidate(View v) {
         if (v.getId() != View.NO_ID) {
             try {
-                String entry = v.getResources().getResourceEntryName(v.getId()).toLowerCase();
+                String entry = v.getResources().getResourceEntryName(v.getId()).toLowerCase(Locale.ROOT);
                 if (entry.contains("icon") || entry.contains("drag") || entry.contains("close")
                         || entry.contains("overflow") || entry.contains("badge") || entry.contains("handle")) {
                     return false;

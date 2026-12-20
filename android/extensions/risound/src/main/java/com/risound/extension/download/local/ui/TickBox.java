@@ -14,6 +14,7 @@ import com.risound.extension.system.shared.ui.Dimens;
 public final class TickBox extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path tick = new Path();
+    private final RectF box = new RectF();
     private final int on, off;
     private boolean checked;
 
@@ -32,7 +33,7 @@ public final class TickBox extends View {
     protected void onDraw(Canvas canvas) {
         float stroke = Dimens.dpExact(getContext(), 2);
         float radius = Dimens.dpExact(getContext(), 5);
-        RectF box = new RectF(stroke / 2, stroke / 2, getWidth() - stroke / 2, getHeight() - stroke / 2);
+        box.set(stroke / 2, stroke / 2, getWidth() - stroke / 2, getHeight() - stroke / 2);
         if (checked) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(on);

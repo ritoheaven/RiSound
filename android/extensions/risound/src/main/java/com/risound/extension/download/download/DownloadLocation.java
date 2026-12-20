@@ -7,7 +7,6 @@ import android.content.Context;
 import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
@@ -15,7 +14,6 @@ import android.provider.MediaStore;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -362,23 +360,7 @@ abstract class DownloadLocation {
         @Override
         Saved save(Context context, File source, String fileName, String mimeType, String title, String artist)
                 throws IOException {
-            return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-                    ? saveByPath(context, source, fileName)
-                    : saveToMediaStore(context, source, fileName, mimeType);
-        }
-
-        /** Before Android 10 a file is written by path, which needs the permission to write to the storage. */
-        private Saved saveByPath(Context context, File source, String fileName) throws IOException {
-            if (context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                throw new IOException("No permission to write to " + label());
-            }
-            File target = file(fileName);
-            File folder = target.getParentFile();
-            if (target.exists() && !target.delete()) Logger.printInfo(() -> "Could not replace " + target);
-            if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException(label() + " could not be created");
-            copy(source, new FileOutputStream(target));
-            return new Saved(fileName, null);
+            return saveToMediaStore(context, source, fileName, mimeType);
         }
 
         private Saved saveToMediaStore(Context context, File source, String fileName, String mimeType) throws IOException {
@@ -429,12 +411,9 @@ abstract class DownloadLocation {
 
         /** What a row is asked for: its address, name, size, time and, since Android 10, the app that made it. */
         private static String[] columns() {
-            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                    ? new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
+            return new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
                     MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED,
-                    MediaStore.MediaColumns.OWNER_PACKAGE_NAME}
-                    : new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
-                    MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED};
+                    MediaStore.MediaColumns.OWNER_PACKAGE_NAME};
         }
 
         private Row rowOf(Cursor cursor, String name) {
@@ -446,8 +425,6 @@ abstract class DownloadLocation {
         @Override
         List<Row> list(Context context) {
             List<Row> rows = new ArrayList<>();
-            // Before Android 10 there is no folder column, and the files are found by their path instead.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return rows;
             // The media store keeps the folder with a trailing slash; both forms are asked to be safe.
             String selection = IN_FOLDER + " AND " + MediaStore.MediaColumns.IS_PENDING + " = 0";
             String[] arguments = {id(), path()};
@@ -479,16 +456,9 @@ abstract class DownloadLocation {
 
         /** @param finished True to leave out a file that is still being written. */
         private Row query(Context context, String fileName, boolean finished) {
-            String selection;
-            String[] arguments;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                selection = MediaStore.MediaColumns.DISPLAY_NAME + " = ? AND " + IN_FOLDER
-                        + (finished ? " AND " + MediaStore.MediaColumns.IS_PENDING + " = 0" : "");
-                arguments = new String[]{fileName, id(), path()};
-            } else {
-                selection = MediaStore.MediaColumns.DATA + " = ?";
-                arguments = new String[]{file(fileName).getPath()};
-            }
+            String selection = MediaStore.MediaColumns.DISPLAY_NAME + " = ? AND " + IN_FOLDER
+                    + (finished ? " AND " + MediaStore.MediaColumns.IS_PENDING + " = 0" : "");
+            String[] arguments = new String[]{fileName, id(), path()};
             try (Cursor cursor = context.getContentResolver().query(collection(), columns(), selection, arguments, null)) {
                 if (cursor != null && cursor.moveToFirst()) {
                     String name = cursor.getString(1);

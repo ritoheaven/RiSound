@@ -6,16 +6,17 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import com.risound.extension.network.login.LoginWebPolicy;
 
 import app.revanced.extension.shared.Logger;
 
@@ -51,13 +52,22 @@ public final class YouTubeLoginActivity extends Activity {
             settings.setDomStorageEnabled(true);
             // Google refuses sign-in in pages that call themselves an embedded browser ("; wv").
             settings.setUserAgentString(settings.getUserAgentString().replace("; wv", ""));
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
             CookieManager.getInstance().setAcceptCookie(true);
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
             web.setWebViewClient(new WebViewClient() {
                 @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (!request.isForMainFrame()) return false;
+                    // Anything else is not opened, in the WebView or in another app.
+                    return !LoginWebPolicy.isAllowed(request.getUrl().toString(),
+                            LoginWebPolicy.YOUTUBE_DOMAINS);
+                }
+
+                @Override
                 public void onPageFinished(WebView view, String url) {
-                    String host = url == null ? null : Uri.parse(url).getHost();
-                    if (host == null || !host.endsWith("youtube.com")) return;
+                    if (!LoginWebPolicy.isAllowed(url, LoginWebPolicy.YOUTUBE_SESSION_DOMAINS)) return;
                     CookieManager.getInstance().flush();
                     if (YouTubeAccount.saveSession()) {
                         Toast.makeText(YouTubeLoginActivity.this,

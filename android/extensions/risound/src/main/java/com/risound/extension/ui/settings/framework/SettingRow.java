@@ -1,5 +1,6 @@
 package com.risound.extension.ui.settings.framework;
 
+import android.annotation.SuppressLint;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -304,6 +305,7 @@ public class SettingRow extends LinearLayout implements CardItem {
     // endregion
 
     /** The summary: a dimmer, smaller line that is gone when it has no text. */
+    @SuppressLint("AppCompatCustomView") // Programmatic-only view; never inflated by AppCompat from XML.
     private static final class SummaryView extends TextView {
         SummaryView(SettingsUi ui) {
             super(ui.activity);

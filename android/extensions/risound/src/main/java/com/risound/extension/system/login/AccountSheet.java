@@ -20,6 +20,7 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.util.List;
+import java.util.Locale;
 
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
@@ -217,7 +218,7 @@ public final class AccountSheet {
                 paint.setTypeface(Typeface.DEFAULT_BOLD);
                 paint.setTextAlign(Paint.Align.CENTER);
                 String name = account.shownName();
-                String letter = name.isEmpty() ? "?" : name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase();
+                String letter = name.isEmpty() ? "?" : name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(Locale.getDefault());
                 Paint.FontMetrics metrics = paint.getFontMetrics();
                 canvas.drawText(letter, getWidth() / 2f, getHeight() / 2f - (metrics.ascent + metrics.descent) / 2f, paint);
             }

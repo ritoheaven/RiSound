@@ -12,7 +12,6 @@
 | local | imported files, "Imported" playlist, own additions/order, merge, likes with files | LocalMusic, LocalAdditions, ImportedLikes |
 | login | "Save logs" on sign-in screen | LoginLogsButton |
 | lyrics | LRCLIB synced lyrics in full player | LyricsHooks, LyricsLayer, LyricsRepository |
-| lyrics/transcribe | on-device Whisper (sherpa-onnx), downloaded on enable | TranscriptionManager, TranscriptionJob |
 | network | custom DNS, IP-country block, net badge, DataDome prompt | NetworkPatch, RegionGuard |
 | offline | saved data first, play downloaded file, retry | OfflineFirstPatch, InstantFilePlayback |
 | permissions | first-run greeting, permission notes, language switch | WelcomePermissions |
@@ -32,6 +31,8 @@
 | upsell | hides subscription offers | HidePaywallPatch |
 | wallpaper | wallpaper behind main screens; catalogue sources Wallhaven and Wikimedia Commons; Russian search words | WallpaperSurfaces, WallpaperStore, WallpaperSource, Wallhaven, CommonsSource, SearchWords |
 | widget | widget heart colour, likes widget covers, 2x2 widget, tap diagnostics and the widget's own log file | WidgetHeart, WidgetImages, SquarePlayerWidget, WidgetDiagnostics, WidgetLog |
+
+Removed from the current build: `lyrics/transcribe` (on-device Whisper via sherpa-onnx/ONNX Runtime); `network/lyrics` keeps the `Lyrics.Source.NEURAL` label and a cache guard, and `tools/asr/pin.py` remains, but neither restores the feature.
 
 Big facades (logic lives in sibling classes): LocalAdditions, ArsoundTheme, ReVancedSettingsActivity (only picks a screen).
 Not ours (do not refactor): `extensions/arsound-shared`, `PAT/../util`, `patches/.../shared`, `patches/.../all`.

@@ -372,10 +372,8 @@ public class RiSoundDialog {
             field.setHintTextColor((secondary & 0x00FFFFFF) | 0x99000000);
             field.setBackgroundTintList(ColorStateList.valueOf(accent));
             field.setHighlightColor((accent & 0x00FFFFFF) | 0x55000000);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                android.graphics.drawable.Drawable cursor = field.getTextCursorDrawable();
-                if (cursor != null) cursor.setTint(accent);
-            }
+            android.graphics.drawable.Drawable cursor = field.getTextCursorDrawable();
+            if (cursor != null) cursor.setTint(accent);
         } else if (view instanceof TextView) {
             ((TextView) view).setTextColor(primary);
         } else if (view instanceof ViewGroup) {

@@ -8,7 +8,6 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.GestureDetector;
@@ -158,6 +157,11 @@ public final class VersionsButton {
 
         artwork.setOnTouchListener((v, event) -> {
             detector.onTouchEvent(event);
+            // Clickable and long-clickable artwork handles its own click.
+            if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    && !v.isClickable() && !v.isLongClickable() && !v.isContextClickable()) {
+                v.performClick();
+            }
             return false;
         });
     }
@@ -166,11 +170,7 @@ public final class VersionsButton {
         try {
             Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
             if (vibrator != null && vibrator.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
-                } else {
-                    vibrator.vibrate(15);
-                }
+                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
             }
         } catch (Throwable ignored) {
         }

@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.region
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
 import app.risound.util.indexOfFirstInstructionOrThrow
@@ -87,7 +88,7 @@ private fun MutableMethod.indexOfDropCall() = indexOfFirstInstructionOrThrow {
 val regionHintPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         composeMetaLabelMethod.apply {

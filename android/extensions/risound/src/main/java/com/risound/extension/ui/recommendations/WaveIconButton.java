@@ -10,6 +10,7 @@ import android.graphics.RectF;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 
 import com.risound.extension.system.shared.ui.Dimens;
@@ -37,6 +38,9 @@ final class WaveIconButton extends View {
 
     private float highlight;
     private boolean hovered, pressed;
+    private float touchX, touchY;
+    private int touchSlop;
+    private boolean touchMoved;
     private ValueAnimator animator;
     /** The progress of what the download started, 0 to 1; negative when nothing runs. */
     private float progress = -1f;
@@ -56,6 +60,7 @@ final class WaveIconButton extends View {
         this.zoneWidth = Dimens.dp(context, zoneWidth);
         this.zoneHeight = Dimens.dp(context, zoneHeight);
         this.iconSize = Dimens.dp(context, iconSize);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeCap(Paint.Cap.ROUND);
         stroke.setStrokeJoin(Paint.Join.ROUND);
@@ -105,20 +110,49 @@ final class WaveIconButton extends View {
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                touchX = event.getX();
+                touchY = event.getY();
+                touchMoved = false;
                 pressed = true;
                 animate().scaleX(0.9f).scaleY(0.9f).setDuration(80).start();
                 lightTo(target());
                 break;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(event.getX() - touchX, event.getY() - touchY) > touchSlop) touchMoved = true;
+                break;
             case MotionEvent.ACTION_UP:
+                pressed = false;
+                animate().scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(new DecelerateInterpolator()).start();
+                lightTo(target());
+                boolean click = !touchMoved
+                        && Math.hypot(event.getX() - touchX, event.getY() - touchY) <= touchSlop
+                        && isEnabled() && isClickable()
+                        && event.getX() >= 0 && event.getX() < getWidth()
+                        && event.getY() >= 0 && event.getY() < getHeight();
+                touchMoved = false;
+                boolean handled = cancelSuperTouch(event);
+                if (click) performClick();
+                return handled || click;
             case MotionEvent.ACTION_CANCEL:
                 pressed = false;
                 animate().scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(new DecelerateInterpolator()).start();
                 lightTo(target());
+                touchMoved = false;
                 break;
             default:
                 break;
         }
         return super.onTouchEvent(event);
+    }
+
+    private boolean cancelSuperTouch(MotionEvent event) {
+        MotionEvent cancel = MotionEvent.obtain(event);
+        try {
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            return super.onTouchEvent(cancel);
+        } finally {
+            cancel.recycle();
+        }
     }
 
     @Override

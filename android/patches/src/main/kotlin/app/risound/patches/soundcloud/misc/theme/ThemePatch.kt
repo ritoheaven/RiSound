@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.theme
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.applicationOnCreateMethod
 import app.risound.patches.soundcloud.misc.branding.brandingPatch
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
@@ -139,7 +140,7 @@ private val themeResourcesPatch = resourcePatch {
 /** RiSound themes: Applies the colour theme chosen in Settings → RiSound → Appearance. Part of the "RiSound" patch, not shown on its own. */
 val themePatch = bytecodePatch {
     dependsOn(themeResourcesPatch, wallpaperSurfacesPatch, cardSurfacesPatch, readMoreLinkPatch)
-    compatibleWith("com.soundcloud.android")
+    compatibleWith(SOUNDCLOUD_PACKAGE)
 
     apply {
         applicationOnCreateMethod.addInstruction(

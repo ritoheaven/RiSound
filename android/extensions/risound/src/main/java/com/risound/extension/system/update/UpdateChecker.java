@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -517,26 +516,24 @@ public final class UpdateChecker {
         }
 
         // Check Unknown App Sources permission before starting
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (!context.getPackageManager().canRequestPackageInstalls()) {
-                Toast.makeText(context, ru
-                                ? "Разрешите установку из этого источника для RiSound"
-                                : "Please allow install from this source for RiSound",
-                        Toast.LENGTH_LONG).show();
-                try {
-                    Intent settingsIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
-                    settingsIntent.setData(Uri.parse("package:" + context.getPackageName()));
-                    if (!(context instanceof Activity)) {
-                        settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    }
-                    context.startActivity(settingsIntent);
-                } catch (Exception ex) {
-                    Logger.printException(() -> "Could not open unknown sources settings", ex);
+        if (!context.getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(context, ru
+                            ? "Разрешите установку из этого источника для RiSound"
+                            : "Please allow install from this source for RiSound",
+                    Toast.LENGTH_LONG).show();
+            try {
+                Intent settingsIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                settingsIntent.setData(Uri.parse("package:" + context.getPackageName()));
+                if (!(context instanceof Activity)) {
+                    settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 }
-                // Wait for the permission here instead of downloading pointlessly: onActivityResumed resumes.
-                pendingInstallRelease = release;
-                return;
+                context.startActivity(settingsIntent);
+            } catch (Exception ex) {
+                Logger.printException(() -> "Could not open unknown sources settings", ex);
             }
+            // Wait for the permission here instead of downloading pointlessly: onActivityResumed resumes.
+            pendingInstallRelease = release;
+            return;
         }
 
         // Build Progress Dialog
@@ -694,30 +691,36 @@ public final class UpdateChecker {
     }
 
     /**
+     * The updater's FileProvider authority: unique next to the host app's own {@code <package>.fileprovider},
+     * which the patched manifest already declares. The updater resource patch registers the same name.
+     */
+    static String fileProviderAuthority(String packageName) {
+        return packageName + ".risound.fileprovider";
+    }
+
+    /**
      * Launches the system package installer via FileProvider.
      */
     public static void installApk(Context context, File apkFile) {
         boolean ru = Lang.russian();
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                if (!context.getPackageManager().canRequestPackageInstalls()) {
-                    Toast.makeText(context, ru
-                                    ? "Разрешите установку неизвестных приложений для RiSound"
-                                    : "Please allow installing unknown apps for RiSound",
-                            Toast.LENGTH_LONG).show();
-                    Intent settingsIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
-                    settingsIntent.setData(Uri.parse("package:" + context.getPackageName()));
-                    if (!(context instanceof Activity)) {
-                        settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    }
-                    context.startActivity(settingsIntent);
-                    return;
+            if (!context.getPackageManager().canRequestPackageInstalls()) {
+                Toast.makeText(context, ru
+                                ? "Разрешите установку неизвестных приложений для RiSound"
+                                : "Please allow installing unknown apps for RiSound",
+                        Toast.LENGTH_LONG).show();
+                Intent settingsIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                settingsIntent.setData(Uri.parse("package:" + context.getPackageName()));
+                if (!(context instanceof Activity)) {
+                    settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 }
+                context.startActivity(settingsIntent);
+                return;
             }
 
             Uri apkUri = FileProvider.getUriForFile(
                     context,
-                    context.getPackageName() + ".fileprovider",
+                    fileProviderAuthority(context.getPackageName()),
                     apkFile
             );
 

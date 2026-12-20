@@ -6,6 +6,7 @@ import android.os.SystemClock;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Locale;
 
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.system.shared.reflect.Reflect;
@@ -141,7 +142,7 @@ public final class LyricsClock {
                     Object val = extras.get(key);
                     if (val instanceof String) {
                         String s = (String) val;
-                        if (s.startsWith("soundcloud:tracks:") || key.toLowerCase().contains("urn")) {
+                        if (s.startsWith("soundcloud:tracks:") || key.toLowerCase(Locale.ROOT).contains("urn")) {
                             urn = s;
                             break;
                         }

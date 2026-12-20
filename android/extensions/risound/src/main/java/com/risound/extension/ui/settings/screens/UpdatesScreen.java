@@ -6,14 +6,12 @@ import android.content.Intent;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-import app.revanced.extension.shared.Utils;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.system.update.UpdateChecker;
 import com.risound.extension.settings.BoolSettings;
-import com.risound.extension.settings.Settings;
+import com.risound.extension.ui.settings.framework.ScrollingScreen;
 import com.risound.extension.ui.settings.framework.SectionScreen;
 import com.risound.extension.ui.settings.framework.SettingsUi;
-import com.risound.extension.ui.settings.storage.DataReset;
 import com.risound.extension.ui.settings.transfer.SettingsTransferRows;
 
 /**
@@ -123,9 +121,6 @@ public final class UpdatesScreen extends SectionScreen {
         transfer.onActivityResult(requestCode, resultCode, data);
     }
 
-    /** Set while the data is being removed: a second tap does not start another reset. */
-    private static boolean resetting;
-
     private void confirmReset(android.view.View row) {
         new RiSoundDialog(activity)
                 .setTitle(text("Сбросить данные?", "Reset data?"))
@@ -136,24 +131,12 @@ public final class UpdatesScreen extends SectionScreen {
                                 + "is needed. Without it playlists stay empty until the network is back. Login, RiSound "
                                 + "settings, downloaded tracks, playlist order and imported music are kept."))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(text("Сбросить", "Reset"), (dialog, which) -> {
-                    if (resetting) return;
-                    resetting = true;
-                    // A big library takes seconds to delete: off the main thread, which froze until Android offered
-                    // to close the app. The app restarts when it is done.
-                    row.setEnabled(false);
-                    Toast.makeText(activity, text("Сбрасываю данные…", "Resetting data…"), Toast.LENGTH_LONG).show();
-                    android.content.Context context = activity.getApplicationContext();
-                    Utils.runOnBackgroundThread(() -> {
-                        try {
-                            // Waits for the settings to be on the disk, so not on the main thread.
-                            Settings.flush();
-                            DataReset.resetKeepingLogin(context);
-                        } finally {
-                            Utils.runOnMainThread(() -> Utils.restartApp(context));
-                        }
-                    });
-                })
+                .setPositiveButton(text("Сбросить", "Reset"), (dialog, which) ->
+                        runDataReset(row,
+                                text("Сбрасываю данные…", "Resetting data…"),
+                                text("Не удалось сбросить данные. Попробуйте ещё раз.",
+                                        "Could not reset the data. Try again."),
+                                ScrollingScreen::partialResetMessage))
                 .show();
     }
 }

@@ -3,6 +3,7 @@ package com.risound.extension.ui.settings.framework;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -12,7 +13,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.ResourceType;
 import app.revanced.extension.shared.Utils;
 import com.risound.extension.system.shared.ui.DesignTokens;
@@ -22,9 +25,14 @@ import com.risound.extension.settings.Settings;
 import com.risound.extension.ui.settings.storage.DataReset;
 import com.risound.extension.ui.settings.transfer.TransferScreen;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.IntFunction;
+
 /** A screen that is a list under a toolbar, in a scroll view. */
 public abstract class ScrollingScreen extends SettingsScreen {
     private static final java.util.Map<String, Integer> SAVED_SCROLL_POSITIONS = new java.util.HashMap<>();
+    /** One gate for both reset entrypoints: the toolbar button here and the row on the Updates screen. */
+    private static final AtomicBoolean DATA_RESET_RUNNING = new AtomicBoolean();
     private ScrollView screenScroll;
 
     public ScrollingScreen(SettingsUi ui) {
@@ -61,6 +69,118 @@ public abstract class ScrollingScreen extends SettingsScreen {
         }
 
         return root;
+    }
+
+    /** Claims the shared reset gate; false when a reset from either entrypoint is already running. */
+    protected static boolean beginDataReset() {
+        return DATA_RESET_RUNNING.compareAndSet(false, true);
+    }
+
+    /** Releases the shared reset gate. */
+    protected static void endDataReset() {
+        DATA_RESET_RUNNING.set(false);
+    }
+
+    /**
+     * Runs one SoundCloud data reset behind the shared gate. {@code row} is disabled while it runs and enabled
+     * again on every outcome; the app restarts only when the whole reset succeeded.
+     */
+    protected final void runDataReset(View row, String running, String failed, IntFunction<String> partial) {
+        if (!beginDataReset()) {
+            // Another entrypoint is already resetting: say it is running instead of ignoring the tap.
+            Toast.makeText(activity, running, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Context context = activity.getApplicationContext();
+            if (row != null) row.setEnabled(false);
+            Toast.makeText(activity, running, Toast.LENGTH_LONG).show();
+            Utils.runOnBackgroundThread(() -> {
+                DataReset.Result result = null;
+                Throwable failure = null;
+                try {
+                    // Waits for the settings to be on the disk, so not on the main thread.
+                    Settings.flush();
+                    result = DataReset.resetKeepingLogin(context);
+                } catch (Throwable ex) {
+                    failure = ex;
+                }
+                DataReset.Result finalResult = result;
+                Throwable finalFailure = failure;
+                try {
+                    Utils.runOnMainThread(() ->
+                            finishDataReset(row, context, finalResult, finalFailure, failed, partial));
+                } catch (Throwable ex) {
+                    // The result can no longer reach the main thread: release the gate here instead of leaving it stuck.
+                    endDataReset();
+                    if (row != null) row.post(() -> row.setEnabled(true));
+                    logFailure("Could not show the data reset result", ex);
+                }
+            });
+        } catch (Throwable ex) {
+            // The background work never started: release now instead of leaving the gate and the row stuck.
+            endDataReset();
+            if (row != null) row.setEnabled(true);
+            logFailure("Could not start the data reset", ex);
+            Toast.makeText(activity, failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** The partial message for a count of entries (files or folders), with the matching Russian plural. */
+    protected static String partialResetMessage(int entries) {
+        int lastTwo = entries % 100;
+        int last = entries % 10;
+        String entryWord;
+        if (lastTwo >= 11 && lastTwo <= 14) entryWord = "элементов";
+        else if (last == 1) entryWord = "элемент";
+        else if (last >= 2 && last <= 4) entryWord = "элемента";
+        else entryWord = "элементов";
+        return com.risound.extension.system.shared.text.Lang.text(
+                "Кэш очищен не полностью: не удалось удалить " + entries + " " + entryWord
+                        + ". Попробуйте ещё раз.",
+                "Cache was only partly cleared: " + entries + (entries == 1 ? " entry" : " entries")
+                        + " could not be deleted. Try again.");
+    }
+
+    /** Logs an exception with its stack trace, or an Error without pretending it is an Exception. */
+    private static void logFailure(String message, Throwable failure) {
+        if (failure instanceof Exception) {
+            Logger.printInfo(() -> message, (Exception) failure);
+        } else {
+            Logger.printException(() -> message, failure);
+        }
+    }
+
+    /** Shows the outcome, restarts only after a complete reset, and always releases the gate and the row. */
+    private void finishDataReset(View row, Context context, DataReset.Result result, Throwable failure,
+            String failed, IntFunction<String> partial) {
+        try {
+            if (failure != null) {
+                logFailure("Could not reset the data", failure);
+            }
+            if (result == null || !result.listed()) {
+                Toast.makeText(activity, failed, Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (result.failures() > 0) {
+                // Partly removed: say so instead of claiming success and restarting into half-cleared data.
+                Toast.makeText(activity, partial.apply(result.failures()), Toast.LENGTH_LONG).show();
+                return;
+            }
+            try {
+                Utils.restartApp(context);
+            } catch (Throwable ex) {
+                // The reset itself succeeded: do not claim it failed, and do not delete anything again.
+                logFailure("Could not restart the app after the data reset", ex);
+                Toast.makeText(activity, com.risound.extension.system.shared.text.Lang.text(
+                        "Данные очищены, но приложение не удалось перезапустить. Перезапустите его вручную.",
+                        "Data was cleared, but the app could not restart. Restart it manually."),
+                        Toast.LENGTH_LONG).show();
+            }
+        } finally {
+            if (row != null) row.setEnabled(true);
+            endDataReset();
+        }
     }
 
     @Override
@@ -166,22 +286,13 @@ public abstract class ScrollingScreen extends SettingsScreen {
                         .setMessage(com.risound.extension.system.shared.text.Lang.text(
                                 "Очистить временный кэш SoundCloud и обновить списки треков? Ваши настройки, импортированные треки и логин сохранятся.",
                                 "Clear temporary SoundCloud cache and refresh track lists? Settings, imported tracks, and login will be kept."))
-                        .setPositiveButton(com.risound.extension.system.shared.text.Lang.text("Сбросить", "Reset"), (d, w) -> {
-                            // Deleting the data takes seconds and must not run on the main thread: the app froze
-                            // until Android offered to close it. The app restarts when it is done.
-                            android.content.Context context = activity.getApplicationContext();
-                            android.widget.Toast.makeText(activity, com.risound.extension.system.shared.text.Lang.text(
-                                    "Очищаю кэш…", "Clearing cache…"), android.widget.Toast.LENGTH_LONG).show();
-                            Utils.runOnBackgroundThread(() -> {
-                                try {
-                                    // Waits for the settings to be on the disk, so not on the main thread.
-                                    Settings.flush();
-                                    DataReset.resetKeepingLogin(context);
-                                } finally {
-                                    Utils.runOnMainThread(() -> Utils.restartApp(context));
-                                }
-                            });
-                        })
+                        .setPositiveButton(com.risound.extension.system.shared.text.Lang.text("Сбросить", "Reset"), (d, w) ->
+                                runDataReset(resetBtn,
+                                        com.risound.extension.system.shared.text.Lang.text("Очищаю кэш…", "Clearing cache…"),
+                                        com.risound.extension.system.shared.text.Lang.text(
+                                                "Не удалось очистить кэш. Попробуйте ещё раз.",
+                                                "Could not clear the cache. Try again."),
+                                        ScrollingScreen::partialResetMessage))
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();
             });

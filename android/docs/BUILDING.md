@@ -1,27 +1,30 @@
-# Сборка Arsound
+# Сборка RiSound
 
 Этот файл для тех, кто хочет собрать патчи сам или доработать их. Если нужно просто поставить мод,
-читайте [README](README.md).
+читайте [README](../README.md).
 
 ## Как устроен проект
 
 ```
 patches/                          Патчи (Kotlin)
-  src/main/kotlin/app/arsound/
+  src/main/kotlin/app/risound/
     patches/soundcloud/           Патчи SoundCloud
     patches/shared/misc/          Общие части ReVanced: подключение расширения, поиск ресурсов
     patches/all/misc/packagename/ Патч смены имени пакета из ReVanced
     util/                         Утилиты ReVanced для работы с байткодом
 extensions/                       Код, который встраивается в приложение (Java)
-  arsound/                        Экран Arsound, скачивание, хуки
-  arsound/stub/                   Заглушки классов SoundCloud для компиляции
-  arsound-shared/                 Общая библиотека расширений ReVanced (без частей для YouTube и Reddit)
+  risound/                        Экран RiSound, скачивание, хуки
+  risound/stub/                   Заглушки классов SoundCloud для компиляции
+  risound-shared/                 Общая библиотека расширений ReVanced (без частей для YouTube и Reddit)
 tools/branding/generate.py        Генерация иконок и анимаций Arsound
 tools/branding/icons.py           Варианты иконки приложения (цвета и градиенты)
 tools/branding/design_icons.py    Иконки из набора Claude Design в цветах тем
 tools/branding/theme_fonts.py     Шрифты тем оформления (статичные начертания из шрифтов Google Fonts)
-build-and-install.cmd             Сборка, патчинг и установка одной командой
-start-emulator.cmd                Запуск эмулятора Android для проверки без телефона
+scripts/build-and-install.cmd     Сборка, патчинг и установка одной командой
+scripts/fast-build.cmd            Быстрая сборка и установка на Galaxy S25
+scripts/start-emulator.cmd        Запуск эмулятора Android для проверки без телефона
+scripts/bump-version.ps1          Подъём версии в version.properties и gradle.properties
+scripts/update-and-release.cmd    Выпуск релиза (обёртка над update-and-release.ps1)
 local/                            Локальные файлы, в Git не попадают (см. ниже)
 ```
 
@@ -29,7 +32,7 @@ local/                            Локальные файлы, в Git не п�
 Вызов уходит в **расширение** (Java) — обычный Android-код, который добавляется в APK и делает всю работу:
 рисует экраны, ходит в API, хранит настройки.
 
-Пользователь видит семь групп «Arsound: …» из `patches/soundcloud/ArsoundPatch.kt`, все включены по умолчанию.
+Пользователь видит восемь групп «RiSound: …» из `patches/soundcloud/RiSoundPatch.kt`, все включены по умолчанию.
 Групп несколько намеренно: ReVanced Manager предлагает ту версию приложения, с которой совместимо больше всего
 видимых патчей во всех подключённых наборах. Внутри групп — скрытые патчи (без имени):
 
@@ -55,19 +58,19 @@ local/                            Локальные файлы, в Git не п�
 | **Whole cover** | В начало `PlayerArtworkController.a()` (слушатель смены ширины обложки, ставит `TranslateXHelper` — сдвиг растянутой обложки вбок по ходу трека) вставлен вызов `WholeCover.skipSlide`: при включённой настройке сдвиг не ставится, `artwork_image_view` и `artwork_overlay_image` внутри `artwork_holder` получают размер и место квадрата между `track_page_header` и `timestamp_holder`, углы скругляются контуром (без слоя), а под `artwork_holder` встаёт своё `ImageView` с размытой затемнённой копией (24 × 24, `CoverBackdrop`). Загрузку картинки, нажатие и уменьшение на паузе по-прежнему делает SoundCloud. Слушатель SoundCloud стирает в `onDetachedFromWindow`, поэтому `PlayerTrackArtworkView.onSizeChanged` вызывает ещё `WholeCover.onArtworkSized`: страница без слушателя настраивается по своему размеру. |
 | **Queue swipe** | В конце `TrackPlayQueueItemRenderer$TrackPlayQueueItemViewHolder.bindItem` вызов `QueueSwipe.onBind(holder, item)`: на строку очереди ставится слушатель касаний (один на строку), свайп влево двигает строку, из-под неё в оверлее `RecyclerView` выходит подсказка. Короткий свайп — «играть следующим» через `PlayQueueManager.p` (то же место, что у меню, см. Play next); трек, который был впереди, убирается со старого места (`PlayQueue.getEntries`) и событие `PlayQueueEvent$QueueReordered` уходит через `PlayQueueManager.z`, длинный — `SavedQueue`: вся очередь в локальный плейлист `LocalPlaylists.SAVED_QUEUE`. Свайп вправо остаётся у `PlayQueueSwipeToRemoveCallback` SoundCloud. Имена методов, вызываемых рефлексией, проверяются патчем. |
 | **Play next** | В `PlayQueueManager.p` («Играть следующим» всех меню) вызов `n(место, треки, страница)` заменён на `PlayNext.insert`: место — сразу после играющего трека и после идущих подряд треков, поставленных «следующими» (контекст `PlaybackContext$Explicit`, кроме партий «Моей волны» со страницей `arsound:wave`), и рекламы. У SoundCloud счёт шёл по всем `Explicit` и при очереди из одних `Explicit` давал −1: трек вставал на место играющего. |
-| **Lyrics search** | В `RoomLikesReadStorage.getLikedTracks` готовый текст SQL поиска лайков (результат склейки после строки с `Tracks.title LIKE`) проходит через `LyricsSearch.widen(sql, query)`: перед `) AND likes.removedAt IS NULL` добавляется `OR Tracks.urn IN (...)` с треками, в сохранённых текстах которых есть все слова запроса. Тексты — кэш `LyricsCache` (с 09.11 в файле хранится `urn`) и распознанные `TranscriptStore`; индекс в памяти. Метку «в тексте» ставит `QualityMarks.withMark` только строкам экрана поиска. |
+| **Lyrics search** | В `RoomLikesReadStorage.getLikedTracks` готовый текст SQL поиска лайков (результат склейки после строки с `Tracks.title LIKE`) проходит через `LyricsSearch.widen(sql, query)`: перед `) AND likes.removedAt IS NULL` добавляется `OR Tracks.urn IN (...)` с треками, в сохранённых текстах которых есть все слова запроса. Тексты — кэш `LyricsCache` (с 09.11 в файле хранится `urn`); индекс в памяти. Метку «в тексте» ставит `QualityMarks.withMark` только строкам экрана поиска. |
 | **Square player widget** | Виджет 2 × 2 (`SquarePlayerWidget`, ресурсы в `soundcloud/widget`, приёмник «Arsound 2×2» в манифесте). В начало `PlayerWidgetPresenter.b(RemoteViews)` вставлен вызов `SquarePlayerWidget.onPlayerWidget`: тот же построитель SoundCloud (`PlayerWidgetRemoteViewsBuilder`) запускается ещё раз с `WidgetResourceProvider` через `Proxy`, который отдаёт свой макет (с id виджета SoundCloud) и свои круглые значки. |
 | **Change account type** | Свой тип аккаунта Android, чтобы мод работал рядом с оригиналом. |
 | **Custom app name**, **Arsound branding** | Название, иконки (и 93 варианта иконки на выбор), анимации запуска и загрузки, логотипы и заглушка обложки. |
-| **Change package name** | Патч ReVanced: пакет `com.arsound.app` (до 0.9.3 включительно был `com.soundcloud.android.revanced`). |
+| **Change package name** | Патч ReVanced: пакет `com.risound.app` (до 0.9.3 включительно был `com.soundcloud.android.revanced`). |
 
 **Нижняя панель** (`navbar`, `BottomTabsPatch.kt`): убранная вкладка не вырезается, а уходит в конец списка вкладок (`TabOrder`: сначала остающиеся, потом убранные, вкладка Upgrade всегда последней) и скрывается её кнопка: номер вкладки в SoundCloud — её место в списке, так номера остаются верными, а первая видимая вкладка становится стартовой и «домашней» для кнопки «назад». Список оборачивается там, где его отдаёт `NavigationTargetsProvider.a()` и где `MainNavigationPresenter.a(...)` получает обновлённый список; кнопки скрываются в конце `MainNavigationView.setupMenuItems`; в `LibraryFragment.onPrepareOptionsMenu` добавляется кнопка поиска.
 
-**Моя волна** (`recommendations/MyWave`): первые 8 треков — быстро, только «похожие» SoundCloud двух образцов (`WaveBuilder.buildQuick`), и подбираются заранее, пока открыта вкладка (`MyWave.prepare`, свежи 15 минут); сразу после старта все источники спрашиваются параллельно (`WaveBuilder.build`: образцы — играющий трек, лайки (кэш 10 минут), дослушанные; источники — `WaveSource`) и партия ставится в конец очереди. Играет через `LocalMusic.playTracks`; всплывающих уведомлений нет, ошибка старта показывается строкой на вкладке. Кнопка вкладки — пауза и продолжение плеера (`player/MediaKeys`, состояние из `CurrentPlayState.isPlaying`); нажатие на трек списка — `MyWave.playFrom`: очередь собирается заново с этого трека и до конца волны (прошлая волна при этом продолжается); следующая партия просится, когда впереди шесть треков или меньше (по очереди плеера, а если её не прочитать — по своему списку). Пропуск в первые 15 секунд — не запрет: трек «отдыхает» `WaveLedger.SKIP_REST_MS` (3 дня) и не берётся образцом, навсегда убирает только «Не нравится». Строка «Как волна подбирает треки» с «?» открывает окно с пояснением и «Больше не показывать» (`wave_note_hidden`); следующая добавляется в конец очереди методом «Играть последним» (`PlayQueueManager.o`) на `PlaybackEvents.onPlay`, когда после играющего остаётся не больше четырёх треков; пока волна играет, автовоспроизведение SoundCloud ничего не добавляет (`DuplicateFilter.filterAutoplay`). Пропуски и дослушивания пишет `ListeningStats` в `WaveMemory`. Вкладка — свой класс вкладки SoundCloud `navbar/WaveNavigationTarget` (наследник `NavigationModel$Target$Selectable`, заглушки в `extensions/arsound/stub`): `BottomTabs.arrange` вставляет его после «Главной» в оба списка вкладок, панель берёт подпись и значок из ресурсов `arsound_tab_wave` (строка и селектор, `BottomTabsPatch`), страница — фрагмент `recommendations/WavePage` (`WaveOrb` — рисунок волны, `WaveCovers` — обложки 100 px по `artworkUrlTemplate` из `core.db`, `WaveChip` — чип источника). Исполнитель — как в плеере: `Tracks.preferredName` (это `publisher_metadata.artist`) или, если его нет, имя загрузившего. Подложек на вкладке нет: строки лежат прямо на странице, выключенный чип — контур с лёгким тоном, полоска под строкой состояния следует стилю верхней панели обоев («Без подложки» — её нет). Названия треков: сначала сохранённые в `WaveSession` (файл `arsound_wave_session`: последние 60 треков волны, играющий и их названия — вкладка показывает «В прошлый раз» после перезапуска), потом `core.db`; это показывается сразу, а `api-v2 /tracks?ids=` (`TrackTitleResolver.fetchTracks`) дополняет список, когда ответит: SoundCloud пишет трек в `core.db`, только когда сам его загрузил, поэтому следующих треков волны там ещё нет. Экран выбран `Screen.HIGHLIGHTS`: его не открывает ни один экран SoundCloud, поэтому никто не выберет вкладку по нему. Партии волны идут в очередь как «Играть последним» (`Explicit` со start page `arsound:wave`); `PlayQueueFactory.reapplyAnyItemsExplicitlyAdded` переносит такие элементы в каждую новую очередь, поэтому его проверка заменена на `AutoplayQueue.keepsInNewQueue`: треки волны остаются с волной, добавленное человеком переносится.
+**Моя волна** (`recommendations/MyWave`): первые 8 треков — быстро, только «похожие» SoundCloud двух образцов (`WaveBuilder.buildQuick`), и подбираются заранее, пока открыта вкладка (`MyWave.prepare`, свежи 15 минут); сразу после старта все источники спрашиваются параллельно (`WaveBuilder.build`: образцы — играющий трек, лайки (кэш 10 минут), дослушанные; источники — `WaveSource`) и партия ставится в конец очереди. Играет через `LocalMusic.playTracks`; всплывающих уведомлений нет, ошибка старта показывается строкой на вкладке. Кнопка вкладки — пауза и продолжение плеера (`player/MediaKeys`, состояние из `CurrentPlayState.isPlaying`); нажатие на трек списка — `MyWave.playFrom`: очередь собирается заново с этого трека и до конца волны (прошлая волна при этом продолжается); следующая партия просится, когда впереди шесть треков или меньше (по очереди плеера, а если её не прочитать — по своему списку). Пропуск в первые 15 секунд — не запрет: трек «отдыхает» `WaveLedger.SKIP_REST_MS` (3 дня) и не берётся образцом, навсегда убирает только «Не нравится». Строка «Как волна подбирает треки» с «?» открывает окно с пояснением и «Больше не показывать» (`wave_note_hidden`); следующая добавляется в конец очереди методом «Играть последним» (`PlayQueueManager.o`) на `PlaybackEvents.onPlay`, когда после играющего остаётся не больше четырёх треков; пока волна играет, автовоспроизведение SoundCloud ничего не добавляет (`DuplicateFilter.filterAutoplay`). Пропуски и дослушивания пишет `ListeningStats` в `WaveMemory`. Вкладка — свой класс вкладки SoundCloud `navbar/WaveNavigationTarget` (наследник `NavigationModel$Target$Selectable`, заглушки в `extensions/risound/stub`): `BottomTabs.arrange` вставляет его после «Главной» в оба списка вкладок, панель берёт подпись и значок из ресурсов `arsound_tab_wave` (строка и селектор, `BottomTabsPatch`), страница — фрагмент `recommendations/WavePage` (`WaveOrb` — рисунок волны, `WaveCovers` — обложки 100 px по `artworkUrlTemplate` из `core.db`, `WaveChip` — чип источника). Исполнитель — как в плеере: `Tracks.preferredName` (это `publisher_metadata.artist`) или, если его нет, имя загрузившего. Подложек на вкладке нет: строки лежат прямо на странице, выключенный чип — контур с лёгким тоном, полоска под строкой состояния следует стилю верхней панели обоев («Без подложки» — её нет). Названия треков: сначала сохранённые в `WaveSession` (файл `arsound_wave_session`: последние 60 треков волны, играющий и их названия — вкладка показывает «В прошлый раз» после перезапуска), потом `core.db`; это показывается сразу, а `api-v2 /tracks?ids=` (`TrackTitleResolver.fetchTracks`) дополняет список, когда ответит: SoundCloud пишет трек в `core.db`, только когда сам его загрузил, поэтому следующих треков волны там ещё нет. Экран выбран `Screen.HIGHLIGHTS`: его не открывает ни один экран SoundCloud, поэтому никто не выберет вкладку по нему. Партии волны идут в очередь как «Играть последним» (`Explicit` со start page `arsound:wave`); `PlayQueueFactory.reapplyAnyItemsExplicitlyAdded` переносит такие элементы в каждую новую очередь, поэтому его проверка заменена на `AutoplayQueue.keepsInNewQueue`: треки волны остаются с волной, добавленное человеком переносится.
 
 ### Как устроен код расширения
 
-Пакеты в `extensions/arsound/src/main/java/app/revanced/extension/soundcloud/` повторяют функции: `settings`,
+Пакеты в `extensions/risound/src/main/java/com/risound/extension/` повторяют функции: `settings`,
 `theme` (и `theme/effect`), `wallpaper`, `local`, `download`, `lyrics`, `player`, `search`, `network`, `region`,
 `login`, `recommendations`, `debug` и т. д.
 
@@ -87,7 +90,6 @@ Kotlin-патчи и хуки жизненного цикла), главные �
 | `local` | импорт файлов, плейлист «Импортированные», свои добавления и порядок, слияние, лайки с файлами | `LocalMusic`, `LocalAdditions`, `ImportedLikes` |
 | `login` | кнопка «Сохранить журналы» на экране входа | `LoginLogsButton` |
 | `lyrics` | синхронный текст песни из LRCLIB (запасной источник — NetEase Cloud Music) в полноэкранном плеере | `LyricsHooks`, `LyricsLayer`, `LyricsRepository` |
-| `lyrics/transcribe` | распознавание слов песни нейросетью Whisper на телефоне | `TranscriptionManager`, `TranscriptionJob` |
 | `motion` | размытие в движении: быстро летящий список или страницы размываются вдоль движения (`RenderEffect`, Android 12+); без патча, окно экрана оборачивается при первом показе с включённой функцией | `MotionBlur`, `MotionBlurRun`, `MotionBlurMath` |
 | `network` | свой DNS, блокировка по стране IP, значок сети, вопрос перед DataDome, общие обложки | `NetworkPatch`, `RegionGuard` |
 | `offline` | сохранённое показывается сразу, скачанное играет из файла, повтор при сбое сети | `OfflineFirstPatch`, `InstantFilePlayback` |
@@ -140,86 +142,28 @@ Kotlin-патчи и хуки жизненного цикла), главные �
   `misc/SoundCloudTarget.kt`.
 
 Чистая логика без Android (подбор цветов, смещения страниц лайков, разбор текстов, маскировка секретов в журналах
-и т. п.) покрыта JUnit-тестами в `extensions/arsound/src/test/java`. Запуск:
+и т. п.) покрыта JUnit-тестами в `extensions/risound/src/test/java`. Запуск:
 
 ```bash
-./gradlew :extensions:arsound:testDebugUnitTest
+./gradlew :extensions:risound:testDebugUnitTest
 ```
 
 Разборщики ответов сервисов переноса читают JSON через `org.json`: в `android.jar` есть только его заглушки, поэтому
 тестам подключён настоящий `org.json:json` (`testImplementation`). Ответы лежат фикстурами в
-`extensions/arsound/src/test/resources/transfer`: публичный плейлист YouTube Music обрезан из живого ответа, ответы
+`extensions/risound/src/test/resources/transfer`: публичный плейлист YouTube Music обрезан из живого ответа, ответы
 с аккаунтом (понравившиеся, библиотека YouTube Music, VK) синтетические, без данных настоящих аккаунтов.
 
-### Распознавание текста нейросетью
+### Распознавание текста нейросетью (больше не входит в сборку)
 
-Пакет `lyrics/transcribe` слушает песни, текста которых нет в LRCLIB, моделью Whisper на телефоне (sherpa-onnx и ONNX
-Runtime). Чтобы APK не вырос, **в него не входит ни нативная библиотека, ни модель**: они скачиваются при включении
-функции в `files/arsound/asr` (только 64-битные ARM-телефоны, на других функции нет).
-
-- **Что скачивается и откуда.** Библиотеки: официальный AAR `sherpa-onnx-static-link-onnxruntime` с GitHub Releases
-  (из него вырезается `jni/<abi>/libsherpa-onnx-jni.so`, ONNX Runtime внутри него, 16 КБ-выравнивание проверено) и для
-  отделения голоса ONNX Runtime 1.22.0 с Maven Central (`libonnxruntime.so` и `libonnxruntime4j_jni.so`): для
-  `arm64-v8a` — сборка с QNN `onnxruntime-android-qnn` (на ядрах считает так же, как обычная, и умеет отдать модель
-  нейропроцессору), для `x86_64` — обычная `onnxruntime-android` (у сборки с QNN нет x86-64); `<abi>` — `arm64-v8a`
-  или `x86_64`. На Snapdragon с нейропроцессором (`Npu`: SM8550, SM8650, SM8750 — Hexagon V73, V75, V79) ещё
-  `com.qualcomm.qti:qnn-runtime` 2.33.0 с Maven Central (версия, с которой собран ONNX Runtime 1.22.0): из AAR в 42 МБ
-  вырезаются `libQnnHtp.so`, `libQnnHtpPrepare.so` (компилятор модели под нейропроцессор, 52 МБ), `libQnnSystem.so` и
-  `libQnnHtpV<NN>Stub.so`/`Skel.so` только своего поколения. Модели: `csukuangfj/sherpa-onnx-nemo-ctc-giga-am-v3-russian-2025-12-16`
-  (`model.int8.onnx`, `tokens.txt`), `csukuangfj/sherpa-onnx-whisper-small` и `-base` на Hugging Face (int8-энкодер,
-  int8-декодер, `tokens.txt`), с **фиксированного коммита**, не с `main`; модель отделения голоса
-  `UVR-MDX-NET-Voc_FT.onnx` из релиза `source-separation-models` sherpa-onnx. Всё качается по HTTPS с докачкой
-  (`ResumableDownload`).
-- **Проверка.** SHA-256 каждого файла записан в коде (`NativeArchive`, `AsrModel`, `VoiceModel`), а не берётся от сервера; файл с чужой
-  суммой удаляется. Ссылки на другие хосты, кроме HTTPS, не принимаются, в том числе при перенаправлении.
-- **Java-классы** sherpa-onnx лежат в `extensions/arsound/src/main/java/com/k2fsa/sherpa/onnx` (Apache-2.0, **того же
-  тега**, что и библиотека: нативный код читает их поля по именам). Только классы, нужные `OfflineRecognizer`; от
-  оригинала отличается `LibraryLoader` (ничего не грузит сам: библиотеку после проверки грузит `NativeLibs` через
-  `System.load`). Java-классы ONNX Runtime 1.22.0 лежат в `extensions/arsound/src/main/java/ai/onnxruntime` (MIT, тег
-  `v1.22.0`); в `OnnxRuntime.load` добавлено одно: путь к библиотеке берётся из свойства, которое ставит `OrtLibs`.
-  Правила `-keep class com.k2fsa.sherpa.onnx.**` и `-keep class ai.onnxruntime.**` стоят в `extensions/proguard-rules.pro`.
-- **Отделение голоса.** В Java-интерфейсе sherpa-onnx его нет (ни в 1.13.8, ни в 2.0.1), поэтому алгоритм
-  `OfflineSourceSeparationUvrImpl` перенесён на Java (`MdxSeparator`, `MdxStft`, `RealFft`, `VocalsStream`): куски по 15 с
-  с полями по 1 с, STFT с окном Ханна 6144 и шагом 1024, сегменты по 256 кадров. Перенос сверен с выводом sherpa-onnx на
-  ПК (корреляция 0,99999999). Модель берёт размеры из своих метаданных; другая модель UVR с теми же полями тоже подойдёт.
-- **Нейропроцессор (`Npu`).** Модель отделения голоса идёт на Hexagon через QNN в половинной точности
-  (`enable_htp_fp16_precision`); размер батча, открытый в модели, фиксируется (`setSymbolicDimensionValue`), а
-  `session.disable_cpu_ep_fallback` требует, чтобы весь граф ушёл на нейропроцессор (иначе всё — на ядра). Первый раз
-  модель компилируется (24–40 с на Galaxy S25 Ultra) и сохраняется рядом с ней (`UVR-MDX-NET-Voc_FT.v79.qnn-2.33.0.onnx`,
-  47 МБ), дальше грузится за 0,3 с. Если нейропроцессор модель не берёт или компиляцию дважды прервали, это
-  запоминается (`npu-refused-<версия>`, `npu-compiling-<версия>` в `files/arsound/asr`), библиотеки QNN удаляются, и
-  телефон остаётся на ядрах до следующего обновления приложения; если нейропроцессор упал посреди песни, её
-  доделывают ядра. Две ловушки, без которых в приложении (в отличие от `adb shell`) ничего не работает: в манифесте
-  должен стоять `<uses-native-library android:name="libcdsprpc.so" android:required="false"/>` (его добавляет
-  `LyricsPatch`; без него Android 12+ не даёт приложению вендорскую библиотеку FastRPC), а `ADSP_LIBRARY_PATH` должен
-  начинаться с папки скачанных библиотек (`Npu` ставит его через `Os.setenv`; иначе FastRPC ищет
-  `libQnnHtpV79Skel.so` только в системных папках). Замеры 29.10 на Galaxy S25 Ultra: сегмент 0,23 с против 2,8–5 с на
-  4–8 ядрах; в приложении песня 2:09 отделяется за 8,1 с и распознаётся за 4,2 с (трек 3:25 на 4 ядрах: 286 с и
-  10 с); на пяти песнях CUPSIZE WER 0,411 против 0,410 на ядрах (CER 0,240 и 0,244). NNAPI в этой
-  сборке ONNX Runtime нет, GPU через QNN даёт неверный результат, XNNPACK и fp16 на ядрах медленнее, int8 портит голос.
-  Преобразования Фурье `MdxSeparator` считает на двух вспомогательных потоках, пока модель работает над соседним
-  сегментом. GigaAM быстрее всего в 4 потока (песня 2:51: 4,0 с; в 6 потоков 4,7 с, в 8 — 6,1 с).
-- **Как обновить версии.** `python tools/asr/pin.py library <тег>` печатает константы библиотеки sherpa-onnx для `NativeArchive`;
-  `python tools/asr/pin.py model small` (и `base`) печатает адрес, коммит, размеры и суммы файлов для `AsrModel`
-  (порядок в `AsrModel`: энкодер, декодер, токены); `python tools/asr/pin.py sources <тег>` заново скачивает Java-классы.
-  Потом поправить тег в `NOTICE.txt` рядом с ними, прогнать `./gradlew :extensions:arsound:testDebugUnitTest` и проверить
-  на телефоне: «Модель нейросети» в настройках скачивается, песня без текста распознаётся.
-- **Качество (проверка 29.10, 5 песен CUPSIZE).** С отделением голоса `GigaAM v3` даёт WER 0,41 (CER 0,24), без него 0,63; `small` на голосе 0,67, на целой песне 0,66–0,77 (две песни); на ПК отделение занимает около половины длины трека в 4 потока, на эмуляторе трек 3:17 целиком (отделение и распознавание) занял 3,5 минуты. Подробнее про Whisper на целых песнях: `small` даёт WER около 0,67 и CER около 0,37, `base` — WER 1,1–1,3 (мусор), поэтому по умолчанию `small`, а `base` подписан как быстрая модель с ошибками. Модель сама зацикливается на длинных окнах («17-19-19-…», «もう一回 もう一回 …») и на выбранном «auto» уходила в японский: поэтому `Loops` режет повторы, `TextCleaner` отбрасывает окна «в основном повтор» и «не тем письмом», `LanguagePolicy` верит только русскому, английскому и языку телефона (русский язык по умолчанию в русском приложении), а `SongListener` слушает зациклившееся окно ещё раз двумя половинами. Из настроек декодера в теге 1.13.8 есть только `tailPaddings` (стоит 300), предела токенов и штрафа за повторы нет.
-- **Лицензии.** sherpa-onnx — Apache-2.0, ONNX Runtime, GigaAM, Whisper и Ultimate Vocal Remover — MIT; указаны в
-  `README` и `NOTICE.txt`. Библиотеки Qualcomm QNN — Qualcomm AI Hub Model License; в репозитории их нет, телефон
-  скачивает их сам с Maven Central.
-- **Хранение.** Распознанные тексты лежат в `files/arsound/transcripts` (не в кэше, который система вправе очистить),
-  по файлу на трек и модель, недоделанные продолжаются с того же окна. «Очистить кэш текстов» их не трогает.
-- **Звук берётся только из разрешённого.** Импортированный файл, трек, скачанный Arsound, или поток, который отдаётся
-  всем (`download/TranscriptionAudio`): отрывки, треки по подписке и всё, что закрыто DRM (FairPlay, Widevine,
-  SAMPLE-AES), отвергаются до запроса звука, а `HlsPlaylist` отвергает такой плейлист ещё раз.
+Распознавание слов песни нейросетью (Whisper, sherpa-onnx, ONNX Runtime, QNN) было в прежних сборках. В текущей сборке нет пакета `lyrics/transcribe`, классов `TranscriptionManager`, `AsrModel`, `VoiceModel` и зависимостей `com.k2fsa`, `ai.onnxruntime`, `qnn-runtime`. В коде остались значение `Lyrics.Source.NEURAL` («Распознано нейросетью · возможны ошибки») и проверка в `LyricsRepository.request`, которая не кэширует результат с этим источником; в основном коде нет места, создающего такой результат. Скрипт `tools/asr/pin.py` сохранён, но он лишь закрепляет версии внешних файлов и не возвращает функцию в сборку. Описание прежней реализации есть в истории Git.
 
 ## Что нужно для сборки
 
 - **Windows** (скрипт сборки — `.cmd`; на других системах команды те же, см. внутри скрипта).
 - **JDK 21**. Скрипт всегда берёт Eclipse Temurin из `C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot`, если он
   установлен, даже когда `JAVA_HOME` указывает на другой JDK: под Oracle JDK (21.0.5, 18) подпись падает с
-  `Invalid password for keystore entry Arsound`, хотя пароль верный. Без Temurin берётся `JAVA_HOME`.
+  `Invalid password for keystore entry Arsound`, хотя пароль верный. Без Temurin берётся JetBrains JDK 21 из
+  `%USERPROFILE%\.gradle\jdks\jetbrains_s_r_o_-21-amd64-windows.2`, затем `JAVA_HOME`.
 - **Android SDK** (достаточно `platforms;android-34` и build-tools), путь в `ANDROID_HOME`.
 - **adb** и телефон с включённой отладкой по USB или эмулятор (см. «Эмулятор» ниже).
 - **GitHub CLI** (`gh`), авторизованный с правом `read:packages`. Gradle-плагин ReVanced лежит в GitHub Packages,
@@ -235,7 +179,8 @@ Runtime). Чтобы APK не вырос, **в него не входит ни �
 
 ```
 local/
-  apk/soundcloud-2026.10.14-merged.apk   APK SoundCloud (закрытое приложение, публиковать нельзя)
+  apk/phone-12.04/                     APK SoundCloud: base.apk + split_config.arm64_v8a.apk,
+                                       склеенный sc-2026.12.04-arm64-merged.apk (публиковать нельзя)
   tools/revanced-cli-6.0.0-all.jar       ReVanced CLI
   tools/APKEditor-*.jar                  склейка split APK
   tools/apktool_*.jar, tools/jadx/       разбор APK
@@ -276,47 +221,57 @@ keytool -genkeypair -keystore local/arsound.keystore -storetype BKS \
 adb shell pm path com.soundcloud.android
 ```
 
-Команда выведет пути к `base.apk` и `split_config.*.apk`. Каждый скачивается через `adb pull <путь> local/apk/2026.10.14/`.
+Команда выведет пути к `base.apk` и `split_config.*.apk`. Каждый скачивается через `adb pull <путь> local/apk/<версия>/`.
 Google Play отдаёт приложение несколькими файлами, их нужно склеить в один:
 
 ```bash
-java -jar local/tools/APKEditor-1.4.9.jar m -i local/apk/2026.10.14 -o local/apk/soundcloud-2026.10.14-merged.apk
+java -jar local/tools/APKEditor-1.4.9.jar m -i local/apk/phone-12.04 -o local/apk/phone-12.04/sc-2026.12.04-arm64-merged.apk
 ```
 
 Весь код лежит в `base.apk`, в `split_config.<abi>.apk` — только библиотеки под процессор. Эмулятор получает из
 Google Play `split_config.x86_64.apk`, телефон — `split_config.arm64_v8a.apk`. Сборка без arm64 на телефоне не
 запустится, поэтому в папку перед склейкой кладутся обе части: такой APK работает и на телефоне, и на эмуляторе.
 
+Для 2026.12.04-release (`versionCode 384070`) исходники лежат в `local/apk/phone-12.04/`:
+`base.apk`, `split_config.arm64_v8a.apk` и склеенный `sc-2026.12.04-arm64-merged.apk`.
+
+**Подпись исходников.** `base.apk` и `split_config.arm64_v8a.apk` подписаны SoundCloud, сертификат у обоих один —
+SHA-256 `aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2` (`apksigner verify --print-certs <apk>`).
+У склеенного APK подпись недействительна: после склейки это ожидаемо и не означает подделку. Проверяйте подпись
+исходников, а у склеенного сверяйте данные приложения (`aapt dump badging`): пакет `com.soundcloud.android`,
+`versionCode 384070`, `versionName 2026.12.04-release`, arm64-библиотеки из split. Ставить склеенный APK нельзя:
+ставится только собранный из него мод.
+
 ## Сборка и установка
 
 ```bash
-build-and-install.cmd
+scripts\build-and-install.cmd
 ```
 
-Скрипт собирает патчи (`patches/build/libs/patches-<версия>.rvp`, версия — в `gradle.properties`), применяет их к APK, подписывает ключом
+Скрипт собирает патчи (`patches/build/libs/patches-<версия>.rvp`, версия — в `version.properties`), применяет их к APK, подписывает ключом
 из `local/` и ставит на все подключённые устройства: телефон и запущенный эмулятор. Если устройств нет, готовый APK остаётся в `local/out/`.
 Поставить только на одно из них:
 
 ```bash
-build-and-install.cmd phone
-build-and-install.cmd emu
+scripts\build-and-install.cmd phone
+scripts\build-and-install.cmd emu
 ```
 
-Версия для китайских прошивок (`local/out/arsound-<версия SoundCloud>-china.apk`) — то же, но под именем пакета
+Версия для китайских прошивок (`local/out/RiSound-v<VERSION_NAME>-china.apk`) — то же, но под именем пакета
 `com.kugou.viper` (KuGou Concept), которое уже есть в списке плеера в шторке vivo OriginOS и плееров OPPO/realme.
 Ставится рядом с обычной сборкой, с отдельным аккаунтом. Аргумент `china` сочетается с `phone` и `emu`:
 
 ```bash
-build-and-install.cmd china
-build-and-install.cmd emu china
+scripts\build-and-install.cmd china
+scripts\build-and-install.cmd emu china
 ```
 
-APK для Telegram-канала собираются из SoundCloud только с библиотеками телефона (`soundcloud-<версия>-arm64-merged.apk`,
+APK для Telegram-канала собираются из SoundCloud только с библиотеками телефона (`sc-<версия>-arm64-merged.apk`,
 файл меньше) — аргумент `arm64`, тоже сочетается с `china`. `phone` без подключённого телефона просто оставляет APK в `local/out/`:
 
 ```bash
-build-and-install.cmd phone arm64
-build-and-install.cmd phone arm64 china
+scripts\build-and-install.cmd phone arm64
+scripts\build-and-install.cmd phone arm64 china
 ```
 
 Иконки и анимации пересобираются отдельно, из знака А9 (`a9.py` проекта letter-a-icon; без аргумента скрипт ищет его в
@@ -495,11 +450,11 @@ java -jar revanced-cli-6.0.0-all.jar patch -bp patches-<версия>.rvp soundc
 
 ### Файл для ReVanced Manager
 
-`patches.json` в корне репозитория — описание последней версии в формате ReVanced API. Manager подключает его
-по ссылке `https://raw.githubusercontent.com/ritoheaven/RiSound/main/patches.json` и сам проверяет обновления.
+`patches.json` в папке `android/` — описание последней версии в формате ReVanced API. Manager подключает его
+по ссылке `https://raw.githubusercontent.com/ritoheaven/RiSound/main/android/patches.json` и сам проверяет обновления.
 При выпуске новой версии обновите в нём `version`, `created_at` и `download_url`.
 
-Классы патчей лежат в `app.arsound.*`, а расширения называются `arsound*.rve`: если взять имена ReVanced,
+Классы патчей лежат в `app.risound.*`, а расширения называются `risound*.rve`: если взять имена ReVanced,
 Manager грузит оба набора в одно пространство, и наши копии ломают официальные ReVanced Patches.
 
 ## Эмулятор
@@ -511,7 +466,7 @@ SoundCloud собран только под ARM, эмулятор перевод
 Запуск (первый раз — около минуты, дальше несколько секунд: эмулятор при закрытии сохраняет снимок):
 
 ```bash
-start-emulator.cmd
+scripts\start-emulator.cmd
 ```
 
 Когда подключены и телефон, и эмулятор, команды `adb` нужно адресовать: `adb -s emulator-5554 …` для эмулятора.
@@ -585,15 +540,15 @@ disk.dataPartition.size=16G
 
 ## Номер версии и тестовые сборки
 
-Версия Arsound стоит в двух местах: `version` в `gradle.properties` (имя файла патчей) и `UpdateChecker.VERSION` (экран «Обновления и данные» и проверка обновлений); `patches.json` описывает публичный релиз на GitHub для ReVanced Manager.
+Версия RiSound хранится в одном месте — `version.properties` (`MAJOR`, `MINOR`, `PATCH`, `VERSION_NAME`, `VERSION_CODE`): из него собираются `version` в `gradle.properties`, имя файла патчей и сгенерированный `RiSoundVersion` (`UpdateChecker.VERSION` читает его на экране «Обновления и данные» и в проверке обновлений). `patches.json` описывает публичный релиз на GitHub для ReVanced Manager.
 
 Тестовая сборка для приватного канала стоит между двумя публичными релизами: номер следующего релиза с суффиксом, например `1.1.0-test.1`, пока на GitHub лежит 1.0.1. `ReleaseVersion.compare` ставит версию с суффиксом перед той же версией без него, поэтому тестовой сборке не предлагается старый публичный релиз, а следующий предлагается (`ReleaseVersionTest`).
 
-Все сборки ставятся поверх друг друга с сохранением данных: у них один пакет (`com.arsound.app`, для китайских прошивок `com.kugou.viper`), одна подпись (`local/arsound.keystore`) и `versionCode` той версии SoundCloud, из которой они собраны (377050 у 2026.10.14). Пакет и ключ для тестовых сборок не менять. Обновляют друг друга только APK с этой подписью: сборка, которую человек сделал сам в ReVanced Manager, подписана его ключом.
+Все сборки ставятся поверх друг друга с сохранением данных: у них один пакет (`com.risound.app`, для китайских прошивок `com.kugou.viper`), одна подпись (ключ из `local/secrets/`; запасные ищутся в `local/`) и `versionCode`, который `SettingsPatch.kt` ставит как `380000 + VERSION_CODE` из `version.properties` (у 3.7.4 — 410704). Пакет и ключ для тестовых сборок не менять. Обновляют друг друга только APK с этой подписью: сборка, которую человек сделал сам в ReVanced Manager, подписана его ключом.
 
 ## Обновление под новую версию SoundCloud
 
-1. Достать новый APK и склеить его (см. выше).
+1. Достать новый APK, проверить подпись исходников и склеить его (см. выше).
 2. Собрать и попробовать пропатчить. CLI напишет, какие патчи упали, например
    `SEVERE: "Settings" failed`, со стеком. Строка с `patches/soundcloud/...` показывает, какой метод не нашёлся.
 3. Открыть APK в jadx и найти, куда переехал нужный код: по строкам, по именам классов, по соседним вызовам.
@@ -601,6 +556,6 @@ disk.dataPartition.size=16G
 4. Поправить поиск методов и версию в `compatibleWith(...)`, пересобрать. Короткие имена вроде `f`, `Q`, `E` R8 раздаёт
    заново в каждой версии: метод надёжнее искать по параметрам, типу результата или вызовам внутри, а в расширении —
    по сигнатуре или поведению (так найдены `Observable.merge` и методы `ItemDragCallback.DragHost`). Заглушки в
-   `extensions/arsound/stub` тоже сверяются с новой версией: вызов метода, которого больше нет, падает только
+   `extensions/risound/stub` тоже сверяются с новой версией: вызов метода, которого больше нет, падает только
    во время работы.
 5. Проверить на телефоне: лог расширения виден через `adb logcat | findstr revanced`.

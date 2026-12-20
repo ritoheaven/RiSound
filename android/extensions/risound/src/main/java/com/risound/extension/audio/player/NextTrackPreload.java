@@ -64,26 +64,40 @@ public final class NextTrackPreload {
     static void onProgress(long position, long duration) {
         long mode = mode();
         if (mode == OFF || position < SETTLE_MS) return;
-        Context context = Utils.getContext();
-        if (context == null) return;
-        if (isMetered(context) && (mode == UNMETERED || duration <= 0 || duration - position > METERED_LEAD_MS)) return;
-        Object manager = PlayModeButton.queueManager();
-        if (manager == null) return;
-        final String[] aroundSnapshot;
-        try {
-            aroundSnapshot = playingAndNext(manager);
-        } catch (Throwable ex) {
-            return;
-        }
+        // Before the network and queue lookups: they are the slow part, and most reports come when nothing may be
+        // loaded (a metered network outside the lead, no queue). A failed setup gives the slot back.
         long generation;
         synchronized (lock) {
             long now = SystemClock.elapsedRealtime();
-            if (busy || now - checkedAt < CHECK_EVERY_MS) return;
+            if (!shouldCheck(busy, now, checkedAt)) return;
             busy = true;
             checkedAt = now;
             generation = trackGeneration;
         }
-        worker.execute(() -> loadNext(aroundSnapshot, generation));
+        boolean scheduled = false;
+        try {
+            Context context = Utils.getContext();
+            if (context == null) return;
+            if (isMetered(context) && (mode == UNMETERED || duration <= 0 || duration - position > METERED_LEAD_MS)) return;
+            Object manager = PlayModeButton.queueManager();
+            if (manager == null) return;
+            String[] aroundSnapshot = playingAndNext(manager);
+            worker.execute(() -> loadNext(aroundSnapshot, generation));
+            scheduled = true;
+        } catch (Throwable ex) {
+            // The queue could not be read or the worker refused it: tried again on a later report.
+        } finally {
+            if (!scheduled) {
+                synchronized (lock) {
+                    busy = false;
+                }
+            }
+        }
+    }
+
+    /** Whether a progress report may look at the queue: not while a load runs, and not more often than the check. */
+    static boolean shouldCheck(boolean busy, long now, long checkedAt) {
+        return !busy && now - checkedAt >= CHECK_EVERY_MS;
     }
 
     /** Another track starts: a load for a track that is no longer next stops, and the queue is looked at again. */

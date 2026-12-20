@@ -93,7 +93,7 @@ public final class MediaForegroundGuard {
     @SuppressWarnings("unused")
     public static boolean isActuallyInForeground(Object manager, Service service, boolean cachedInForeground) {
         onNotificationControllerReady(manager, service);
-        if (!cachedInForeground || service == null || Build.VERSION.SDK_INT < 29) return cachedInForeground;
+        if (!cachedInForeground || service == null) return cachedInForeground;
         int fgsType = readForegroundServiceType(service);
         if (fgsType < 0) return cachedInForeground;
         if (!isActuallyInForeground(true, Build.VERSION.SDK_INT, fgsType)) {
@@ -110,7 +110,6 @@ public final class MediaForegroundGuard {
      * leaves the app again.
      */
     static void repinIfVisible() {
-        if (Build.VERSION.SDK_INT < 29) return;
         if (UpdateChecker.resumedActivity() == null) return;
         long now = SystemClock.uptimeMillis();
         if (lastCheckAt != 0 && now - lastCheckAt < REPIN_COOLDOWN_MS) return;

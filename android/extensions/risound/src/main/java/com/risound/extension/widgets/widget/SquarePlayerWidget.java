@@ -34,6 +34,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -234,11 +235,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
         try {
             Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
             if (v != null && v.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
-                } else {
-                    v.vibrate(25);
-                }
+                v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
             }
         } catch (Throwable ignored) {
         }
@@ -1267,7 +1264,7 @@ public final class SquarePlayerWidget extends AppWidgetProvider {
 
     private static boolean isTechnicalString(String s) {
         if (s == null || s.isEmpty()) return true;
-        String lower = s.toLowerCase();
+        String lower = s.toLowerCase(Locale.ROOT);
         return lower.startsWith("urn:") || lower.equals("play_next") || lower.equals("auto_play")
                 || lower.equals("reco") || lower.equals("recommended") || lower.equals("explicit")
                 || lower.equals("system") || lower.equals("none") || lower.startsWith("http://")

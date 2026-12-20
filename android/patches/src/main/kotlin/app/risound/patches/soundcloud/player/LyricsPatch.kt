@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.manifest.appendElement
 import app.risound.patches.soundcloud.misc.settings.settingsPatch
@@ -35,10 +36,6 @@ private val BytecodePatchContext.mediaServiceMetadataMethod by gettingFirstMetho
  * full-screen player (chevron, follow, QR code, cast), so it is right under the follow button when the other two
  * are not there, and under the cast button when that one is. It is hidden until the lyrics code shows it; the
  * "new player" has the same button in its own copy of the layout.
- *
- * Also names the vendor library through which lyrics recognition reaches a Snapdragon's neural processor
- * (lyrics/transcribe/Npu): since Android 12 an app gets a vendor library only when its manifest names it. Not required,
- * so phones without it install as before.
  */
 private val lyricsResourcePatch = resourcePatch {
     apply {
@@ -73,7 +70,7 @@ private val lyricsResourcePatch = resourcePatch {
 val lyricsPatch = bytecodePatch {
     dependsOn(settingsPatch, lyricsResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // The range form is required: these methods use dozens of registers, and a plain

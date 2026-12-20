@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.util.TypedValue;
 
 import app.revanced.extension.shared.Logger;
@@ -59,7 +58,7 @@ final class IconArt {
             }
             int backgroundId = resource(ResourceType.DRAWABLE, BACKGROUND, id);
             int foregroundId = resource(ResourceType.DRAWABLE, FOREGROUND, id);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && backgroundId != 0 && foregroundId != 0) {
+            if (backgroundId != 0 && foregroundId != 0) {
                 int layerSize = size * 3 / 2;
                 Drawable background = layer(context, backgroundId, layerSize);
                 Drawable foreground = layer(context, foregroundId, layerSize);

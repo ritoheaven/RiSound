@@ -9,9 +9,9 @@ again, add a subcommand instead of repeating it.
 |---|---|
 | Full build (gradle + tests) | `python3 tools/dev/dev.py build` |
 | Fast check (compile + unit tests only) | `python3 tools/dev/dev.py fast` |
-| Apply patches to saved SC 12.04 APK (SEVERE gate) | `python3 tools/dev/dev.py patch` |
+| Apply patches to saved SoundCloud 2026.12.04 merged APK (SEVERE gate) | `python3 tools/dev/dev.py patch` |
 | Sign (zipalign + apksigner) | `python3 tools/dev/dev.py sign` |
-| Install on phone (mutes media stream first) | `python3 tools/dev/dev.py install` |
+| Install on phone (`adb install -r`, no `-d`; mutes media stream first) | `python3 tools/dev/dev.py install` |
 | Whole cycle | `python3 tools/dev/dev.py cycle` |
 | Queue covers check (PIL fit) | `python3 tools/dev/dev.py check-queue` |
 | Pause/play cycle + logcat gate | `python3 tools/dev/dev.py check-pause` |
@@ -29,10 +29,16 @@ again, add a subcommand instead of repeating it.
 
 ## Paths
 
+The SoundCloud tag/folder and the RiSound APK name are derived: the tag comes
+from `SoundCloudTarget.kt` (`2026.12.04-release` → `12.04`), the APK name from
+`version.properties` (`3.7.4`).
+
 - Keystore: `local/secrets/keystore.properties` (parsed by scripts, **never printed**)
-- Base APK (merged): `local/apk/phone-12.04/sc-2026.12.04-arm64-merged.apk`
-- Patched (unsigned): `local/out/risound-12.04.apk` → signed `local/out/RiSound-3.5.10-square2.apk`
-- Patches bundle: `patches/build/libs/patches-3.5.9.rvp` (deleted + rebuilt by `build`)
+- Base APK (merged): `local/apk/phone-12.04/sc-2026.12.04-arm64-merged.apk`;
+  split APKs are adjacent in `local/apk/phone-12.04/`
+- Patched (unsigned): `local/out/risound-12.04.apk`, aligned `local/out/risound-12.04-aligned.apk`
+  → signed `local/out/RiSound-3.7.4-square2.apk`
+- Patches bundle: `patches/build/libs/patches-3.7.4.rvp` (deleted + rebuilt by `build`)
 - Dex index: `local/dexindex/` (git-ignored, large `.dis` files stay out of git)
 - Logs/screenshots: `local/dev-logs/`, `local/dev-shots/` (git-ignored)
 - Build-tools: explicit `~/.local/share/mise/installs/android-sdk/24.0/build-tools/36.0.0`
@@ -54,6 +60,8 @@ again, add a subcommand instead of repeating it.
   can't see them). Verify pixels programmatically (PIL fits, dumpsys, dumps).
 - **Passwords never printed.** Scripts read keystore.properties in-process only.
 - Mute `stream 3` before installing/launching anything that can play audio.
+- **Install with `adb install -r` only, never `-d`.** `-d` permits a version
+  downgrade; `dev.py install` omits it.
 
 ## Acceptance checks per feature
 

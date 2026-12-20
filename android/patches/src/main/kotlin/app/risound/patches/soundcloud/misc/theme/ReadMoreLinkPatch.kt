@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.theme
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.addInstruction
@@ -39,7 +40,7 @@ private val BytecodePatchContext.descriptionWithLinkMethod by gettingFirstMethod
  * Part of the theme patch.
  */
 val readMoreLinkPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android")
+    compatibleWith(SOUNDCLOUD_PACKAGE)
 
     apply {
         descriptionWithLinkMethod.apply {

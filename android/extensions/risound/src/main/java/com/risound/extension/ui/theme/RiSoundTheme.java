@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.content.res.loader.ResourcesLoader;
-import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -395,7 +394,6 @@ public final class RiSoundTheme {
         }
         // Why this process started and what the widgets look like: the widget's log lines for a tap that did nothing.
         WidgetDiagnostics.onApplicationStart(application);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
         appContext = application;
         ThemeLifecycle.start(application);
     }

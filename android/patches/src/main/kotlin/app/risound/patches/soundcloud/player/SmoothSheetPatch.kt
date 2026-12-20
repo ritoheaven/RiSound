@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.FiresOn
 import app.risound.patches.soundcloud.misc.hooks.GuardExit
@@ -78,7 +79,7 @@ private val BytecodePatchContext.setImageViewMethod by gettingFirstMethodDeclara
 val smoothSheetPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // The range form everywhere: the methods have dozens of registers, and a plain invoke-static only reaches

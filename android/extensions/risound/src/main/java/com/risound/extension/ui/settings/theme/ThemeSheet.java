@@ -2,12 +2,14 @@ package com.risound.extension.ui.settings.theme;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -151,7 +153,7 @@ public final class ThemeSheet {
 
     /** The grip on top of the sheet: a short bar, and a pull down on it closes the sheet. */
     private View createGrip() {
-        LinearLayout area = new LinearLayout(activity);
+        Grip area = new Grip(activity);
         area.setGravity(Gravity.CENTER);
         View bar = new View(activity);
         GradientDrawable barShape = new GradientDrawable();
@@ -161,24 +163,47 @@ public final class ThemeSheet {
         area.addView(bar, new LinearLayout.LayoutParams(dp(40), dp(4)));
         area.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)));
         float[] startY = new float[1];
+        float[] startX = new float[1];
+        boolean[] moved = new boolean[1];
+        int touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
         area.setOnTouchListener((view, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     startY[0] = event.getRawY();
+                    startX[0] = event.getRawX();
+                    moved[0] = false;
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (Math.hypot(event.getRawX() - startX[0], event.getRawY() - startY[0]) > touchSlop) {
+                        moved[0] = true;
+                    }
                     card.setTranslationY(Math.max(0f, event.getRawY() - startY[0]));
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    if (card.getTranslationY() > dp(70)) dismiss();
+                    float pulled = card.getTranslationY();
+                    if (pulled > dp(70)) dismiss();
                     else card.animate().translationY(0).setDuration(140).start();
+                    // A tap that pulled nothing is a click of the grip; a pull is not.
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP && !moved[0]) view.performClick();
                     return true;
                 default:
                     return false;
             }
         });
         return area;
+    }
+
+    /** The grip's touch area: a View of its own, so its taps are clicks with a performClick of theirs. */
+    private static final class Grip extends LinearLayout {
+        Grip(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean performClick() {
+            return super.performClick();
+        }
     }
 
     private int dp(float value) {

@@ -17,6 +17,10 @@
  * <p>Settings: the download and cache keys through {@code com.risound.extension.settings}.
  *
  * <p>Gotchas: counting the files is slow, so sizes are counted in the background and cached; {@code DataReset} must
- * keep the RiSound preference files and the Android account, or the user loses their login.
+ * keep the RiSound preference files (including {@code RiSound_scrobble.xml}, the Last.fm/ListenBrainz credentials,
+ * session and queue), the accounts and the Android account, or the user loses their login or has to reconnect
+ * scrobbling, and it unlinks symlinks instead of following them so it never deletes outside the data folder; it
+ * reports what it could not remove instead of claiming success. The lyrics cache is in
+ * {@code cacheDir/risound/lyrics}, not in {@code files/risound}, so it is cleared with the rest of the cache.
  */
 package com.risound.extension.ui.settings.storage;

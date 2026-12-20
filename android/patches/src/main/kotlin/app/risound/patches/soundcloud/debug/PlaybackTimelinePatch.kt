@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.debug
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.applicationOnCreateMethod
 import app.risound.patches.soundcloud.misc.extension.sharedExtensionPatch
@@ -17,7 +18,7 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 val playbackTimelinePatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         applicationOnCreateMethod.addInstructions(

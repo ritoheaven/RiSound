@@ -176,11 +176,6 @@ public final class ThemeBackdrop {
         }
 
         @Override
-        public boolean onTouchEvent(android.view.MotionEvent event) {
-            return false;
-        }
-
-        @Override
         public boolean dispatchTouchEvent(android.view.MotionEvent event) {
             return false;
         }

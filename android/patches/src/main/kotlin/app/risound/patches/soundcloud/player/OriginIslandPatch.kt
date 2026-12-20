@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.wrapLastReturnedObject
 import app.revanced.patcher.definingClass
@@ -27,7 +28,7 @@ private val BytecodePatchContext.mediaNotificationMethod by gettingFirstMethodDe
  * by the Origin Island setting (Auto on Vivo/iQOO only, On, Off) and strips the extras when disabled.
  */
 val originIslandPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         mediaNotificationMethod.apply {

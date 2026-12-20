@@ -47,10 +47,8 @@ public final class MiniPlayerRipple {
         try {
             Window window = activity.getWindow();
             if (window == null) return;
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                View decor = window.getDecorView();
-                if (decor != null) decor.setSystemGestureExclusionRects(java.util.Collections.emptyList());
-            }
+            View decor = window.getDecorView();
+            if (decor != null) decor.setSystemGestureExclusionRects(java.util.Collections.emptyList());
             if (WATCHED.containsKey(activity)) return;
             Window.Callback callback = window.getCallback();
             if (callback == null) return;

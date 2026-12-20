@@ -1,6 +1,6 @@
 ﻿# RiSound
 
-English · **[Русский](README.ru.md)**
+English · **[Русский](docs/README.ru.md)**
 
 A mod for the Android SoundCloud app with track downloads, your own music from your phone, and
 playlists that open instantly — even without internet.
@@ -11,12 +11,12 @@ This GitHub repository holds the source code and the patch set for ReVanced Mana
 RiSound is a set of patches based on [ReVanced](https://revanced.app). It is an unofficial project, not affiliated
 with ReVanced or SoundCloud.
 
-> Tested on SoundCloud **2026.10.14-release**, Android 16, arm64.
+> Target: SoundCloud **2026.12.04-release** (versionCode 384070), arm64; Android 11 (API 30) and newer.
 > With another SoundCloud version some features may not work.
 
 ## Repository Architecture Layers
 
-- **`local/apk/`**: Clean unmodified base SoundCloud APK (e.g. `soundcloud-2026.11.05-arm64-merged.apk`).
+- **`local/apk/`**: Clean unmodified SoundCloud APKs for 2026.12.04 under `phone-12.04/` (`base.apk` + `split_config.arm64_v8a.apk`, merged as `sc-2026.12.04-arm64-merged.apk`).
 - **`patches/`**: Thin layer of ReVanced bytecode patches (`BytecodePatchContext`, method fingerprints, hooks into `classes.dex`, themes & resources).
 - **`extensions/risound/`**: Complete RiSound modification codebase:
   - Material 3 Expressive UI, full RiSound Settings screens, theme engine & wallpaper integration.
@@ -165,7 +165,7 @@ Or build it yourself right on the phone, without a computer, through [ReVanced M
 1. Install [ReVanced Manager](https://github.com/ReVanced/revanced-manager/releases/download/v2.6.0/revanced-manager-2.6.0.apk)
    and [the downloaders for it](https://github.com/ReVanced/revanced-manager-downloaders/releases/download/v1.2.0/revanced-manager-downloaders-1.2.0.apk).
 2. In Manager: "Patches" → ✏️ → "Add patches" → "Enter URL" → paste
-   `https://raw.githubusercontent.com/ritoheaven/RiSound/main/patches.json`.
+   `https://raw.githubusercontent.com/ritoheaven/RiSound/main/android/patches.json`.
 3. "Apps" → SoundCloud → "Patch". Manager downloads the right SoundCloud version, patches it and offers to install.
 
 A detailed guide with an explanation of every step is in the description of the [latest release](https://github.com/ritoheaven/RiSound/releases/latest).
@@ -173,7 +173,7 @@ You don't need to uninstall the original SoundCloud — RiSound installs as a se
 RiSound 0.9.3 and older used another package name and signing key, so the new version does not update them
 but installs next to them. Uninstall the old RiSound: its settings and downloaded tracks stay in it, the SoundCloud account and likes stay on the server.
 
-To build the patches yourself or patch on a computer — [BUILDING.md](BUILDING.md) (in Russian).
+To build the patches yourself or patch on a computer — [BUILDING.md](docs/BUILDING.md) (in Russian).
 
 ## FAQ
 
@@ -193,10 +193,10 @@ To build the patches yourself or patch on a computer — [BUILDING.md](BUILDING.
 **GNU General Public License v3.0**, see [LICENSE](LICENSE).
 
 Based on [ReVanced Patches](https://gitlab.com/ReVanced/revanced-patches) © ReVanced, GPLv3.
-Taken from ReVanced, unchanged or with small changes: the shared extension library (`extensions/RiSound-shared`; only the classes SoundCloud needs: the parts for YouTube, Reddit and ReVanced's stock settings screen are removed),
+Taken from ReVanced, unchanged or with small changes: the shared extension library (`extensions/risound-shared`; only the classes SoundCloud needs: the parts for YouTube, Reddit and ReVanced's stock settings screen are removed),
 extension hookup and resource lookup (`patches/shared/misc`), bytecode utilities (`util`),
 the package-name change patch (`patches/all/misc/packagename`), Gradle build settings. The telemetry patch is reworked
-from ReVanced's patch of the same name. The rest in `patches/soundcloud` and `extensions/RiSound` was written for this project.
+from ReVanced's patch of the same name. The rest in `patches/soundcloud` and `extensions/risound` was written for this project.
 
 SoundCloud is a trademark of SoundCloud Global Limited & Co. KG. The project does not distribute SoundCloud's APK or code.
 

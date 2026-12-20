@@ -7,7 +7,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        minSdk = 23
+        minSdk = 30
     }
 
     compileOptions {
@@ -21,4 +21,5 @@ dependencies {
     compileOnly(libs.okhttp)
     compileOnly(libs.protobuf.javalite)
     implementation(project(":extensions:risound-shared:protobuf", configuration = "shadowRuntimeElements"))
+    testImplementation("junit:junit:4.13.2")
 }

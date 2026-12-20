@@ -1,5 +1,6 @@
 package com.risound.extension.system.shared.data;
 
+import android.annotation.SuppressLint;
 import android.content.SharedPreferences;
 
 import java.lang.ref.WeakReference;
@@ -255,6 +256,8 @@ public final class BatchedPreferences implements SharedPreferences {
             return this;
         }
 
+        // This method implements SharedPreferences.Editor.commit()'s synchronous flush contract.
+        @SuppressLint("ApplySharedPref")
         @Override
         public boolean commit() {
             merge(changes, clear);

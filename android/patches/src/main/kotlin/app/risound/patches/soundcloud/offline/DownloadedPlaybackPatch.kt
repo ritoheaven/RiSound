@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.offline
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.ExternalLabel
@@ -54,7 +55,7 @@ private val BytecodePatchContext.playbackDataMethod by gettingFirstMethodDeclara
 val downloadedPlaybackPatch = bytecodePatch {
     dependsOn(downloadTrackPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         playbackItemForTrackMethod.apply {

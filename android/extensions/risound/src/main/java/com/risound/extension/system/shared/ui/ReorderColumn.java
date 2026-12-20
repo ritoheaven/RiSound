@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
@@ -80,7 +81,25 @@ public final class ReorderColumn extends LinearLayout {
         // A drag holds the places of the rows it began with: a row that comes or goes ends it.
         if (dragged != null) resetDrag();
         keys.put(row, key);
-        handle.setOnTouchListener((view, event) -> onHandleTouch(row, event));
+        float[] down = new float[2];
+        boolean[] moved = new boolean[1];
+        int touchSlop = ViewConfiguration.get(handle.getContext()).getScaledTouchSlop();
+        handle.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                down[0] = event.getRawX();
+                down[1] = event.getRawY();
+                moved[0] = false;
+            } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE
+                    && Math.hypot(event.getRawX() - down[0], event.getRawY() - down[1]) > touchSlop) {
+                moved[0] = true;
+            }
+            boolean handled = onHandleTouch(row, event);
+            // A tap that never moved the row is a click of the handle; a drag is not.
+            if (event.getActionMasked() == MotionEvent.ACTION_UP && !moved[0]) {
+                view.performClick();
+            }
+            return handled;
+        });
         addView(row, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 

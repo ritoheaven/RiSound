@@ -10,7 +10,6 @@ import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.Settings.Global;
 import android.text.TextUtils;
 import android.webkit.WebView;
@@ -61,7 +60,7 @@ public final class SignInEnvironmentSection implements LogSection {
         lines.add("locale", Locale.getDefault());
         addBrowsers(lines, context);
         lines.probe("webview", () -> {
-            PackageInfo webView = Build.VERSION.SDK_INT >= 26 ? WebView.getCurrentWebViewPackage() : null;
+            PackageInfo webView = WebView.getCurrentWebViewPackage();
             return webView == null ? "unknown" : webView.packageName + " " + webView.versionName;
         });
         addRiSoundSettings(lines);
@@ -83,9 +82,7 @@ public final class SignInEnvironmentSection implements LogSection {
             Network active = manager.getActiveNetwork();
             LinkProperties properties = active == null ? null : manager.getLinkProperties(active);
             if (properties == null) return "none";
-            String privateDns = Build.VERSION.SDK_INT >= 28
-                    ? ", private dns " + properties.isPrivateDnsActive() + " " + properties.getPrivateDnsServerName()
-                    : "";
+            String privateDns = ", private dns " + properties.isPrivateDnsActive() + " " + properties.getPrivateDnsServerName();
             return properties.getDnsServers() + privateDns + ", proxy " + properties.getHttpProxy();
         });
     }

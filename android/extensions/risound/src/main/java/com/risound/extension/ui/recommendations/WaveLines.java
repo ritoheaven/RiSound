@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import com.risound.extension.audio.player.AudioLevel;
 import com.risound.extension.system.shared.ui.Colors;
@@ -68,6 +69,9 @@ public final class WaveLines extends View {
     private float markProgress;
     private float press;
     private boolean touching;
+    private float touchX, touchY;
+    private int touchSlop;
+    private boolean touchMoved;
 
     public WaveLines(Context context, int accent, int secondary, int page) {
         super(context);
@@ -77,6 +81,7 @@ public final class WaveLines extends View {
         this.contrastInk = Colors.contrast(this.accent);
         this.dp = Dimens.dpExact(context, 1);
         this.viewHeight = Dimens.dp(context, 210);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
 
         for (int i = 0; i < RAYS; i++) {
             double rad = (2.0 * Math.PI * i) / RAYS;
@@ -203,6 +208,11 @@ public final class WaveLines extends View {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             float reach = 42f * dp;
             touching = Math.hypot(event.getX() - getWidth() / 2f, event.getY() - getHeight() / 2f) <= reach;
+            if (touching) {
+                touchX = event.getX();
+                touchY = event.getY();
+                touchMoved = false;
+            }
         }
         if (!touching) return false;
         switch (event.getActionMasked()) {
@@ -211,16 +221,44 @@ public final class WaveLines extends View {
                 animate().scaleX(0.94f).scaleY(0.94f).setDuration(85).start();
                 invalidate();
                 break;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.hypot(event.getX() - touchX, event.getY() - touchY) > touchSlop) touchMoved = true;
+                break;
             case MotionEvent.ACTION_UP:
+                press = 0f;
+                animate().scaleX(1f).scaleY(1f).setDuration(200).start();
+                invalidate();
+                float reach = 42f * dp;
+                boolean click = !touchMoved
+                        && Math.hypot(event.getX() - touchX, event.getY() - touchY) <= touchSlop
+                        && isEnabled() && isClickable()
+                        && Math.hypot(event.getX() - getWidth() / 2f, event.getY() - getHeight() / 2f) <= reach;
+                touching = false;
+                touchMoved = false;
+                boolean handled = cancelSuperTouch(event);
+                if (click) performClick();
+                return handled || click;
             case MotionEvent.ACTION_CANCEL:
                 press = 0f;
                 animate().scaleX(1f).scaleY(1f).setDuration(200).start();
                 invalidate();
+                touching = false;
+                touchMoved = false;
                 break;
             default:
                 break;
         }
         return super.onTouchEvent(event);
+    }
+
+    private boolean cancelSuperTouch(MotionEvent event) {
+        MotionEvent cancel = MotionEvent.obtain(event);
+        try {
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            return super.onTouchEvent(cancel);
+        } finally {
+            cancel.recycle();
+        }
     }
 
     @Override

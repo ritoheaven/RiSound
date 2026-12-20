@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.navbar
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.resources.ensureValuesFile
 import app.risound.patches.soundcloud.misc.hooks.wrapLastReturnedObject
@@ -121,7 +122,7 @@ private val waveTabResourcePatch = resourcePatch {
 val bottomTabsPatch = bytecodePatch {
     dependsOn(settingsPatch, waveTabResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         initialTargetsMethod.wrapLastReturnedObject(ARRANGE)

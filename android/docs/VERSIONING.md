@@ -37,11 +37,11 @@ Incremented when:
 The project root contains `version.properties`, which serves as the canonical source of version information across the entire build pipeline:
 
 ```properties
-MAJOR=2
-MINOR=0
-PATCH=0
-VERSION_NAME=2.0.0
-VERSION_CODE=20000
+MAJOR=3
+MINOR=7
+PATCH=4
+VERSION_NAME=3.7.4
+VERSION_CODE=30704
 ```
 
 ### `VERSION_CODE` Calculation Formula
@@ -53,6 +53,13 @@ Examples:
 - `2.1.0` $\rightarrow$ `20100`
 - `2.1.3` $\rightarrow$ `20103`
 
+The `versionCode` written into the Android manifest by
+`patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/SettingsPatch.kt` adds a fixed offset:
+$\text{manifest VERSION\_CODE} = 380000 + \text{VERSION\_CODE}$ (`410704` for `3.7.4`).
+
+The targeted SoundCloud APK is versioned separately: `2026.12.04-release`, `versionCode 384070`.
+It does not change RiSound's `VERSION_NAME`/`VERSION_CODE` or the formula above.
+
 ---
 
 ## Build Automation & Release Pipeline
@@ -61,9 +68,9 @@ The version in `version.properties` is automatically synchronized across:
 1. **Gradle Build Scripts**:
    - `gradle.properties` (`version = X.Y.Z`)
    - `patches/build.gradle.kts` (output `.rvp` bundle naming)
-   - `extensions/arsound/build.gradle.kts` (generates `RiSoundVersion.java`)
+   - `extensions/risound/build.gradle.kts` (generates `RiSoundVersion.java`)
 2. **Android Extension Runtime**:
-   - `app.revanced.extension.soundcloud.update.RiSoundVersion`
+   - `com.risound.extension.system.update.RiSoundVersion`
    - `UpdateChecker.VERSION`
    - `AboutScreen.java` ("About" settings screen)
    - `UpdatesScreen.java` ("Updates & Data" settings screen)
@@ -74,20 +81,20 @@ The version in `version.properties` is automatically synchronized across:
    - Git tag: `v<VERSION>`
    - GitHub Release: `v<VERSION>` attached with release APK and release notes.
 
-To bump versions and generate release APKs, use `update-and-release.cmd` / `update-and-release.ps1`:
+To bump versions and generate release APKs, use `scripts\update-and-release.cmd` / `scripts\update-and-release.ps1`:
 ```shell
 # For bugfix release:
-update-and-release.cmd patch
+scripts\update-and-release.cmd patch
 
 # For new feature release:
-update-and-release.cmd minor
+scripts\update-and-release.cmd minor
 
 # For major architectural release:
-update-and-release.cmd major
+scripts\update-and-release.cmd major
 
 # To rebuild current version without bump:
-update-and-release.cmd none
+scripts\update-and-release.cmd none
 
 # To build and publish directly to GitHub:
-update-and-release.cmd minor --publish
+scripts\update-and-release.cmd minor --publish
 ```

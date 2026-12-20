@@ -80,14 +80,12 @@ final class CallWatcher {
                     }
                 }, PhoneStateListener.LISTEN_CALL_STATE);
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                audio.registerAudioPlaybackCallback(new AudioManager.AudioPlaybackCallback() {
-                    @Override
-                    public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
-                        onModeChanged(audio.getMode());
-                    }
-                }, main);
-            }
+            audio.registerAudioPlaybackCallback(new AudioManager.AudioPlaybackCallback() {
+                @Override
+                public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
+                    onModeChanged(audio.getMode());
+                }
+            }, main);
         } catch (Throwable ex) {
             Logger.printException(() -> "Mix with other apps: could not watch for calls", ex);
         }

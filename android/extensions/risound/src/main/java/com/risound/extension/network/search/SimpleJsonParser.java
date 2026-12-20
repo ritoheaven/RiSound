@@ -12,8 +12,12 @@ import java.util.Map;
  * in a JSON dependency for this single call site.
  */
 final class SimpleJsonParser {
+    /** The table is a few levels deep; a hostile answer must not exhaust the stack of the lookup thread. */
+    private static final int MAX_DEPTH = 64;
+
     private final String s;
     private int pos;
+    private int depth;
 
     SimpleJsonParser(String s) {
         this.s = s;
@@ -51,65 +55,80 @@ final class SimpleJsonParser {
     }
 
     private Map<String, Object> parseObject() throws IOException {
-        Map<String, Object> map = new HashMap<>();
-        pos++; // '{'
-        skipWhitespace();
-        if (pos < s.length() && s.charAt(pos) == '}') {
-            pos++;
+        enter();
+        try {
+            Map<String, Object> map = new HashMap<>();
+            pos++; // '{'
+            skipWhitespace();
+            if (pos < s.length() && s.charAt(pos) == '}') {
+                pos++;
+                return map;
+            }
+            while (true) {
+                skipWhitespace();
+                String key = parseString();
+                skipWhitespace();
+                if (pos >= s.length() || s.charAt(pos) != ':') {
+                    throw new IOException("Expected ':' in JSON object");
+                }
+                pos++;
+                Object value = parseValue();
+                map.put(key, value);
+                skipWhitespace();
+                if (pos >= s.length()) {
+                    throw new IOException("Unterminated JSON object");
+                }
+                char c = s.charAt(pos);
+                if (c == ',') {
+                    pos++;
+                } else if (c == '}') {
+                    pos++;
+                    break;
+                } else {
+                    throw new IOException("Malformed JSON object");
+                }
+            }
             return map;
+        } finally {
+            depth--;
         }
-        while (true) {
-            skipWhitespace();
-            String key = parseString();
-            skipWhitespace();
-            if (pos >= s.length() || s.charAt(pos) != ':') {
-                throw new IOException("Expected ':' in JSON object");
-            }
-            pos++;
-            Object value = parseValue();
-            map.put(key, value);
-            skipWhitespace();
-            if (pos >= s.length()) {
-                throw new IOException("Unterminated JSON object");
-            }
-            char c = s.charAt(pos);
-            if (c == ',') {
-                pos++;
-            } else if (c == '}') {
-                pos++;
-                break;
-            } else {
-                throw new IOException("Malformed JSON object");
-            }
-        }
-        return map;
     }
 
     private List<Object> parseArray() throws IOException {
-        List<Object> list = new ArrayList<>();
-        pos++; // '['
-        skipWhitespace();
-        if (pos < s.length() && s.charAt(pos) == ']') {
-            pos++;
-            return list;
-        }
-        while (true) {
-            list.add(parseValue());
+        enter();
+        try {
+            List<Object> list = new ArrayList<>();
+            pos++; // '['
             skipWhitespace();
-            if (pos >= s.length()) {
-                throw new IOException("Unterminated JSON array");
-            }
-            char c = s.charAt(pos);
-            if (c == ',') {
+            if (pos < s.length() && s.charAt(pos) == ']') {
                 pos++;
-            } else if (c == ']') {
-                pos++;
-                break;
-            } else {
-                throw new IOException("Malformed JSON array");
+                return list;
             }
+            while (true) {
+                list.add(parseValue());
+                skipWhitespace();
+                if (pos >= s.length()) {
+                    throw new IOException("Unterminated JSON array");
+                }
+                char c = s.charAt(pos);
+                if (c == ',') {
+                    pos++;
+                } else if (c == ']') {
+                    pos++;
+                    break;
+                } else {
+                    throw new IOException("Malformed JSON array");
+                }
+            }
+            return list;
+        } finally {
+            depth--;
         }
-        return list;
+    }
+
+    private void enter() throws IOException {
+        if (depth >= MAX_DEPTH) throw new IOException("JSON nested deeper than " + MAX_DEPTH);
+        depth++;
     }
 
     private String parseString() throws IOException {
@@ -154,9 +173,17 @@ final class SimpleJsonParser {
                         sb.append('\f');
                         break;
                     case 'u':
-                        String hex = s.substring(pos, pos + 4);
+                        if (pos + 4 > s.length()) {
+                            throw new IOException("Truncated unicode escape in JSON string");
+                        }
+                        int code = 0;
+                        for (int i = 0; i < 4; i++) {
+                            int digit = Character.digit(s.charAt(pos + i), 16);
+                            if (digit < 0) throw new IOException("Invalid unicode escape in JSON string");
+                            code = code * 16 + digit;
+                        }
                         pos += 4;
-                        sb.append((char) Integer.parseInt(hex, 16));
+                        sb.append((char) code);
                         break;
                     default:
                         sb.append(esc);
@@ -168,16 +195,20 @@ final class SimpleJsonParser {
         throw new IOException("Unterminated JSON string");
     }
 
-    private Number parseNumber() {
+    private Number parseNumber() throws IOException {
         int start = pos;
         while (pos < s.length() && (Character.isDigit(s.charAt(pos)) || "+-.eE".indexOf(s.charAt(pos)) >= 0)) {
             pos++;
         }
         String numStr = s.substring(start, pos);
-        if (numStr.contains(".") || numStr.contains("e") || numStr.contains("E")) {
-            return Double.parseDouble(numStr);
+        try {
+            if (numStr.contains(".") || numStr.contains("e") || numStr.contains("E")) {
+                return Double.parseDouble(numStr);
+            }
+            return Long.parseLong(numStr);
+        } catch (NumberFormatException ex) {
+            throw new IOException("Malformed JSON number: \"" + numStr + "\"", ex);
         }
-        return Long.parseLong(numStr);
     }
 
     private void skipWhitespace() {

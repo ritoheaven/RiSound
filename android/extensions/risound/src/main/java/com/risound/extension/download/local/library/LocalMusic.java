@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
 
 
@@ -384,16 +385,17 @@ public final class LocalMusic {
     public static boolean play(List<File> files, int startIndex, boolean shuffle) {
         List<String> entries = new ArrayList<>();
         for (File file : files) entries.add(Entry.ofFile(file).stored());
-        return playEntries(entries, startIndex, shuffle);
+        return !playEntries(entries, startIndex, shuffle).isEmpty();
     }
 
     /**
      * Plays SoundCloud tracks one after another from the first, as a queue of their own ("My Wave").
      *
      * @param entries {@code soundcloud:tracks:ID} entries.
-     * @return False if the player is not ready yet or nothing is playable.
+     * @return The entries handed to the player, in order; empty if the player is not ready, nothing is playable, or
+     * the call failed. A non-empty list means the play-all call was dispatched, not that playback has started.
      */
-    public static boolean playTracks(List<String> entries) {
+    public static List<String> playTracks(List<String> entries) {
         return playEntries(entries, 0, false);
     }
 
@@ -408,9 +410,9 @@ public final class LocalMusic {
         return playbackInitiator != null;
     }
 
-    private static boolean playEntries(List<String> entries, int startIndex, boolean shuffle) {
+    private static List<String> playEntries(List<String> entries, int startIndex, boolean shuffle) {
         Object initiator = playbackInitiator;
-        if (initiator == null || entries.isEmpty()) return false;
+        if (initiator == null || entries.isEmpty()) return Collections.emptyList();
 
         try {
             ClassLoader loader = initiator.getClass().getClassLoader();
@@ -432,9 +434,11 @@ public final class LocalMusic {
                 ordered.addAll(entries.subList(0, startIndex));
             }
 
+            List<Object> urns = new ArrayList<>();
+            List<String> taken = accepted(ordered, entry -> LocalAdditions.toUrn(loader, entry), urns);
             List<Object> items = new ArrayList<>();
-            for (Object urn : LocalAdditions.toUrns(loader, ordered)) items.add(itemConstructor.newInstance(urn, false));
-            if (items.isEmpty()) return false;
+            for (Object urn : urns) items.add(itemConstructor.newInstance(urn, false));
+            if (items.isEmpty()) return Collections.emptyList();
 
             Object playables = findJust(singleClass).invoke(null, items);
             Object playbackContext = linkClass.getConstructor(String.class).newInstance("risound:local");
@@ -444,11 +448,27 @@ public final class LocalMusic {
             Method playAll = Reflect.findMethod(initiator.getClass(), "b", candidate -> candidate.getParameterCount() == 1 && candidate.getParameterTypes()[0] == playAllClass, playAllClass);
             Object result = playAll.invoke(initiator, params);
             Rx.subscribeIgnoringErrors(result, error -> Logger.printException(() -> "Local playback failed", error));
-            return true;
+            // Dispatched: the player starts the tracks on its own thread.
+            return taken;
         } catch (Exception ex) {
             Logger.printException(() -> "Could not play local tracks", ex);
-            return false;
+            return Collections.emptyList();
         }
+    }
+
+    /**
+     * The entries the player can take, in order, and the urn made from each in {@code urns}: an entry whose urn was
+     * not made (a missing file, a track without an id) is left out.
+     */
+    static <T> List<String> accepted(List<String> ordered, Function<String, T> toUrn, List<T> urns) {
+        List<String> accepted = new ArrayList<>();
+        for (String entry : ordered) {
+            T urn = toUrn.apply(entry);
+            if (urn == null) continue;
+            accepted.add(entry);
+            urns.add(urn);
+        }
+        return accepted;
     }
 
     /** {@code Single.just(Object)} is renamed by R8; it is the static factory returning SingleJust. */

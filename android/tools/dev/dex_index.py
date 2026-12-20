@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Persistent dex+resource index of the SC 2026.12.04 merged APK.
+"""Persistent dex+resource index of the SoundCloud merged APK.
 
 Build:  python3 tools/dev/dex_index.py build
 Query:  python3 tools/dev/dex_index.py query <substring>   # classes/methods
@@ -28,9 +28,16 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOCAL = os.path.join(ROOT, "local")
-APK = os.path.join(LOCAL, "apk/phone-12.04/sc-2026.12.04-arm64-merged.apk")
 IDX = os.path.join(LOCAL, "dexindex")
 BT = os.path.expanduser("~/.local/share/mise/installs/android-sdk/24.0/build-tools/36.0.0")
+
+
+def soundcloud_apk():
+    """The merged SoundCloud APK; its path and target version are derived once in dev.py."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import dev
+    return dev.SC_APK
 
 CLASS_RE = re.compile(r"^\s*Class descriptor\s+:\s*'([^']+)'")
 SUPER_RE = re.compile(r"^\s*Superclass\s+:\s*'([^']*)'")
@@ -42,8 +49,11 @@ STR_RE = re.compile(rb"[\x20-\x7e]{4,}")
 
 
 def build():
+    apk = soundcloud_apk()
+    if not os.path.isfile(apk):
+        raise SystemExit("merged SoundCloud APK not found: " + apk)
     os.makedirs(os.path.join(IDX, "dex"), exist_ok=True)
-    with zipfile.ZipFile(APK) as z:
+    with zipfile.ZipFile(apk) as z:
         dexes = [n for n in z.namelist() if re.fullmatch(r"classes\d*\.dex", n)]
         for n in dexes:
             z.extract(n, os.path.join(IDX, "dex"))
@@ -117,7 +127,7 @@ def build():
     print("strings.jsonl done")
 
     res_path = os.path.join(IDX, "resources.jsonl")
-    r = subprocess.run([f"{BT}/aapt2", "dump", "resources", APK],
+    r = subprocess.run([f"{BT}/aapt2", "dump", "resources", apk],
                        capture_output=True, text=True)
     cur_name = None
     pending = ""

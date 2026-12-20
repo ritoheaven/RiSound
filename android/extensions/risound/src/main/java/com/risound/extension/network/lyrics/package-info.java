@@ -3,10 +3,7 @@
  *
  * <p>User view: a lyrics button in the player opens the words of the song behind the cover; with timings the line that
  * sings now is highlighted; a tap on the words pauses and plays, two quick taps on a line seek there. Lyrics are
- * cached on the phone. For a song without lyrics
- * the page can offer to recognise the words with a neural network (see {@code lyrics.transcribe}): it asks the language
- * of the song first ({@code SongLanguageDialog}), and recognised words carry a button to hear them again in another
- * language.
+ * cached on the phone.
  *
  * <p>Entry points (Kotlin: {@code player/LyricsPatch.kt}):
  * <ul>
@@ -29,8 +26,7 @@
  * {@code NeteaseClient}/{@code LyricsHttp}/{@code LrcParser} talk to the services.</li>
  * </ul>
  *
- * <p>Settings: {@code lyrics_enabled} (button shown, default on), {@code lyrics_visible} (off until the first tap);
- * the language answered per artist is in the preferences {@code risound_song_languages}.
+ * <p>Settings: {@code lyrics_enabled} (button shown, default on), {@code lyrics_visible} (off until the first tap).
  *
  * <p>Gotchas: the title cleaning, matching and scoring classes are pure Java and covered by JUnit tests; keep them free
  * of Android. LRCLIB asks for few requests and an honest User-Agent ({@code LyricsHttp} spaces them). State of a page is

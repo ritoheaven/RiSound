@@ -3,7 +3,6 @@ package com.risound.extension.download.download;
 import android.app.Activity;
 import android.content.Context;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
@@ -200,9 +199,8 @@ public final class DownloadIndex {
         String playable(Context context) {
             noteThread();
             boolean pathReadable = file != null && file.isFile() && file.length() > 0 && file.canRead();
-            // From Android 11 a path to a file of the app works as it did. Before it (and for a file of another
-            // app) the row is the way in, so it goes first there.
-            if (pathReadable && (uri == null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)) return file.getPath();
+            // A path to a file of the app works from Android 11; for a file of another app the row is the way in.
+            if (pathReadable) return file.getPath();
             if (uri != null && OpenChecks.canOpen(context, uri)) return uri.toString();
             // A file the download manager wrote: its own address opens for the app that asked for the file.
             if (ref.readUri != null && OpenChecks.canOpen(context, Uri.parse(ref.readUri))) return ref.readUri;

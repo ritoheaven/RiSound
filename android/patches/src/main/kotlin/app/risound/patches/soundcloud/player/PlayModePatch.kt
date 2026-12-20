@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.hooks.hookConstructorEnd
 import app.risound.patches.soundcloud.misc.manifest.addApplicationComponent
@@ -115,7 +116,7 @@ private val playModeResourcePatch = resourcePatch {
 val playModePatch = bytecodePatch {
     dependsOn(playModeResourcePatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // Looked up only so that a renamed method fails the patch, not the queue handling in the app.

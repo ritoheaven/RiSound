@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.ads
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.addInstructions
@@ -24,7 +25,7 @@ private val BytecodePatchContext.planChangeListenerMethod by gettingFirstMethodD
  * Part of the "RiSound: без лишнего" group, not shown on its own.
  */
 internal val hidePlanTransitionsPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         planChangeListenerMethod.addInstructions(0, "return-void")

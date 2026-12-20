@@ -4,9 +4,9 @@
 Usage (from android/):
   python3 tools/dev/dev.py build          # full gradle build (tests incl.)
   python3 tools/dev/dev.py fast           # risound compileDebug + unit tests only
-  python3 tools/dev/dev.py patch          # apply patches to saved SC 12.04 merged APK, SEVERE gate
+  python3 tools/dev/dev.py patch          # apply patches to the saved SoundCloud merged APK, SEVERE gate
   python3 tools/dev/dev.py sign           # zipalign + apksigner (cert printed)
-  python3 tools/dev/dev.py install        # mute stream3, adb install -r -d
+  python3 tools/dev/dev.py install        # mute stream3, adb install -r
   python3 tools/dev/dev.py cycle          # build+patch+sign+install+verify
   python3 tools/dev/dev.py check-queue    # open Next up, PIL-fit cover shapes (rounded vs circle)
   python3 tools/dev/dev.py check-pause    # MEDIA_PAUSE cycle, logcat gate
@@ -35,8 +35,37 @@ PREFERRED_SERIAL = "RZCY90T1GZN"
 PATCHES = ["RiSound: основа", "RiSound: без лишнего", "RiSound: скачивание",
            "RiSound: своя музыка", "RiSound: мгновенные плейлисты",
            "RiSound: сеть и батарея", "RiSound: без дубликатов", "RiSound: плеер"]
-OUT_APK = os.path.join(LOCAL, "out/RiSound-3.5.10-square2.apk")
+TARGET_SOURCE = os.path.join(
+    ROOT, "patches/src/main/kotlin/app/risound/patches/soundcloud/misc/SoundCloudTarget.kt")
 ERR_RE = re.compile(r"FATAL EXCEPTION|NoSuchMethod|NoSuchField|AbstractMethod|VerifyError")
+
+
+def read_version_name():
+    with open(os.path.join(ROOT, "version.properties"), encoding="utf-8") as f:
+        for line in f:
+            key, sep, value = line.partition("=")
+            if sep and key.strip() == "VERSION_NAME":
+                return value.strip()
+    raise SystemExit("VERSION_NAME missing in version.properties")
+
+
+def read_soundcloud_version():
+    with open(TARGET_SOURCE, encoding="utf-8") as f:
+        m = re.search(r'SOUNDCLOUD_VERSION\s*=\s*"([^"]+)"', f.read())
+    if not m:
+        raise SystemExit("SOUNDCLOUD_VERSION missing in " + TARGET_SOURCE)
+    return m.group(1)
+
+
+VERSION_NAME = read_version_name()
+SOUNDCLOUD_VERSION = read_soundcloud_version()            # from SoundCloudTarget.kt
+SOUNDCLOUD_RELEASE = SOUNDCLOUD_VERSION.split("-", 1)[0]  # drop the "-release" suffix
+SOUNDCLOUD_TAG = ".".join(SOUNDCLOUD_RELEASE.split(".")[-2:])  # month.day: split folder and output tag
+SC_SPLIT_DIR = os.path.join(LOCAL, "apk", "phone-" + SOUNDCLOUD_TAG)
+SC_APK = os.path.join(SC_SPLIT_DIR, f"sc-{SOUNDCLOUD_RELEASE}-arm64-merged.apk")
+PATCHED_APK = os.path.join(LOCAL, "out", f"risound-{SOUNDCLOUD_TAG}.apk")
+ALIGNED_APK = os.path.join(LOCAL, "out", f"risound-{SOUNDCLOUD_TAG}-aligned.apk")
+OUT_APK = os.path.join(LOCAL, "out", f"RiSound-{VERSION_NAME}-square2.apk")
 
 
 def log_dir():
@@ -98,19 +127,17 @@ def cmd_fast(_args):
 
 
 def cmd_patch(_args):
-    rvps = [p for p in glob.glob(os.path.join(ROOT, "patches/build/libs/patches-*.rvp"))
-            if not p.endswith("-sources.rvp")]
-    if not rvps:
-        print("rvp missing — run build first"); sys.exit(1)
-    rvp = sorted(rvps)[0]
+    rvp = os.path.join(ROOT, "patches/build/libs", f"patches-{VERSION_NAME}.rvp")
+    if not os.path.isfile(rvp):
+        print(f"rvp missing for v{VERSION_NAME}: {rvp} — run build first"); sys.exit(1)
     cmd = [java21(), "-jar", os.path.join(LOCAL, "tools/revanced-cli-6.0.0-all.jar"), "patch",
            "-p", rvp, "-b", "--exclusive"]
     for p in PATCHES:
         cmd += ["-e", p]
     cmd += ["-e", "Change package name", "-O", "Package name=com.risound.app",
             "-t", os.path.join(LOCAL, "tmp_cache"),
-            "-o", os.path.join(LOCAL, "out/risound-12.04.apk"),
-            os.path.join(LOCAL, "apk/phone-12.04/sc-2026.12.04-arm64-merged.apk")]
+            "-o", PATCHED_APK,
+            SC_APK]
     logpath = os.path.join(log_dir(), "patch-cli.log")
     with open(logpath, "w") as lf:
         r = subprocess.run(cmd, cwd=ROOT, stdout=lf, stderr=subprocess.STDOUT)
@@ -131,12 +158,20 @@ def keystore_props():
     return props
 
 
+CERT_SHA256_RE = re.compile(r"SHA-256 digest:\s*([0-9a-fA-F:]+)")
+
+
+def certificate_sha256(apksigner_output):
+    """Certificate SHA-256 digests from apksigner --print-certs output, normalized."""
+    return [m.group(1).replace(":", "").lower() for m in CERT_SHA256_RE.finditer(apksigner_output)]
+
+
 def cmd_sign(_args):
     props = keystore_props()
     env = {"PATH": mise_where("java@21") + "/bin:" + os.environ["PATH"],
            "KS_STORE_PASS": props["STORE_PASSWORD"], "KS_KEY_PASS": props["KEY_PASSWORD"]}
-    inp = os.path.join(LOCAL, "out/risound-12.04.apk")
-    aligned = os.path.join(LOCAL, "out/risound-12.04-aligned.apk")
+    inp = PATCHED_APK
+    aligned = ALIGNED_APK
     run([f"{BT}/zipalign", "-p", "-f", "4", inp, aligned], env=env)
     run([f"{BT}/apksigner", "sign", "--ks", os.path.join(LOCAL, "secrets", props["STORE_FILE"]),
          "--ks-pass", "env:KS_STORE_PASS", "--key-pass", "env:KS_KEY_PASS",
@@ -145,9 +180,15 @@ def cmd_sign(_args):
          "--out", OUT_APK, aligned], env=env)
     r = subprocess.run([f"{BT}/apksigner", "verify", "--print-certs", OUT_APK],
                        env={**os.environ, **env}, capture_output=True, text=True)
-    for line in (r.stdout + r.stderr).splitlines():
-        if "SHA-256" in line:
-            print(line.strip())
+    if r.returncode != 0:
+        print("FAILED apksigner verify exit", r.returncode)
+        sys.exit(1)
+    digests = certificate_sha256((r.stdout or "") + (r.stderr or ""))
+    if not digests:
+        print("FAILED apksigner verify printed no certificate SHA-256 digest")
+        sys.exit(1)
+    for digest in digests:
+        print("SHA-256", digest)
     print("SIZE", os.path.getsize(OUT_APK))
     print("EXIT 0 apksigner")
 
@@ -200,9 +241,12 @@ def dump_xml():
 
 
 def cmd_install(_args):
+    if not os.path.isfile(OUT_APK):
+        print("signed APK missing:", OUT_APK, "— run sign first")
+        sys.exit(1)
     s = serial()
     adb("shell", "cmd", "media_session", "volume", "--stream", "3", "--set", "0")
-    r = subprocess.run(["adb", "-s", s, "install", "-r", "-d", OUT_APK],
+    r = subprocess.run(["adb", "-s", s, "install", "-r", OUT_APK],
                        capture_output=True, text=True)
     print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-200:])
     if r.returncode != 0:
@@ -476,8 +520,8 @@ def cmd_doctor(_args):
     # local inputs (contents of keystore.properties are never read here)
     report(os.path.isfile(os.path.join(LOCAL, "secrets/keystore.properties")),
            "keystore.properties exists")
-    apk = os.path.join(LOCAL, "apk/phone-12.04/sc-2026.12.04-arm64-merged.apk")
-    report(os.path.isfile(apk), "merged SC 12.04 APK", apk)
+    apk = SC_APK
+    report(os.path.isfile(apk), f"merged SC {SOUNDCLOUD_TAG} APK", apk)
     aapt2 = os.path.join(BT, "aapt2")
     if os.path.isfile(aapt2) and os.path.isfile(apk):
         try:
@@ -485,7 +529,7 @@ def cmd_doctor(_args):
                                capture_output=True, text=True, timeout=60)
             m = re.search(r"versionName='([^']*)'", r.stdout)
             v = m.group(1) if m else "?"
-            report(v.startswith("2026.12.04"), "merged APK versionName", v, hard=False)
+            report(v.startswith(SOUNDCLOUD_RELEASE), "merged APK versionName", v, hard=False)
         except Exception as e:
             report(False, "merged APK versionName", str(e)[:80], hard=False)
     idx = os.path.join(LOCAL, "dexindex/classes.jsonl")

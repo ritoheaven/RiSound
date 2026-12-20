@@ -5,7 +5,7 @@ rem connected device.
 rem "china" builds Arsound for Chinese firmware: under the package of a Chinese music player, which the control centre
 rem player of vivo (and other firmwares with such a list) shows without any setup. It installs next to the usual build.
 rem "arm64" builds from the SoundCloud APK with phone libraries only: the smaller APK posted in the Telegram channel.
-rem "apiNN" (for example api29) is an experiment: the APK installs on Android from API level NN, below SoundCloud's 12L.
+rem "apiNN" (for example api30) is an experiment: the APK installs on Android from API level NN, below SoundCloud's 12L.
 rem Local files (APK, tools, signing key) live in the "local" folder, which is not committed.
 setlocal enabledelayedexpansion
 rem The patch names are in Russian.
@@ -62,7 +62,10 @@ if exist "version.properties" (
     if "%%a"=="VERSION_NAME" set "VERSION_NAME=%%b"
   )
 )
-if not defined VERSION_NAME set "VERSION_NAME=3.2.3"
+if not defined VERSION_NAME (
+  echo Missing VERSION_NAME in version.properties.
+  exit /b 1
+)
 echo Building RiSound v%VERSION_NAME%...
 
 rem Signing works only under this JDK: under others (Oracle 21.0.5, 18) revanced-cli fails with "Invalid password for keystore
@@ -72,10 +75,10 @@ if not exist "%SIGN_JDK%\bin\java.exe" set "SIGN_JDK=%USERPROFILE%\.gradle\jdks\
 if exist "%SIGN_JDK%\bin\java.exe" set "JAVA_HOME=%SIGN_JDK%"
 if not defined JAVA_HOME set "JAVA_HOME=%SIGN_JDK%"
 if not defined ANDROID_HOME set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
-set "APK_IN=local\apk\soundcloud-2026.11.05-arm64-merged.apk"
+set "APK_IN=local\apk\phone-12.04\sc-2026.12.04-arm64-merged.apk"
 set "APK_OUT=local\out\RiSound-v%VERSION_NAME%"
 if "%ABI%"=="arm64" (
-  set "APK_IN=local\apk\soundcloud-2026.11.05-arm64-merged.apk"
+  set "APK_IN=local\apk\phone-12.04\sc-2026.12.04-arm64-merged.apk"
   set "APK_OUT=%APK_OUT%-arm64"
 )
 set "PACKAGE_ARGS=-e "Change package name" -O "Package name=com.risound.app""
@@ -110,11 +113,15 @@ if not exist "%APK_IN%" (
   exit /b 1
 )
 
+rem Fail closed: the merged APK must be the supported build, and the source splits must carry the pinned SoundCloud signer.
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\verify-soundcloud-apk.ps1" -MergedApk "%APK_IN%" -SplitDir "local\apk\phone-12.04" || exit /b 1
+
 call gradlew.bat :patches:buildAndroid --console=plain || exit /b 1
 
 set "RVP=patches\build\libs\patches-%VERSION_NAME%.rvp"
 if not exist "%RVP%" (
-  for %%f in (patches\build\libs\patches-*.rvp) do set "RVP=%%f"
+  echo Missing %RVP%. Run :patches:buildAndroid first.
+  exit /b 1
 )
 
 "%JAVA_HOME%\bin\java.exe" -Xmx2048m -jar local\tools\revanced-cli-6.0.0-all.jar patch ^
@@ -220,6 +227,6 @@ if /i "%TARGET%"=="emu" if /i not "%SERIAL:~0,9%"=="emulator-" exit /b 0
 if /i "%TARGET%"=="phone" if /i "%SERIAL:~0,9%"=="emulator-" exit /b 0
 echo Installing on %SERIAL%
 rem Install for the main user only, otherwise some firmwares also install a copy into a second profile.
-"%ADB%" -s %SERIAL% install -r -d --user 0 "%APK_OUT%" || set "FAILED=1"
+"%ADB%" -s %SERIAL% install -r --user 0 "%APK_OUT%" || set "FAILED=1"
 set "INSTALLED=1"
 exit /b 0

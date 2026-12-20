@@ -422,8 +422,8 @@ public abstract class Setting<T> {
             String export = json.toString(0);
 
             // Remove the outer JSON braces to make the output more compact,
-            // and leave less chance of the user forgetting to copy it
-            return export.substring(2, export.length() - 2);
+            // and leave less chance of the user forgetting to copy it.
+            return JsonExport.removeOuterBraces(export);
         } catch (JSONException e) {
             Logger.printException(() -> "Export failure", e); // should never happen
             return "";
@@ -483,4 +483,30 @@ public abstract class Setting<T> {
 
     // End import / export
 
+    /**
+     * Helpers for the import/export JSON text.
+     * <p>
+     * Kept in a nested class so they can be unit tested without an Android context,
+     * which initializing {@link Setting} requires.
+     */
+    static final class JsonExport {
+        private JsonExport() {
+        }
+
+        /**
+         * Removes the outer braces of a JSON object string and trims the whitespace inside them.
+         * Unlike a fixed substring, this keeps the content of compact JSON,
+         * which has no whitespace after the opening brace or before the closing brace.
+         *
+         * @return the object's content, without its outer braces or the whitespace directly inside them.
+         */
+        static String removeOuterBraces(String json) {
+            String trimmed = json.trim();
+            if (trimmed.length() < 2 || trimmed.charAt(0) != '{'
+                    || trimmed.charAt(trimmed.length() - 1) != '}') {
+                return trimmed;
+            }
+            return trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+    }
 }

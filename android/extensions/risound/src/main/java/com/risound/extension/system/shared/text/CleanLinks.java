@@ -1,6 +1,7 @@
 package com.risound.extension.system.shared.text;
 
 import android.net.Uri;
+import java.util.Locale;
 import java.util.Set;
 
 public final class CleanLinks {
@@ -23,7 +24,7 @@ public final class CleanLinks {
             for (String param : queryNames) {
                 if (param.equalsIgnoreCase("si")
                         || param.equalsIgnoreCase("ref")
-                        || param.toLowerCase().startsWith("utm_")
+                        || param.toLowerCase(Locale.ROOT).startsWith("utm_")
                         || param.equalsIgnoreCase("p")
                         || param.equalsIgnoreCase("c")) {
                     continue; // Skip tracking parameters

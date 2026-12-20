@@ -12,6 +12,7 @@ import android.provider.Settings;
 
 import java.util.Arrays;
 
+import androidx.annotation.RequiresApi;
 import app.revanced.extension.shared.Logger;
 import com.risound.extension.system.shared.ui.RiSoundDialog;
 import com.risound.extension.ui.theme.RiSoundTheme;
@@ -42,6 +43,7 @@ public final class LanguageChoice {
     }
 
     /** The index of the language chosen now in {@link #labels()}: 0 for the system's. */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     static int chosen(Activity activity) {
         LocaleManager manager = activity.getSystemService(LocaleManager.class);
         String language = manager.getApplicationLocales().isEmpty() ? "" : manager.getApplicationLocales().get(0).getLanguage();
@@ -50,7 +52,7 @@ public final class LanguageChoice {
 
     /** Asks which language; a choice restarts the app, as RiSound reads the language once per start. */
     static void show(Activity activity) {
-        if (!available()) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
         LocaleManager manager = activity.getSystemService(LocaleManager.class);
         String[] labels = labels();
         String[] items = Arrays.copyOf(labels, labels.length + 1);
@@ -74,6 +76,7 @@ public final class LanguageChoice {
     }
 
     /** The system's page of this app's languages (RiSound's package, whatever it is called on this phone). */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private static void openSystemPage(Activity activity) {
         try {
             activity.startActivity(new Intent(Settings.ACTION_APP_LOCALE_SETTINGS,

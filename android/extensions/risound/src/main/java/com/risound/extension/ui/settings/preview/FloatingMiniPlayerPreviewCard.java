@@ -93,6 +93,11 @@ public final class FloatingMiniPlayerPreviewCard extends FrameLayout {
         private final Paint coverPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF bounds = new RectF();
         private final RectF coverRect = new RectF();
+        private final android.graphics.Path artClip = new android.graphics.Path();
+        private final android.graphics.Path barClip = new android.graphics.Path();
+        private final RectF coverShaderBounds = new RectF();
+        private android.graphics.LinearGradient coverShader;
+        private int coverShaderColor;
         private boolean isFloating;
 
         PreviewCanvas(Context context) {
@@ -153,15 +158,22 @@ public final class FloatingMiniPlayerPreviewCard extends FrameLayout {
             Bitmap art = com.risound.extension.audio.player.NotificationArtwork.getActiveArtwork();
             if (art != null && !art.isRecycled()) {
                 canvas.save();
-                android.graphics.Path artClip = new android.graphics.Path();
+                artClip.reset();
                 artClip.addRoundRect(coverRect, 6f * dp, 6f * dp, android.graphics.Path.Direction.CW);
                 canvas.clipPath(artClip);
                 canvas.drawBitmap(art, null, coverRect, null);
                 canvas.restore();
             } else {
-                coverPaint.setShader(new android.graphics.LinearGradient(
-                        coverRect.left, coverRect.top, coverRect.right, coverRect.bottom,
-                        progressPaint.getColor(), 0xFF22222A, android.graphics.Shader.TileMode.CLAMP));
+                int shaderColor = progressPaint.getColor();
+                if (coverShader == null || shaderColor != coverShaderColor
+                        || !coverShaderBounds.equals(coverRect)) {
+                    coverShader = new android.graphics.LinearGradient(
+                            coverRect.left, coverRect.top, coverRect.right, coverRect.bottom,
+                            shaderColor, 0xFF22222A, android.graphics.Shader.TileMode.CLAMP);
+                    coverShaderColor = shaderColor;
+                    coverShaderBounds.set(coverRect);
+                }
+                coverPaint.setShader(coverShader);
                 canvas.drawRoundRect(coverRect, isFloating ? 6f * dp : 4f * dp, isFloating ? 6f * dp : 4f * dp, coverPaint);
                 coverPaint.setShader(null);
             }
@@ -171,7 +183,7 @@ public final class FloatingMiniPlayerPreviewCard extends FrameLayout {
 
             // Accent progress line at bottom of mini player, clipped to player bounds
             canvas.save();
-            android.graphics.Path barClip = new android.graphics.Path();
+            barClip.reset();
             barClip.addRoundRect(bounds, corner, corner, android.graphics.Path.Direction.CW);
             canvas.clipPath(barClip);
             float lineY = playerBottom - 1.5f * dp;

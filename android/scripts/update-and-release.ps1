@@ -120,9 +120,14 @@ if (Test-Path $gradlePropsFile) {
 }
 
 # 4. Check & Prepare SoundCloud Base APK
-$targetApk = "local\apk\soundcloud-2026.11.05-arm64-merged.apk"
-$splitDir = "local\apk\2026.11.05"
+$targetApk = "local\apk\phone-12.04\sc-2026.12.04-arm64-merged.apk"
+$splitDir = "local\apk\phone-12.04"
 $apkEditorJar = "local\tools\APKEditor-1.4.9.jar"
+$verifyApkScript = Join-Path $PSScriptRoot "verify-soundcloud-apk.ps1"
+
+# Authenticate the source splits (pinned SoundCloud signer) before using them.
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $verifyApkScript -SplitDir $splitDir
+if ($LASTEXITCODE -ne 0) { Write-Error "[Error] SoundCloud split APKs failed verification." }
 
 if (-not (Test-Path $targetApk)) {
     if ((Test-Path $splitDir) -and (Test-Path $apkEditorJar)) {
@@ -136,6 +141,10 @@ if (-not (Test-Path $targetApk)) {
     }
 }
 
+# Merged APK: check package/version identity only; its signature is invalidated by the merge.
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $verifyApkScript -MergedApk $targetApk
+if ($LASTEXITCODE -ne 0) { Write-Error "[Error] SoundCloud APK failed verification: $targetApk" }
+
 # 5. Compile Patches & Extensions
 Write-Host "`n[RiSound] 1/4 Compiling Patches and Extensions..." -ForegroundColor Cyan
 & ".\gradlew.bat" :patches:buildAndroid --console=plain
@@ -145,13 +154,7 @@ if ($LASTEXITCODE -ne 0) {
 
 $rvpFile = "patches\build\libs\patches-$versionName.rvp"
 if (-not (Test-Path $rvpFile)) {
-    # Fallback to newest rvp
-    $newest = Get-ChildItem "patches\build\libs\patches-*.rvp" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if ($newest) { $rvpFile = $newest.FullName }
-}
-
-if (-not (Test-Path $rvpFile)) {
-    Write-Error "[Error] Compiled .rvp patches bundle not found!"
+    Write-Error "[Error] Compiled .rvp patches bundle not found: $rvpFile"
 }
 
 Write-Host "[RiSound] Using patches: $rvpFile" -ForegroundColor Green
@@ -176,7 +179,7 @@ $patchLog = Join-Path $outDir "patch-release.log"
   -e "RiSound: без дубликатов" `
   -e "RiSound: плеер" `
   -e "Change package name" -O "Package name=com.risound.app" `
-  -e "Lower minimum Android version" -O "Min SDK=26" `
+  -e "Lower minimum Android version" -O "Min SDK=30" `
   -t $cacheDir `
   -o $unalignedApk $targetApk *>&1 | Tee-Object -FilePath $patchLog
 

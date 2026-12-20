@@ -1,11 +1,13 @@
 package com.risound.extension.system.shared.work;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
@@ -25,27 +27,39 @@ import com.risound.extension.system.shared.text.Lang;
 public final class ForegroundWork extends Service {
     private static final String CHANNEL = "risound_work";
     private static final int NOTIFICATION_ID = 0x41525357;
+    private static final String EXTRA_GENERATION = "generation";
     /** The notification is changed at most this often: Android drops updates that come faster than five a second. */
     private static final long UPDATE_MS = 1_000;
 
     private static volatile String title = "";
     private static volatile String line = "";
     private static volatile boolean running;
+    private static long generation;
     private static long lastUpdateAt;
+    private long serviceGeneration;
 
     /** Starts keeping the app alive, with a title and a line about the progress in the notification. */
-    public static void begin(Context context, String workTitle, String progress) {
+    public static synchronized long begin(Context context, String workTitle, String progress) {
+        long token = ++generation;
+        lastUpdateAt = SystemClock.uptimeMillis() - UPDATE_MS;
         title = workTitle;
         line = progress;
         running = true;
         try {
             Intent intent = new Intent(context, ForegroundWork.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent);
-            else context.startService(intent);
+            intent.putExtra(EXTRA_GENERATION, token);
+            context.startForegroundService(intent);
         } catch (Exception ex) {
             // Started from the background, where Android 12 and later refuse it: the work runs on without the notification.
+            if (isCurrentGeneration(generation, token)) running = false;
+            try {
+                context.stopService(new Intent(context, ForegroundWork.class));
+            } catch (Exception stopEx) {
+                Logger.printException(() -> "Foreground work: could not stop after start failure", stopEx);
+            }
             Logger.printException(() -> "Foreground work: could not start", ex);
         }
+        return token;
     }
 
     /** A new line about the progress; shown at most once a second. */
@@ -55,12 +69,30 @@ public final class ForegroundWork extends Service {
         long now = SystemClock.uptimeMillis();
         if (now - lastUpdateAt < UPDATE_MS) return;
         lastUpdateAt = now;
+        if (!canPostUpdate(Build.VERSION.SDK_INT, isNotificationPermissionGranted(context))) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) manager.notify(NOTIFICATION_ID, notification(context));
     }
 
+    /** Whether a progress update may be posted: before Android 13 notifications need no permission. */
+    static boolean canPostUpdate(int sdkInt, boolean notificationPermissionGranted) {
+        return sdkInt < Build.VERSION_CODES.TIRAMISU || notificationPermissionGranted;
+    }
+
+    static boolean isCurrentGeneration(long active, long requested) {
+        return requested != 0 && active == requested;
+    }
+
+    /** The permission exists from Android 13; asking for it earlier would be denied. */
+    private static boolean isNotificationPermissionGranted(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
     /** The work is over: the notification goes and the app may be ended in the background again. */
-    public static void end(Context context) {
+    public static synchronized void end(Context context, long token) {
+        if (!isCurrentGeneration(generation, token)) return;
         running = false;
         try {
             context.stopService(new Intent(context, ForegroundWork.class));
@@ -71,19 +103,26 @@ public final class ForegroundWork extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        long token = intent == null ? 0 : intent.getLongExtra(EXTRA_GENERATION, 0);
+        synchronized (ForegroundWork.class) {
+            if (!running || !isCurrentGeneration(generation, token)) {
+                stopSelf(startId);
+                return START_NOT_STICKY;
+            }
+            serviceGeneration = token;
+        }
         try {
             createChannel(this);
             Notification notification = notification(this);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-            } else {
-                startForeground(NOTIFICATION_ID, notification);
-            }
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             // The work ended before the service came up.
-            if (!running) stopSelf();
+            if (!running) stopSelf(startId);
         } catch (Exception ex) {
+            synchronized (ForegroundWork.class) {
+                if (isCurrentGeneration(generation, token)) running = false;
+            }
             Logger.printException(() -> "Foreground work: could not go to the foreground", ex);
-            stopSelf();
+            stopSelf(startId);
         }
         // The work lives in this process: a service brought back after the process died would have nothing to do.
         return START_NOT_STICKY;
@@ -97,8 +136,10 @@ public final class ForegroundWork extends Service {
     @SuppressWarnings({"unused", "MissingOverride"})
     public void onTimeout(int startId, int fgsType) {
         Logger.printInfo(() -> "Foreground work: out of time for today, the notification goes");
-        running = false;
-        stopSelf();
+        synchronized (ForegroundWork.class) {
+            if (isCurrentGeneration(generation, serviceGeneration)) running = false;
+            stopSelf(startId);
+        }
     }
 
     @Override
@@ -106,8 +147,15 @@ public final class ForegroundWork extends Service {
         return null;
     }
 
+    @Override
+    public void onDestroy() {
+        synchronized (ForegroundWork.class) {
+            if (isCurrentGeneration(generation, serviceGeneration)) running = false;
+        }
+        super.onDestroy();
+    }
+
     private static void createChannel(Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null || manager.getNotificationChannel(CHANNEL) != null) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL, Lang.text("Фоновая работа RiSound", "RiSound background work"),
@@ -117,8 +165,7 @@ public final class ForegroundWork extends Service {
     }
 
     private static Notification notification(Context context) {
-        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL);
         builder.setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title)
                 .setContentText(line)

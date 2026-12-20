@@ -141,7 +141,8 @@ public final class M3ExpressiveSwitch extends CompoundButton {
                 setPressed(false);
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 if (!isDragging) {
-                    toggle();
+                    // CompoundButton#performClick toggles: the same as toggle(), through the click path.
+                    performClick();
                 } else {
                     boolean newState = event.getX() > (getWidth() / 2f);
                     if (newState != isChecked()) {
@@ -159,6 +160,11 @@ public final class M3ExpressiveSwitch extends CompoundButton {
                 return true;
         }
         return super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
     }
 
     @Override

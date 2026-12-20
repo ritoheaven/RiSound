@@ -145,6 +145,8 @@ public final class M3ExpressiveSlider extends View {
                 if (!isDragging) {
                     // Tap to set value
                     updateProgressFromTouch(x);
+                    // The tap is the slider's click; a drag is not.
+                    performClick();
                 }
                 isDragging = false;
                 animatePill(0f);
@@ -160,6 +162,11 @@ public final class M3ExpressiveSlider extends View {
                 return true;
         }
         return super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
     }
 
     private void updateProgressFromTouch(float x) {

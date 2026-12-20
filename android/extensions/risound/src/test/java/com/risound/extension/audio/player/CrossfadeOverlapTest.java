@@ -5,8 +5,17 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.function.LongSupplier;
 
 import org.junit.Test;
+
+import com.risound.extension.audio.stats.ListeningStats;
 
 public class CrossfadeOverlapTest {
     private static final long FADE = 6_000;
@@ -111,6 +120,26 @@ public class CrossfadeOverlapTest {
         field.set(null, value);
     }
 
+    private static Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
+        Method method = CrossfadeOverlap.class.getDeclaredMethod(name, types);
+        method.setAccessible(true);
+        return method.invoke(null, args);
+    }
+
+    private static boolean isCurrent(long mine) throws Exception {
+        return (Boolean) invoke("isCurrent", new Class<?>[]{long.class}, mine);
+    }
+
+    private static Map<String, Object> snapshot(String... names) throws Exception {
+        Map<String, Object> values = new HashMap<>();
+        for (String name : names) values.put(name, get(name));
+        return values;
+    }
+
+    private static void restore(Map<String, Object> values) throws Exception {
+        for (Map.Entry<String, Object> value : values.entrySet()) set(value.getKey(), value.getValue());
+    }
+
     private static Object fakePlayer() throws Exception {
         Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
         Field the = unsafeClass.getDeclaredField("theUnsafe");
@@ -130,6 +159,80 @@ public class CrossfadeOverlapTest {
         assertFalse((Boolean) get("starting"));
         assertTrue((Long) get("attempt") > before);
         assertTrue(get("player") == null);
+    }
+
+    @Test
+    public void aPauseCancelsAStartThatIsStillBeingPrepared() throws Exception {
+        set("player", null);
+        set("starting", true);
+        long before = (Long) get("attempt");
+        // A pause comes while the second player is being prepared: the posted start is stale and must not play.
+        CrossfadeOverlap.cancel();
+        assertFalse((Boolean) get("starting"));
+        assertTrue((Long) get("attempt") > before);
+        assertTrue(get("player") == null);
+    }
+
+    @Test
+    public void aPauseReportFromThePlayerCancelsAPreparedStart() throws Exception {
+        set("player", null);
+        set("starting", true);
+        set("attempt", 7L);
+        // The player reports a pause: ListeningStats.onPlayerState(playWhenReady = false, state) is the hook.
+        ListeningStats.onPlayerState(false, 3);
+        assertFalse((Boolean) get("starting"));
+        assertTrue((Long) get("attempt") > 7L);
+        assertFalse(isCurrent(7));
+    }
+
+    @Test
+    public void aPauseDropsTheQueuedStartAndTheResumedReportQueuesAFreshOne() throws Exception {
+        LongSupplier clock = CrossfadeOverlap.clock;
+        Executor scheduler = CrossfadeOverlap.scheduler;
+        // Every static field the driven onProgress and the queued start change is put back, so this test leaves
+        // nothing for another one to trip over.
+        Map<String, Object> saved = snapshot(
+                "player", "starting", "attempt", "handedOff",
+                "reportedAt", "endAt", "fadeMs", "fadeWallMs", "fadeStartAt");
+        List<Runnable> queued = new ArrayList<>();
+        try {
+            CrossfadeOverlap.clock = () -> 100_000;
+            CrossfadeOverlap.scheduler = queued::add;
+            set("player", null);
+            set("handedOff", false);
+            set("starting", false);
+            set("attempt", 0L);
+
+            // A report near the end of the track prepares the overlap: its start is queued.
+            CrossfadeOverlap.onProgress(57_000, 60_000, 6_000);
+            assertEquals(1, queued.size());
+            long prepared = (Long) get("attempt");
+            assertTrue((Boolean) get("starting"));
+            assertTrue(isCurrent(prepared));
+
+            // A pause through the production hook cancels it: the queued start is stale.
+            ListeningStats.onPlayerState(false, 3);
+            assertFalse((Boolean) get("starting"));
+            assertFalse(isCurrent(prepared));
+
+            // The queued callback runs anyway: it must do no player work and not revive the attempt.
+            queued.get(0).run();
+            assertFalse((Boolean) get("starting"));
+            assertTrue(get("player") == null);
+
+            // Resume: the next report prepares a new attempt and queues it; that one is current.
+            CrossfadeOverlap.onProgress(57_000, 60_000, 6_000);
+            assertEquals(2, queued.size());
+            long resumed = (Long) get("attempt");
+            assertTrue(resumed > prepared);
+            assertTrue((Boolean) get("starting"));
+            assertTrue(isCurrent(resumed));
+            assertFalse(isCurrent(prepared));
+        } finally {
+            CrossfadeOverlap.clock = clock;
+            CrossfadeOverlap.scheduler = scheduler;
+            restore(saved);
+        }
     }
 
     @Test

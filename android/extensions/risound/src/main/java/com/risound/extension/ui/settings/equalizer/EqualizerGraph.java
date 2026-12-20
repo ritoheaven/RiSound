@@ -49,6 +49,7 @@ final class EqualizerGraph extends View {
     private final String[] values;
     private ValueAnimator morph, grow, shrink;
     private int dragging = -1;
+    private boolean moved;
     private float dragGrow;
     private Listener listener;
 
@@ -249,6 +250,7 @@ final class EqualizerGraph extends View {
                 if (shrink != null) shrink.cancel();
                 if (grow != null) grow.cancel();
                 dragging = nearest;
+                moved = false;
                 getParent().requestDisallowInterceptTouchEvent(true);
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 grow = ValueAnimator.ofFloat(dragGrow, 1);
@@ -263,6 +265,7 @@ final class EqualizerGraph extends View {
             }
             case MotionEvent.ACTION_MOVE:
                 if (dragging < 0) return false;
+                moved = true;
                 move(event.getY());
                 return true;
             case MotionEvent.ACTION_UP:
@@ -278,10 +281,17 @@ final class EqualizerGraph extends View {
                     invalidate();
                 });
                 shrink.start();
+                // A tap on a handle is its click; a drag of it is not.
+                if (event.getActionMasked() == MotionEvent.ACTION_UP && !moved) performClick();
                 return true;
             default:
                 return false;
         }
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
     }
 
     private void move(float y) {

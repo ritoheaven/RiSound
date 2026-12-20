@@ -6,7 +6,6 @@ import android.content.ContextWrapper;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -172,7 +171,7 @@ public final class PlayerStatusBar {
     static float topBrightness(Bitmap bitmap) {
         Bitmap readable = bitmap;
         boolean copied = false;
-        if (Build.VERSION.SDK_INT >= 26 && bitmap.getConfig() == Bitmap.Config.HARDWARE) {
+        if (bitmap.getConfig() == Bitmap.Config.HARDWARE) {
             readable = bitmap.copy(Bitmap.Config.ARGB_8888, false);
             if (readable == null) return 0;
             copied = true;
@@ -212,28 +211,17 @@ public final class PlayerStatusBar {
     }
 
     private static boolean isLight(Window window) {
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = window.getInsetsController();
-            return controller != null
-                    && (controller.getSystemBarsAppearance() & WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0;
-        }
-        //noinspection deprecation
-        return (window.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0;
+        WindowInsetsController controller = window.getInsetsController();
+        return controller != null
+                && (controller.getSystemBarsAppearance() & WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0;
     }
 
-    @SuppressWarnings("deprecation")
     private static void setLight(Window window, boolean light) {
         if (isLight(window) == light) return;
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) controller.setSystemBarsAppearance(
-                    light ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-            return;
-        }
-        View decor = window.getDecorView();
-        int flags = decor.getSystemUiVisibility();
-        decor.setSystemUiVisibility(light ? flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        WindowInsetsController controller = window.getInsetsController();
+        if (controller != null) controller.setSystemBarsAppearance(
+                light ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
     }
 
     private static Activity activityOf(Context context) {

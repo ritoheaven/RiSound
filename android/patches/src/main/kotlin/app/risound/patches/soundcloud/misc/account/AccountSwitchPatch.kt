@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.account
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.patches.soundcloud.misc.extension.sharedExtensionPatch
 import app.risound.util.indexOfFirstInstructionOrThrow
@@ -34,7 +35,7 @@ private val BytecodePatchContext.accountRemovalAllowedMethod by gettingFirstMeth
 val accountSwitchPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         accountRemovalAllowedMethod.apply {

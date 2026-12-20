@@ -15,7 +15,7 @@ dependencies {
 
 android {
     defaultConfig {
-        minSdk = 24
+        minSdk = 30
     }
     buildTypes {
         getByName("release") {

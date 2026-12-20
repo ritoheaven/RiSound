@@ -391,11 +391,6 @@ public class GmsCoreSupport {
          * @return If GmsCore is not whitelisted from battery optimizations.
          */
         private boolean batteryOptimizationsEnabled(Context context) {
-            //noinspection ObsoleteSdkInt
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                // Android 5.0 does not have battery optimization settings.
-                return false;
-            }
             var powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             return !powerManager.isIgnoringBatteryOptimizations(packageName);
         }

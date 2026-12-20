@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.player
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.patcher.definingClass
@@ -38,7 +39,7 @@ private val BytecodePatchContext.trackMetadataMethod by gettingFirstMethodDeclar
  * Android's native MediaStyle notification and Android Auto to load full-resolution artwork without errors.
  */
 val notificationArtworkPatch = bytecodePatch {
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         imageProviderUriMethod.addInstructions(

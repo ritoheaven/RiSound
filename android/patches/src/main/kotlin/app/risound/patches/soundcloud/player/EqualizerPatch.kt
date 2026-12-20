@@ -1,6 +1,7 @@
 package app.risound.patches.soundcloud.player
 
 import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.patches.soundcloud.misc.SOUNDCLOUD_VERSION
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.addInstruction
@@ -51,7 +52,7 @@ private val BytecodePatchContext.audioProcessorChainMethod by gettingFirstMethod
 val equalizerPatch = bytecodePatch {
     dependsOn(settingsPatch)
 
-    compatibleWith("com.soundcloud.android"(SOUNDCLOUD_VERSION, "2026.12.04-release"))
+    compatibleWith(SOUNDCLOUD_PACKAGE(SOUNDCLOUD_VERSION, SOUNDCLOUD_VERSION))
 
     apply {
         // The equalizer, the preamp, the bass boost and the reverb run in the player's own audio chain, in software, so

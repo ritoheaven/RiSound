@@ -1,5 +1,6 @@
 package app.risound.patches.soundcloud.misc.branding
 
+import app.risound.patches.soundcloud.misc.SOUNDCLOUD_PACKAGE
 import app.risound.util.ResourceGroup
 import app.risound.util.asSequence
 import app.risound.util.copyResources
@@ -47,7 +48,7 @@ private fun withColorValues(text: String, colors: Map<String, String>): String =
  * earlier ones leave in res, so their order is fixed.
  */
 val brandingPatch = resourcePatch {
-    compatibleWith("com.soundcloud.android")
+    compatibleWith(SOUNDCLOUD_PACKAGE)
 
     apply {
         copyRiSoundFiles()

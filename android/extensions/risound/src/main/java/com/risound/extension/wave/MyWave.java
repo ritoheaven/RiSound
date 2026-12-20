@@ -45,6 +45,8 @@ public final class MyWave {
     /** How long after the start the player may still report the track it played before. */
     private static final long START_HOLD_MS = 3_000;
     private static volatile boolean starting;
+    /** Whether the first batch is still being built off the main thread: a track started meanwhile drops it. */
+    private static volatile boolean startingBuild;
     private static volatile boolean building;
     private static volatile int waveGeneration;
     /**
@@ -150,19 +152,7 @@ public final class MyWave {
     /** Starts the wave: builds the first batch off the main thread and plays it. */
     public static void start(Context context) {
         if (starting) return;
-        starting = true;
-        building = false;
-        int gen = ++waveGeneration;
-        active = true;
-        holdUntil = Long.MAX_VALUE;
-        current = null;
-        problem = null;
-        emptyBatches = 0;
-        nextBatchAt = 0;
-        synchronized (QUEUED) {
-            restored = true;
-            QUEUED.clear();
-        }
+        int gen = beginStart();
         List<String> ready = takePrepared();
         if (ready != null) {
             // Picked while the tab was open: the music starts at once.
@@ -185,12 +175,32 @@ public final class MyWave {
         });
     }
 
+    /** Marks a start: the wave on, a new generation, its first batch to be built. Returns the generation. */
+    static int beginStart() {
+        starting = true;
+        startingBuild = true;
+        building = false;
+        int gen = ++waveGeneration;
+        active = true;
+        holdUntil = Long.MAX_VALUE;
+        current = null;
+        problem = null;
+        emptyBatches = 0;
+        nextBatchAt = 0;
+        synchronized (QUEUED) {
+            restored = true;
+            QUEUED.clear();
+        }
+        return gen;
+    }
+
     /** Plays the first tracks, then at once looks for the rest with every source, while those play. */
     private static void play(List<String> entries, int gen) {
-        if (!active || gen != waveGeneration) {
+        if (!startStillWanted(gen)) {
             starting = false;
             return;
         }
+        startingBuild = false;
         List<String> unique = deduplicate(entries, null);
         if (unique.isEmpty()) {
             fail(text("Пока нечего предложить: полайкайте пару треков или включите источник",
@@ -201,18 +211,22 @@ public final class MyWave {
             fail(notReady());
             return;
         }
-        takeOutAddedTracks();
-        synchronized (QUEUED) {
-            QUEUED.addAll(unique);
-        }
-        persist();
-        if (!LocalMusic.playTracks(unique)) {
+        AutoplayQueue.Removed removed = takeOutAddedTracks();
+        List<String> accepted = LocalMusic.playTracks(unique);
+        if (accepted.isEmpty()) {
+            removed.restore();
             fail(notReady());
             return;
         }
+        synchronized (QUEUED) {
+            QUEUED.addAll(accepted);
+            // The first entry of the new queue: the player's report of it may have come before the queue was kept.
+            current = accepted.get(0);
+        }
+        persist();
         holdUntil = System.currentTimeMillis() + START_HOLD_MS;
         starting = false;
-        extend(unique.get(0), gen);
+        extend(accepted.get(0), gen);
         Utils.runOnMainThreadDelayed(() -> logQueue("after start"), 2500);
     }
 
@@ -236,11 +250,12 @@ public final class MyWave {
     /**
      * A new queue keeps what was put into the old one by hand ("added by you": the person's own picks and the batches an
      * earlier wave added) right after its first track, ahead of the new wave, so a swipe landed on those. A new wave
-     * starts from a clean queue: they are taken out first.
+     * starts from a clean queue: they are taken out first, and put back if the new queue is not started.
      */
-    private static void takeOutAddedTracks() {
-        int removed = AutoplayQueue.removeAdded();
-        Logger.printInfo(() -> "My Wave: " + removed + " tracks added to the queue earlier taken out");
+    private static AutoplayQueue.Removed takeOutAddedTracks() {
+        AutoplayQueue.Removed removed = AutoplayQueue.removeAdded();
+        Logger.printInfo(() -> "My Wave: " + removed.count() + " tracks added to the queue earlier taken out");
+        return removed;
     }
 
     private static String notReady() {
@@ -250,6 +265,7 @@ public final class MyWave {
     private static void fail(String message) {
         active = false;
         starting = false;
+        startingBuild = false;
         building = false;
         holdUntil = 0;
         problem = message;
@@ -360,7 +376,15 @@ public final class MyWave {
         synchronized (QUEUED) {
             // The person started something else: the wave lets go, a batch being built included (add looks at active).
             if (!QUEUED.contains(key)) {
-                if (System.currentTimeMillis() >= holdUntil) active = false;
+                boolean buildingStart = startingBuild;
+                if (!endsOnForeignTrack(buildingStart, holdUntil, System.currentTimeMillis())) return;
+                if (buildingStart) {
+                    // The first batch is still being built: it is dropped, so it cannot take over the person's track.
+                    waveGeneration++;
+                    startingBuild = false;
+                    starting = false;
+                }
+                active = false;
                 return;
             }
             current = key;
@@ -368,6 +392,22 @@ public final class MyWave {
         persist();
         // The queue is read on the main thread: the hook runs on the player's thread.
         Utils.runOnMainThread(() -> refillIfLow(key, gen));
+    }
+
+    /**
+     * Whether a track that is not the wave's, started now, ends it: at once while the first batch is being built
+     * (that batch is dropped), else once the start hold is over.
+     */
+    static boolean endsOnForeignTrack(boolean startingBuild, long holdUntil, long now) {
+        return startingBuild || now >= holdUntil;
+    }
+
+    /**
+     * Whether the first batch built for {@code gen} may still be played: the wave is on, and no track started
+     * meanwhile dropped that start.
+     */
+    static boolean startStillWanted(int gen) {
+        return active && gen == waveGeneration;
     }
 
     private static void refillIfLow(String playing, int gen) {
@@ -410,17 +450,22 @@ public final class MyWave {
         int gen = ++waveGeneration;
         building = false;
         boolean wasActive = active;
+        long wasHold = holdUntil;
         active = true;
         problem = null;
-        takeOutAddedTracks();
-        if (!LocalMusic.playTracks(from)) {
+        AutoplayQueue.Removed removed = takeOutAddedTracks();
+        holdUntil = System.currentTimeMillis() + START_HOLD_MS;
+        List<String> accepted = LocalMusic.playTracks(from);
+        if (accepted.isEmpty()) {
+            removed.restore();
             active = wasActive;
+            holdUntil = wasHold;
             problem = notReady();
             return;
         }
-        current = urn;
+        current = accepted.get(0);
         persist();
-        if (from.size() - 1 <= REFILL_AT) extend(urn, gen);
+        if (accepted.size() - 1 <= REFILL_AT) extend(accepted.get(0), gen);
     }
 
     /** Adds a batch at the end of the queue. Returns true if at least one new track was added. */
@@ -433,13 +478,20 @@ public final class MyWave {
         if (fresh.isEmpty()) return false;
         ClassLoader loader = AutoplayQueue.classLoader();
         if (loader == null) return false;
-        List<Object> urns = LocalAdditions.toUrns(loader, fresh);
+        List<Object> urns = new ArrayList<>();
+        List<String> taken = new ArrayList<>();
+        for (String entry : fresh) {
+            Object urn = LocalAdditions.toUrn(loader, entry);
+            if (urn == null) continue;
+            taken.add(entry);
+            urns.add(urn);
+        }
         if (AutoplayQueue.playLast(AutoplayQueue.WAVE_PAGE, urns)) {
             synchronized (QUEUED) {
-                QUEUED.addAll(fresh);
+                QUEUED.addAll(taken);
             }
             persist();
-            Logger.printInfo(() -> "My Wave: " + fresh.size() + " tracks added");
+            Logger.printInfo(() -> "My Wave: " + taken.size() + " tracks added");
             logQueue("after adding");
             return true;
         }

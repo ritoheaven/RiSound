@@ -3,7 +3,6 @@ package com.risound.extension.audio.player;
 import android.content.Context;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -98,7 +97,7 @@ public final class MixWithOtherApps {
     }
 
     private static void abandon(AudioManager audio, Object request) throws IllegalAccessException {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || audio == null) return;
+        if (audio == null) return;
         Object platformRequest = fieldOfType(request, AudioFocusRequest.class);
         if (platformRequest != null) audio.abandonAudioFocusRequest((AudioFocusRequest) platformRequest);
     }

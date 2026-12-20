@@ -2,7 +2,6 @@ package com.risound.extension.widgets.widget;
 
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.os.Build;
 
 import java.lang.ref.WeakReference;
 
@@ -56,7 +55,7 @@ final class CoverColor {
         Bitmap small = null;
         try {
             // A bitmap in the graphics memory cannot be scaled or read pixel by pixel.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && cover.getConfig() == Bitmap.Config.HARDWARE) {
+            if (cover.getConfig() == Bitmap.Config.HARDWARE) {
                 readable = cover.copy(Bitmap.Config.ARGB_8888, false);
                 if (readable == null) return null;
             }
