@@ -11,6 +11,7 @@ import app.revanced.patcher.extensions.methodReference
 import app.revanced.patcher.gettingFirstMethodDeclaratively
 import app.revanced.patcher.name
 import app.revanced.patcher.patch.BytecodePatchContext
+import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 import app.risound.patches.soundcloud.download.downloadTrackPatch
 import app.risound.util.indexOfFirstInstructionOrThrow
@@ -59,6 +60,11 @@ val downloadedPlaybackPatch = bytecodePatch {
 
     apply {
         playbackItemForTrackMethod.apply {
+            // The injected code uses v16..v24 for the wide constructor call (range form): the method must have them.
+            val registerCount = implementation!!.registerCount
+            if (registerCount < 25) {
+                throw PatchException("playbackItemForTrack: $registerCount registers, at least 25 are needed for the injection")
+            }
             // v6 holds the Track, v3 is null; everything from here returns, so low registers are free.
             val localCheckIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INSTANCE_OF &&
@@ -114,7 +120,7 @@ val downloadedPlaybackPatch = bytecodePatch {
             addInstructions(
                 itemIndex + 2,
                 """
-                    invoke-static { v$itemRegister, v8, v9, v10, v11 }, Lcom/risound/extension/offline/offline/InstantFilePlayback;->playbackItem(Ljava/lang/Object;Ljava/lang/Object;JLjava/lang/Object;)Ljava/lang/Object;
+                    invoke-static { v$itemRegister, v8, v9, v10, v11 }, Lcom/risound/extension/offline/offline/InstantFilePlayback;->deferredPlaybackItem(Ljava/lang/Object;Ljava/lang/Object;JLjava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$itemRegister
                     check-cast v$itemRegister, Lio/reactivex/rxjava3/core/Maybe;
                 """,
