@@ -42,4 +42,22 @@ public class SettingJsonExportTest {
     public void emptyObjectHasNoContent() {
         assertEquals("", Setting.JsonExport.removeOuterBraces("{}"));
     }
+
+    @Test
+    public void anImportWithoutBracesGetsThemBack() {
+        assertEquals("{\"first\":1}", Setting.JsonExport.restoreOuterBraces("\"first\":1"));
+        assertEquals("{\"first\":1}", Setting.JsonExport.restoreOuterBraces("{\"first\":1}"));
+    }
+
+    @Test
+    public void aWholeJsonIsNotWrappedTwice() {
+        String whole = "  {\"outer\":{\"inner\":1}}  ";
+        assertEquals(whole, Setting.JsonExport.restoreOuterBraces(whole));
+    }
+
+    @Test
+    public void anExportRoundTripsThroughImport() {
+        String export = "{\"first\":1,\"second\":\"two\"}";
+        assertEquals(export, Setting.JsonExport.restoreOuterBraces(Setting.JsonExport.removeOuterBraces(export)));
+    }
 }

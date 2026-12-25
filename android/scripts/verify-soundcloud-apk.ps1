@@ -75,7 +75,7 @@ foreach ($dir in $buildToolDirs) {
 if (-not $apksigner) { Fail "apksigner not found in '$buildToolsRoot'." }
 if (-not $aapt) { Fail "aapt or aapt2 not found in '$buildToolsRoot'." }
 
-function Assert-ApkIdentity([string]$Apk) {
+function Assert-ApkIdentity([string]$Apk, [switch]$AllowEmptyVersionName) {
     if (-not (Test-Path -LiteralPath $Apk)) { Fail "APK not found: $Apk" }
 
     $output = & $aapt dump badging $Apk 2>&1
@@ -91,7 +91,9 @@ function Assert-ApkIdentity([string]$Apk) {
     if ($name -ne $expectedPackage) {
         Fail "$Apk is package '$name', expected '$expectedPackage'."
     }
-    if ($versionName -ne $expectedVersionName) {
+    # Split APK manifests may omit versionName; the base APK owns it and every
+    # split must still match package and versionCode. Reject any non-empty mismatch.
+    if ($versionName -ne $expectedVersionName -and -not ($AllowEmptyVersionName -and -not $versionName)) {
         Fail "$Apk is version '$versionName', expected '$expectedVersionName'."
     }
     if ($versionCode -ne $expectedVersionCode) {
@@ -134,10 +136,11 @@ if ($SplitDir) {
     if (-not $baseApk) { Fail "No base APK found in $SplitDir." }
     if (-not $arm64Apk) { Fail "No arm64 split APK found in $SplitDir." }
 
-    foreach ($apk in @($baseApk, $arm64Apk)) {
-        Assert-ApkSigner $apk.FullName
-        Assert-ApkIdentity $apk.FullName
-    }
+    Assert-ApkSigner $baseApk.FullName
+    Assert-ApkIdentity $baseApk.FullName
+
+    Assert-ApkSigner $arm64Apk.FullName
+    Assert-ApkIdentity $arm64Apk.FullName -AllowEmptyVersionName
 }
 
 if ($MergedApk) {

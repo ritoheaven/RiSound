@@ -58,6 +58,8 @@ public final class AccountSwitch {
     private static final PurgeGate PURGES = new PurgeGate();
     /** A switch ended while no screen was in front: the app is started anew at the next screen. */
     private static volatile boolean restartNeeded;
+    /** A disk flush or delayed restart is already in progress. Guarded by AccountSwitch.class. */
+    private static boolean restartInProgress;
     private static WeakReference<Activity> starter = new WeakReference<>(null);
     // Weak: a recreated activity (a turned phone) must not be held by the dialog of its old window.
     private static WeakReference<Dialog> progress = new WeakReference<>(null);
@@ -572,7 +574,24 @@ public final class AccountSwitch {
 
     private static void restart(Context context) {
         hideProgress();
-        Settings.flush();
+        synchronized (AccountSwitch.class) {
+            if (restartInProgress) return;
+            restartInProgress = true;
+        }
+        Utils.runOnBackgroundThread(() -> {
+            try {
+                Settings.flush();
+                com.risound.extension.system.shared.data.BatchedPreferences.flushAllNow();
+            } catch (Throwable ex) {
+                Logger.printException(() -> "Accounts: could not flush preferences before restart", ex);
+            } finally {
+                MAIN.post(() -> restartAfterFlush(context));
+            }
+        });
+    }
+
+    /** Disk writes are complete; only the UI and process restart remain. */
+    private static void restartAfterFlush(Context context) {
         // Only from a screen the user is looking at: from the background the system does not start an activity, and the exit
         // would only end the process (and the music). The new account is in; the next start shows it.
         Activity activity = UpdateChecker.resumedActivity();
@@ -581,11 +600,19 @@ public final class AccountSwitch {
             // its next screen (performPendingRestart), so it does not go on with the old account's state for long.
             Logger.printInfo(() -> "Accounts: the app is in the background, it restarts at its next screen");
             restartNeeded = true;
+            synchronized (AccountSwitch.class) {
+                restartInProgress = false;
+            }
             return;
         }
         Context from = activity;
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
-        if (launch == null) return;
+        if (launch == null) {
+            synchronized (AccountSwitch.class) {
+                restartInProgress = false;
+            }
+            return;
+        }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         MAIN.postDelayed(() -> {
             from.startActivity(launch);

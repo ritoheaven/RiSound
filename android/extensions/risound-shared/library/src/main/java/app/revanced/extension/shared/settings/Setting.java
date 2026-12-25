@@ -435,9 +435,7 @@ public abstract class Setting<T> {
      */
     public static boolean importFromJSON(Context alertDialogContext, String settingsJsonString) {
         try {
-            if (!settingsJsonString.trim().startsWith("{")) {
-                settingsJsonString = '{' + settingsJsonString + '}'; // Restore outer JSON braces
-            }
+            settingsJsonString = JsonExport.restoreOuterBraces(settingsJsonString);
             JSONObject json = new JSONObject(settingsJsonString);
 
             boolean rebootSettingChanged = false;
@@ -507,6 +505,17 @@ public abstract class Setting<T> {
                 return trimmed;
             }
             return trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+
+        /**
+         * Puts the outer braces back on an import that has none. The exported text has them taken off on purpose,
+         * but a whole JSON pasted in has them already: it must not be wrapped a second time. Only a text that both
+         * starts and ends like an object is taken as whole; the old test looked at the start alone.
+         */
+        static String restoreOuterBraces(String json) {
+            String trimmed = json.trim();
+            if (trimmed.startsWith("{") && trimmed.endsWith("}")) return json;
+            return '{' + json + '}';
         }
     }
 }

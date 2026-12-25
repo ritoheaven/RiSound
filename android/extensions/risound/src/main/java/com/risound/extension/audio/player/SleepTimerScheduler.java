@@ -3,6 +3,7 @@ package com.risound.extension.audio.player;
 import static com.risound.extension.system.shared.text.Lang.text;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -51,6 +52,33 @@ public final class SleepTimerScheduler {
     private SleepTimerScheduler() {
     }
 
+    /**
+     * Reads of the timer's settings file that survive a value of another type: a settings file restored from another
+     * phone can hold a string where this app wrote a number. Separated from the scheduler, whose handlers need Android.
+     */
+    static final class StoredPreferences {
+        private StoredPreferences() {
+        }
+
+        static boolean getBoolean(SharedPreferences preferences, String key, boolean fallback) {
+            try {
+                return preferences.getBoolean(key, fallback);
+            } catch (ClassCastException ex) {
+                return fallback;
+            }
+        }
+
+        static long getLong(SharedPreferences preferences, String key, long fallback) {
+            try {
+                return preferences.getLong(key, fallback);
+            } catch (ClassCastException ex) {
+                // A value of another type can never become a time: drop it, so the file is clean again.
+                preferences.edit().remove(key).apply();
+                return fallback;
+            }
+        }
+    }
+
     public static boolean isActive() {
         return stopAt > System.currentTimeMillis();
     }
@@ -72,7 +100,8 @@ public final class SleepTimerScheduler {
     }
 
     public static boolean fadeEnabled(Context context) {
-        return context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).getBoolean(FADE_OUT, true);
+        return StoredPreferences.getBoolean(
+                context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE), FADE_OUT, true);
     }
 
     /** The tick of the timer window: kept at once, and a timer that is fading now follows it. */
@@ -99,7 +128,8 @@ public final class SleepTimerScheduler {
      * that passed while the app was gone is dropped: the music did not play then.
      */
     public static void restore(Context context) {
-        long at = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).getLong(STOP_AT, 0);
+        long at = StoredPreferences.getLong(
+                context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE), STOP_AT, 0);
         if (at <= System.currentTimeMillis()) {
             if (at != 0) save(context, 0);
             return;

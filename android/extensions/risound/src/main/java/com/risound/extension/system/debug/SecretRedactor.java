@@ -20,7 +20,7 @@ public final class SecretRedactor {
      */
     private static final String SECRET_NAMES =
             "access_token|refresh_token|id_token|oauth_token|auth_token|client_secret|code_verifier|password"
-                    + "|api_key|apikey|x-api-key"
+                    + "|api_key|apikey|x-api-key|api_sig|session_key|sk|secret|token"
                     + "|session_id|sessionid|sc_session|po_token|pot"
                     + "|track_authorization|Policy|Signature|Key-Pair-Id";
 
@@ -35,10 +35,26 @@ public final class SecretRedactor {
             "(\"(?:" + SECRET_NAMES + ")\"\\s*:\\s*\")[^\"]*", Pattern.CASE_INSENSITIVE);
     /** {@code Authorization: OAuth 2-123...}; a real token has a digit, which keeps ordinary words ("OAuth flow") out. */
     private static final Pattern AUTHORIZATION = Pattern.compile(
-            "\\b(Bearer|OAuth|Basic)\\s+(?=[A-Za-z0-9._~+/=-]*\\d)[A-Za-z0-9._~+/=-]{8,}", Pattern.CASE_INSENSITIVE);
+            "\\b(Bearer|OAuth)\\s+(?=[A-Za-z0-9._~+/=-]*\\d)[A-Za-z0-9._~+/=-]{8,}", Pattern.CASE_INSENSITIVE);
+    /** A token with no digit at all (not every service has one): long enough to be a token, not a word of a sentence. */
+    private static final Pattern AUTHORIZATION_LONG = Pattern.compile(
+            "\\b(Bearer|OAuth)\\s+([A-Za-z0-9._~+/=-]{20,})", Pattern.CASE_INSENSITIVE);
     /** {@code Cookie: a=b; c=d} and {@code Set-Cookie: ...}: the whole value, to the end of the line. */
     private static final Pattern COOKIE = Pattern.compile(
             "\\b((?:Set-)?Cookie\\s*:\\s*)[^\\r\\n]+", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern CREDENTIAL_HEADER = Pattern.compile(
+            "\\b((?:Proxy-)?Authorization\\s*:\\s*(?:(?:OAuth|Bearer|Basic|Token)\\s+)?)[^\\s,;]+",
+            Pattern.CASE_INSENSITIVE);
+    /** {@code X-API-Key: abc} (Wallhaven): a key in a header of its own. */
+    private static final Pattern API_KEY_HEADER = Pattern.compile(
+            "\\b((?:X-)?API-Key\\s*:\\s*)[^\\s,;]+", Pattern.CASE_INSENSITIVE);
+    /** {@code \"access_token\":\"abc\"}: JSON inside a JSON string or a log line, where every quote is escaped. */
+    private static final Pattern ESCAPED_JSON_FIELD = Pattern.compile(
+            "(\\\\\"(?:" + SECRET_NAMES + ")\\\\\"\\s*:\\s*\\\\\")(?:[^\"\\\\]|\\\\.)*?(\\\\\")",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern USER_INFO = Pattern.compile(
+            "(\\b[a-z][a-z0-9+.-]*://)[^\\s/?#\"']+@", Pattern.CASE_INSENSITIVE);
 
     private SecretRedactor() {
     }
@@ -47,7 +63,12 @@ public final class SecretRedactor {
         String result = AUTH_CALLBACK.matcher(text).replaceAll("$1?" + MASK);
         result = PARAMETER.matcher(result).replaceAll("$1" + MASK);
         result = JSON_FIELD.matcher(result).replaceAll("$1" + MASK);
+        result = ESCAPED_JSON_FIELD.matcher(result).replaceAll("$1" + MASK + "$2");
         result = AUTHORIZATION.matcher(result).replaceAll("$1 " + MASK);
+        result = AUTHORIZATION_LONG.matcher(result).replaceAll("$1 " + MASK);
+        result = CREDENTIAL_HEADER.matcher(result).replaceAll("$1" + MASK);
+        result = API_KEY_HEADER.matcher(result).replaceAll("$1" + MASK);
+        result = USER_INFO.matcher(result).replaceAll("$1" + MASK + "@");
         return COOKIE.matcher(result).replaceAll("$1" + MASK);
     }
 }

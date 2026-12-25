@@ -19,6 +19,6 @@ Project-specific guidance for agents working in this repository. Global RiCounci
 
 - Android target is SoundCloud `2026.12.04-release` (versionCode 384070), arm64, minimum Android 11 (API 30); patched package is `com.risound.app`. Bytecode fingerprints and hooks are version-sensitive; verify host APK compatibility before changing patches, and do not modify existing fingerprints/signatures/hooks without an explicit request.
 - Android UI is pure Java Views (`View`/`LinearLayout`/`Canvas`) with Material 3 Expressive styling; no XML layouts or Compose. Theme root is `arsound/`.
-- Current RiSound baseline is `3.7.4`; versioning rules and formulas are in `android/docs/VERSIONING.md`.
+- Proposed release baseline is `3.7.5`; versioning rules and formulas are in `android/docs/VERSIONING.md`.
 - Never scan or read local/generated/private paths: `local/`, `**/build/`, `**/.gradle/`, `**/.kotlin/`, `**/stub/`, `**/target/`, `**/node_modules/`, or binaries (`*.apk`, `*.exe`, `*.jar`, `Cargo.lock`). Use targeted grep/ripgrep and line-range reads; do not dump large docs or raw logcat.
 - Android device checks: mute media first (`adb shell cmd media_session volume --stream 3 --set 0`), then inspect `adb logcat -d *:E` for `risound|revanced|AndroidRuntime` after installation; primary device is Samsung Galaxy S25.

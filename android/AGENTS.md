@@ -15,7 +15,7 @@ Detailed feature and architecture docs: `android/README.md`, `android/docs/`, an
 - UI is pure Java (`View`/`LinearLayout`/`Canvas`), not XML layouts or Compose. Settings and extension behavior live in `extensions/risound` (plus shared base where required).
 - Treat bytecode patches, fingerprints and hooks in `patches/` as fragile: avoid changing existing signatures/hooks without explicit instruction, and verify host APK compatibility when an APK is available.
 - Ignore `local/`, `**/build/`, `**/.gradle/`, `**/.kotlin/`, `stub/`, and generated outputs. Use targeted grep and line-range reads.
-- Versioning is defined by `android/docs/VERSIONING.md`: `MAJOR.MINOR.PATCH`, `VERSION_CODE = MAJOR*10000 + MINOR*100 + PATCH`, manifest versionCode `= 380000 + VERSION_CODE`. Current baseline is `3.7.4` (manifest `410704`); `3.7.5` is planned but not bumped yet.
+- Versioning is defined by `android/docs/VERSIONING.md`: `MAJOR.MINOR.PATCH`, `VERSION_CODE = MAJOR*10000 + MINOR*100 + PATCH`, manifest versionCode `= 380000 + VERSION_CODE`. Proposed baseline is `3.7.5` (manifest `410705`).
 - Release/build entry points: `android/scripts/update-and-release.ps1`/`.cmd` (`patch`/`minor`/`major`/`none`), `bump-version.ps1`, `fast-build.cmd`, `build-and-install.cmd`, `verify-soundcloud-apk.ps1`.
 - Unit tests: `cd android && ./gradlew :extensions:risound:testDebugUnitTest` (when Gradle is usable in the environment).
 - Before device verification, mute audio: `adb shell cmd media_session volume --stream 3 --set 0`; after installing, check `adb logcat -d *:E` for `risound|revanced|AndroidRuntime` crashes.

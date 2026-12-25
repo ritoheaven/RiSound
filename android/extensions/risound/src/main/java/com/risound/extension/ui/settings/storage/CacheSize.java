@@ -13,25 +13,31 @@ public final class CacheSize {
     private static volatile long bytes = -1;
     private static long countedAt;
     /** Bumped by {@link #forget}: a count that started before it is stale and not kept. */
-    private static volatile long generation;
+    private static final java.util.concurrent.atomic.AtomicLong generation = new java.util.concurrent.atomic.AtomicLong();
 
     private CacheSize() {
     }
 
     /** Blocks while counting. Callers at the same time wait for the one count instead of walking the folder too. */
     static synchronized long get() {
+        count();
+        return bytes;
+    }
+
+    private static void count() {
         long now = SystemClock.elapsedRealtime();
-        long known = bytes;
-        if (known < 0 || now - countedAt > FRESH_MS) {
-            long countGeneration = generation;
-            known = StreamCache.usedBytes() + StreamCache.otherCachesBytes();
-            // The caches were emptied while this counted: its size is of the old files, the next ask counts again.
-            if (countGeneration == generation) {
-                bytes = known;
-                countedAt = now;
-            }
+        if (bytes >= 0 && now - countedAt <= FRESH_MS) return;
+        // The caches may be emptied while they are counted (forget() does not take the lock): the answer is old
+        // already. Walked again once; a clear during every walk would otherwise keep this thread walking.
+        for (int attempt = 0; attempt < 2; attempt++) {
+            long seen = generation.get();
+            long used = StreamCache.usedBytes() + StreamCache.otherCachesBytes();
+            if (generation.get() != seen) continue;
+            countedAt = now;
+            bytes = used;
+            return;
         }
-        return known;
+        bytes = -1;  // emptied again and again: unknown until the next ask
     }
 
     /**
@@ -39,7 +45,7 @@ public final class CacheSize {
      * thread (the "Clear cache" row), which would wait there for a count under way to walk the whole cache folder.
      */
     public static void forget() {
-        generation++;
+        generation.incrementAndGet();
         bytes = -1;
     }
 }

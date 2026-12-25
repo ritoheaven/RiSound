@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "app.revanced.extension"
+    namespace = "app.revanced.extension.shared"
     compileSdk = 34
 
     defaultConfig {

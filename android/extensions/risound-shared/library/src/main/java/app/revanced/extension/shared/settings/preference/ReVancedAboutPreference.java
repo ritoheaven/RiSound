@@ -336,42 +336,46 @@ class AboutLinksRoutes {
             if (!Utils.isNetworkConnected()) return NO_CONNECTION_STATIC_LINKS;
 
             HttpURLConnection connection = Requester.getConnectionFromCompiledRoute(SOCIAL_LINKS_PROVIDER, GET_SOCIAL);
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
-            Logger.printDebug(() -> "Fetching social links from: " + connection.getURL());
+            try {
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(5000);
+                Logger.printDebug(() -> "Fetching social links from: " + connection.getURL());
 
-            // Do not show an exception toast if the server is down
-            final int responseCode = connection.getResponseCode();
-            if (responseCode != 200) {
-                Logger.printDebug(() -> "Failed to get social links. Response code: " + responseCode);
-                return NO_CONNECTION_STATIC_LINKS;
-            }
+                // Do not show an exception toast if the server is down
+                final int responseCode = connection.getResponseCode();
+                if (responseCode != 200) {
+                    Logger.printDebug(() -> "Failed to get social links. Response code: " + responseCode);
+                    return NO_CONNECTION_STATIC_LINKS;
+                }
 
-            JSONObject json = Requester.parseJSONObjectAndDisconnect(connection);
-            aboutLogoUrl = json.getJSONObject("branding").getString("logo");
+                JSONObject json = Requester.parseJSONObject(connection);
+                aboutLogoUrl = json.getJSONObject("branding").getString("logo");
 
-            List<WebLink> links = new ArrayList<>();
+                List<WebLink> links = new ArrayList<>();
 
-            JSONArray donations = json.getJSONObject("donations").getJSONArray("links");
-            for (int i = 0, length = donations.length(); i < length; i++) {
-                WebLink link = new WebLink(donations.getJSONObject(i));
-                if (link.preferred) {
-                    // This could be localized, but TikTok does not support localized resources.
-                    // All link names returned by the api are also non localized.
-                    link.name = "Donate";
+                JSONArray donations = json.getJSONObject("donations").getJSONArray("links");
+                for (int i = 0, length = donations.length(); i < length; i++) {
+                    WebLink link = new WebLink(donations.getJSONObject(i));
+                    if (link.preferred) {
+                        // This could be localized, but TikTok does not support localized resources.
+                        // All link names returned by the api are also non localized.
+                        link.name = "Donate";
+                        links.add(link);
+                    }
+                }
+
+                JSONArray socials = json.getJSONArray("socials");
+                for (int i = 0, length = socials.length(); i < length; i++) {
+                    WebLink link = new WebLink(socials.getJSONObject(i));
                     links.add(link);
                 }
+
+                Logger.printDebug(() -> "links: " + links);
+
+                return fetchedLinks = links.toArray(new WebLink[0]);
+            } finally {
+                connection.disconnect();  // every way out, also a refused answer or a parse error
             }
-
-            JSONArray socials = json.getJSONArray("socials");
-            for (int i = 0, length = socials.length(); i < length; i++) {
-                WebLink link = new WebLink(socials.getJSONObject(i));
-                links.add(link);
-            }
-
-            Logger.printDebug(() -> "links: " + links);
-
-            return fetchedLinks = links.toArray(new WebLink[0]);
 
         } catch (SocketTimeoutException ex) {
             Logger.printInfo(() -> "Could not fetch social links", ex); // No toast.

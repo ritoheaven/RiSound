@@ -15,8 +15,7 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.HttpURLConnection;
@@ -115,6 +114,7 @@ public final class DownloadTrackPatch {
             if (imported != null) {
                 Utils.runOnMainThread(() -> {
                     com.risound.extension.download.local.playlist.LocalAdditions.addTrackCoverRow(dialog, imported);
+                    com.risound.extension.download.local.playlist.LocalAdditions.addTrackMenuRow(dialog, trackUrn);
                     com.risound.extension.audio.player.ui.TrackSpeedPanel.addTrackMenuRow(dialog, trackUrn);
                 });
                 return;
@@ -401,7 +401,8 @@ public final class DownloadTrackPatch {
     private static void waitForApiSlot() throws InterruptedException {
         long wait;
         synchronized (DownloadTrackPatch.class) {
-            long now = System.currentTimeMillis();
+            // The monotonic clock: a clock set back an hour must not turn a pause of a second into an hour.
+            long now = android.os.SystemClock.elapsedRealtime();
             long slot = Math.max(Math.max(now, nextApiSlot), holdUntil);
             nextApiSlot = slot + apiGap;
             wait = slot - now;
@@ -412,7 +413,7 @@ public final class DownloadTrackPatch {
     /** The server refused with HTTP 429: all requests wait, and the gap between them grows. */
     private static void onRateLimited(long pauseMs) {
         synchronized (DownloadTrackPatch.class) {
-            holdUntil = Math.max(holdUntil, System.currentTimeMillis() + pauseMs);
+            holdUntil = Math.max(holdUntil, android.os.SystemClock.elapsedRealtime() + pauseMs);
             apiGap = Math.min(apiGap * 2, API_GAP_MAX_MS);
         }
     }
@@ -420,7 +421,7 @@ public final class DownloadTrackPatch {
     /** No answer from the network: all requests wait, longer each time in a row, and the gap between them grows. */
     private static void onNetworkFailure() {
         synchronized (DownloadTrackPatch.class) {
-            long now = System.currentTimeMillis();
+            long now = android.os.SystemClock.elapsedRealtime();
             // Threads that failed together count as one failure.
             if (now < holdUntil) return;
             networkFailures++;
@@ -465,7 +466,9 @@ public final class DownloadTrackPatch {
         } catch (NumberFormatException ignored) {
             // A date instead of seconds: the growing pause below is good enough.
         }
-        long pause = seconds > 0 ? seconds * 1000 : 2000L << attempt;
+        // Capped before the multiplication: a huge Retry-After overflowed into a negative pause, which then waited
+        // not at all instead of the longest one.
+        long pause = seconds > 0 ? Math.min(seconds, 15) * 1000 : 2000L << attempt;
         return Math.min(pause, 15_000);
     }
 
@@ -544,12 +547,26 @@ public final class DownloadTrackPatch {
             return new String[]{String.valueOf(code), null};
         }
 
-        StringBuilder body = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
-            String line;
-            while ((line = reader.readLine()) != null) body.append(line);
+        try (InputStream input = connection.getInputStream()) {
+            return new String[]{String.valueOf(code), readApiBody(input)};
         }
-        return new String[]{String.valueOf(code), body.toString()};
+    }
+
+    private static final int MAX_API_BYTES = 32 * 1024 * 1024;
+
+    /**
+     * Reads an API answer, at most {@link #MAX_API_BYTES} of it: a proxy or a broken server that answers without end
+     * must not fill the memory of the phone. The bytes are decoded as UTF-8, as JSON is.
+     */
+    static String readApiBody(InputStream input) throws java.io.IOException {
+        byte[] buffer = new byte[16 * 1024];
+        java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream(buffer.length);
+        int count;
+        while ((count = input.read(buffer, 0, Math.min(buffer.length, MAX_API_BYTES - body.size() + 1))) != -1) {
+            if (count > MAX_API_BYTES - body.size()) throw new java.io.IOException("The API answer is too big");
+            body.write(buffer, 0, count);
+        }
+        return body.toString("UTF-8");
     }
 
     /**

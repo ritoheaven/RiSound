@@ -7,6 +7,7 @@ import app.risound.patches.soundcloud.playlist.playlistScreenMethod
 import app.risound.util.findFreeRegister
 import app.risound.util.indexOfFirstInstructionOrThrow
 import app.revanced.com.android.tools.smali.dexlib2.mutable.MutableMethod
+import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.extensions.ExternalLabel
 import app.revanced.patcher.extensions.addInstructionsWithLabels
@@ -56,7 +57,12 @@ private fun MutableMethod.detachPlaylistSync() {
     // new-instance v6, CompletableFromSingle; invoke-direct {v6, v5}; goto :goto_0
     val waitRegister = getInstruction<OneRegisterInstruction>(syncIndex).registerA
     val gotoIndex = syncIndex + 2
+    // A scratch register the control flow itself says is written before it is read (v9 was taken as free
+    // by hand), and never the register that holds the Completable that goes on.
     val resultRegister = findFreeRegister(gotoIndex, waitRegister)
+    if (waitRegister > 15 || resultRegister > 15) {
+        throw PatchException("detachPlaylistSync: registers v$waitRegister/v$resultRegister are above the 4-bit range")
+    }
     addInstructionsWithLabels(
         gotoIndex,
         """

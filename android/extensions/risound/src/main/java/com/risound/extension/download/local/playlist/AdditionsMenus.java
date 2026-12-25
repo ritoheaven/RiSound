@@ -49,7 +49,8 @@ final class AdditionsMenus {
             if (menu == null) return;
             menu.removeTagged(TRACK_ROW_TAG);
 
-            String entry = String.valueOf(trackUrn);
+            String entry = LocalAdditions.entryOf(trackUrn);
+            if (entry == null) return;
             ViewGroup row = MenuRows.opening(dialog, text("Добавить в плейлист локально", "Add to playlist locally"),
                     "ic_actions_playlist_add_to_playlist", activity -> pickPlaylist(activity, entry));
             row.setTag(TRACK_ROW_TAG);

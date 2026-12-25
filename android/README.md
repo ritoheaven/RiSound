@@ -14,7 +14,41 @@ with ReVanced or SoundCloud.
 > Target: SoundCloud **2026.12.04-release** (versionCode 384070), arm64; Android 11 (API 30) and newer.
 > With another SoundCloud version some features may not work.
 
-## Repository Architecture Layers
+The target APK and the selective upstream (Arsound) sync are recorded in
+[docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md); versioning is in [docs/VERSIONING.md](docs/VERSIONING.md).
+Release notes for the proposed v3.7.5 (bilingual Russian/English) are in
+[docs/RELEASE_NOTES_v3.7.5.md](docs/RELEASE_NOTES_v3.7.5.md); the user-facing
+history from published v3.6.0 is at the repository root `CHANGELOG.md`.
+
+## Proposed release state
+
+v3.7.5 is the proposed patch release and is not published. The version files are
+synchronized: `android/version.properties` (`MAJOR=3, MINOR=7, PATCH=5,
+VERSION_NAME=3.7.5, VERSION_CODE=30705`), `android/gradle.properties`
+(`version = 3.7.5`) and `android/patches.json` (`RiSound 3.7.5`); the manifest
+versionCode is `380000 + VERSION_CODE` = 410705. Target is SoundCloud
+2026.12.04-release (versionCode 384070), arm64, Android 11 (API 30) and newer,
+patched package `com.risound.app`.
+
+Verified on device: the Instant downloaded-file handoff fix passed on Galaxy S25
+(SM-S931B) — the patched APK was installed as an in-place `adb install -r` update
+without removing the app or clearing its data, and a downloaded track was started
+and remained in PLAYING with no `InstantFilePlayback` runtime error in the filtered
+logcat check.
+
+Not verified on device: Crossfade timing (a temporary S25 trial enabled it and
+played from Downloads; the media-session position later reset, but this does not
+prove a track change or overlap. No crossfade-specific evidence or reliable
+overlap measurement was obtained; the switch was restored to Off) and the
+next-network pre-load (`Load the next track ahead` / `NextTrackPreload`; ported
+and covered by `NextTrackPreloadTest`, but not device-tested because no remote
+track was fetched). Origin Island has static review only
+(`OriginIslandPatch`, `OriginIslandBridge`, `VivoMusicCard`, under Settings →
+RiSound → Playback → "Origin Island (Vivo)" with AUTO = Vivo/iQOO only, On, Off): no
+compatible Vivo/iQOO OriginOS SuperX device was tested and there is no confirmed
+defect, so it does not block the release. The Desktop companion (`../desktop/`,
+Tauri v2, Rust and JavaScript/CSS WebView injections) is a separate code base and
+no Desktop artifacts are part of this Android release.
 
 - **`local/apk/`**: Clean unmodified SoundCloud APKs for 2026.12.04 under `phone-12.04/` (`base.apk` + `split_config.arm64_v8a.apk`, merged as `sc-2026.12.04-arm64-merged.apk`).
 - **`patches/`**: Thin layer of ReVanced bytecode patches (`BytecodePatchContext`, method fingerprints, hooks into `classes.dex`, themes & resources).
@@ -25,7 +59,7 @@ with ReVanced or SoundCloud.
   - Play queue manager with shuffle and 3-mode repeat.
   - "My Wave" algorithmic personalized endless radio stream with a minimalist dual pulsing ring visualizer.
 
-For the Desktop companion application (Tauri v2 + Rust + Vue 3), see `../desktop/`.
+For the Desktop companion (Tauri v2, Rust, and JavaScript/CSS WebView injections), see `../desktop/`.
 
 ## Features
 

@@ -21,10 +21,12 @@ import app.revanced.patcher.method
 import app.revanced.patcher.name
 import app.revanced.patcher.parameterTypes
 import app.revanced.patcher.patch.BytecodePatchContext
+import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
 import app.revanced.patcher.returnType
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
@@ -158,10 +160,16 @@ val themePatch = bytecodePatch {
         // The picture behind a page title takes its opacity from HeaderArtwork (zero hides it): the constant 1f
         // is replaced by the call, its result goes into the same register.
         appBarPictureMethod.apply {
-            val index = indexOfFirstInstructionOrThrow { opcode == Opcode.CONST_HIGH16 }
+            // 1.0f, not just any CONST_HIGH16. (narrowLiteral of a const/high16 is the whole 32-bit value,
+            // the 16 bits shifted up: 0x3f800000, as the smali shows it.)
+            val index = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.CONST_HIGH16 && (this as NarrowLiteralInstruction).narrowLiteral == 0x3f800000
+            }
             val register = getInstruction<OneRegisterInstruction>(index).registerA
             // The resource id is the last parameter, an int: the method's last register.
             val resource = implementation!!.registerCount - 1
+            // invoke-static (35c) takes v0..v15 only: a high register would fail later as a format error.
+            if (resource > 15) throw PatchException("appBarPicture: the resource register v$resource is above v15")
             replaceInstruction(
                 index,
                 "invoke-static { v$resource }, Lcom/risound/extension/ui/theme/HeaderArtwork;->alpha(I)F",

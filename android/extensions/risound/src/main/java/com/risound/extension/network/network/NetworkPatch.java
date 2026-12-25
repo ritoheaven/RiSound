@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.net.InetAddress;
+import java.net.ProxySelector;
 import java.net.UnknownHostException;
 import java.util.Collections;
 import java.util.List;
@@ -53,6 +55,38 @@ public final class NetworkPatch {
             }
         });
         findField(builder.getClass(), dnsClass, "dns").set(builder, dns);
+    }
+
+    /**
+     * Wraps the proxy selector of the client, so a broken system proxy (host with port 0, #195) cannot send
+     * every request to {@code 127.0.0.1:443}. See {@link SanitizingProxySelector}.
+     */
+    private static void installProxySelector(Object builder) throws Exception {
+        Field proxyField = null;
+        for (Field field : builder.getClass().getDeclaredFields()) {
+            if (field.getType() == ProxySelector.class && !Modifier.isStatic(field.getModifiers())) {
+                field.setAccessible(true);
+                proxyField = field;
+                break;
+            }
+        }
+        if (proxyField == null) throw new NoSuchFieldException("OkHttpClient.Builder.proxySelector");
+        ProxySelector current = (ProxySelector) proxyField.get(builder);
+        // A fresh Builder leaves the field null, and OkHttp itself would then fall back to the system
+        // selector: wrap that one instead of turning every request into a direct one.
+        if (current == null) current = ProxySelector.getDefault();
+        if (current instanceof SanitizingProxySelector) return;
+        proxyField.set(builder, new SanitizingProxySelector(
+                current, SanitizingProxySelector::systemProxyFromProperties,
+                message -> Logger.printInfo(() -> message)));
+    }
+
+    /**
+     * Injection point: the start of the app. Also protects {@code HttpURLConnection}, which does not go
+     * through OkHttp (the update check), from the same broken system proxy.
+     */
+    public static void onApplicationCreate() {
+        SanitizingProxySelector.installDefault(message -> Logger.printInfo(() -> message));
     }
 
     /**
@@ -135,6 +169,7 @@ public final class NetworkPatch {
                     (method, args) -> gate.intercept(args[0]));
             findMethod(builder.getClass(), 1, interceptorClass, null).invoke(builder, interceptor);
             installDns(builder, loader);
+            installProxySelector(builder);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not configure OkHttp client", ex);
         }

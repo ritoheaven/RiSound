@@ -73,7 +73,10 @@ public final class MixWithOtherApps {
 
     /** Called when the setting changes. Turning it on lets go of the focus at once, not at the next track. */
     public static void onSettingChanged(boolean enabled) {
-        if (!enabled) return;
+        if (!enabled) {
+            AudioFocusGuard.onAbandon();
+            return;
+        }
         Object request = focusRequest.get();
         Context context = Utils.getContext();
         if (request == null || context == null) return;
@@ -87,6 +90,7 @@ public final class MixWithOtherApps {
     /** Lets go of the focus the player may hold, then plays on without it, with calls watched. */
     private static void playWithoutFocus(AudioManager audio, Object request) throws IllegalAccessException {
         abandon(audio, request);
+        AudioFocusGuard.onAbandon();
         withoutFocus = true;
         handler.post(CALLS::start);
     }

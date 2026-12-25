@@ -1,6 +1,7 @@
 package com.risound.extension.network.lyrics;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -44,5 +45,14 @@ public class LyricsSearchTest {
     public void olderCacheNamesGiveTheirTrackBack() {
         assertEquals("soundcloud:tracks:123", LyricsSearch.urnOfSafeName("soundcloud_tracks_123"));
         assertNull(LyricsSearch.urnOfSafeName("file__data_x_mp3"));
+    }
+
+    @Test
+    public void aClearDuringAReloadMakesItsAnswerUseless() {
+        long generation = LyricsSearch.generation();
+        assertTrue(LyricsSearch.mayPublish(generation));
+        LyricsSearch.invalidate();
+        assertFalse(LyricsSearch.mayPublish(generation));
+        assertTrue(LyricsSearch.mayPublish(LyricsSearch.generation()));
     }
 }

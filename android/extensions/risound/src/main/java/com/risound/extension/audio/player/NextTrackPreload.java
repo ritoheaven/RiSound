@@ -7,8 +7,9 @@ import android.os.SystemClock;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
@@ -39,11 +40,17 @@ public final class NextTrackPreload {
     /** A failed or refused track is not asked for again for a while. */
     private static final long RETRY_MS = 5 * 60_000;
 
-    private static final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "risound-next-track");
-        thread.setPriority(Thread.MIN_PRIORITY);
-        return thread;
-    });
+    // A daemon worker that ends when idle, so it never keeps a JVM (the tests) alive.
+    private static final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(), runnable -> {
+                Thread thread = new Thread(runnable, "risound-next-track");
+                thread.setDaemon(true);
+                thread.setPriority(Thread.MIN_PRIORITY);
+                return thread;
+            });
+    static {
+        worker.allowCoreThreadTimeOut(true);
+    }
     private static final Object lock = new Object();
     private static boolean busy;
     private static long checkedAt;

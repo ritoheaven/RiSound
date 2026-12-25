@@ -37,6 +37,16 @@ final class ManualOrder {
     private static final Map<String, String> pending = new HashMap<>();
     private static boolean flushPosted;
     private static final long FLUSH_MS = 500;
+    /**
+     * One flush at a time, in the order they were posted: two flushes on the shared pool could write an older copy
+     * of the pending orders after a newer one, and the old order would win on the disk.
+     */
+    private static final java.util.concurrent.ExecutorService FLUSH_WORK =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "RiSound order flush");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private final String key;
     private final Unknown unknown;
@@ -84,23 +94,44 @@ final class ManualOrder {
         }
         if (value == null) {
             SharedPreferences preferences = LocalPrefs.open();
-            value = preferences == null ? "" : preferences.getString(key, "");
+            if (preferences == null) {
+                value = "";
+            } else {
+                try {
+                    value = preferences.getString(key, "");
+                } catch (ClassCastException ex) {
+                    // A settings file of another phone (or a hand-edited one) can hold a number under
+                    // this key: read as "no order" instead of crashing the library screen that asks.
+                    value = "";
+                }
+            }
         }
+        return parseOrder(value);
+    }
+
+    static List<String> parseOrder(String value) {
+        // Android 17 can append XML indentation to a preference ending in a newline.
         List<String> order = new ArrayList<>();
-        for (String urn : value.split("\n")) if (!urn.isEmpty()) order.add(urn);
+        for (String line : value.split("\n")) {
+            String urn = line.trim();
+            if (!urn.isEmpty()) order.add(urn);
+        }
         return order;
     }
 
     /** Saves the urns as the order, first to last. */
     void save(List<?> urns) {
         StringBuilder order = new StringBuilder();
-        for (Object urn : urns) order.append(urn).append('\n');
+        for (Object urn : urns) {
+            if (order.length() > 0) order.append('\n');
+            order.append(urn);
+        }
         synchronized (pending) {
             pending.put(key, order.toString());
             if (flushPosted) return;
             flushPosted = true;
         }
-        Utils.runOnMainThreadDelayed(() -> Utils.runOnBackgroundThread(ManualOrder::flush), FLUSH_MS);
+        Utils.runOnMainThreadDelayed(() -> FLUSH_WORK.execute(ManualOrder::flush), FLUSH_MS);
     }
 
     /** Forgets the order: the items follow their natural order again. */

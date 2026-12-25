@@ -33,6 +33,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
@@ -138,6 +139,7 @@ public final class UpdateChecker {
         CrashLog.install(application);
         com.risound.extension.audio.player.ui.SleepTimer.onAppStart(application);
         com.risound.extension.offline.offline.NativeOffline.onAppStart(application);
+        com.risound.extension.network.network.NetworkPatch.onApplicationCreate();
         ScreenHooks hooks = screenHooks();
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
@@ -270,9 +272,7 @@ public final class UpdateChecker {
             int code = connection.getResponseCode();
             if (code != HttpURLConnection.HTTP_MOVED_PERM && code != HttpURLConnection.HTTP_MOVED_TEMP) return null;
             String location = connection.getHeaderField("Location");
-            if (location == null) return null;
-            int slash = location.lastIndexOf('/');
-            return slash >= 0 && slash + 1 < location.length() ? location.substring(slash + 1) : null;
+            return ReleaseVersion.redirectTag(location);
         } catch (Exception ignored) {
             return null;
         } finally {
@@ -380,10 +380,16 @@ public final class UpdateChecker {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             int count;
-            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+                // The release answer is a few kilobytes; a captive portal or a proxy could send anything.
+                if (output.size() > MAX_ANSWER_BYTES) throw new IOException("The answer of GitHub is too big");
+            }
             return output.toString("UTF-8");
         }
     }
+
+    private static final int MAX_ANSWER_BYTES = 4 * 1024 * 1024;
 
     /** See {@link ReleaseVersion#compare}. */
     static int compareVersions(String first, String second) {

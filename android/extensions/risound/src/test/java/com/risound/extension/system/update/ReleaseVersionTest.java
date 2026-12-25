@@ -1,11 +1,28 @@
 package com.risound.extension.system.update;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public class ReleaseVersionTest {
+    @Test
+    public void latestReleaseRedirectPreservesTheTag() {
+        String prefix = UpdateChecker.REPOSITORY_URL + "/releases/tag/";
+        assertEquals("v3.7.4", ReleaseVersion.redirectTag(prefix + "v3.7.4"));
+        assertEquals("1.4.0-rc.2", ReleaseVersion.redirectTag(prefix + "1.4.0-rc.2"));
+    }
+
+    @Test
+    public void unexpectedRedirectsFallBackToTheApi() {
+        assertNull(ReleaseVersion.redirectTag(null));
+        assertNull(ReleaseVersion.redirectTag("https://github.com/login"));
+        assertNull(ReleaseVersion.redirectTag("https://example.com/ritoheaven/RiSound/releases/tag/v2.0.0"));
+        assertNull(ReleaseVersion.redirectTag(UpdateChecker.REPOSITORY_URL + "/releases/tag/v2.0/extra"));
+        assertNull(ReleaseVersion.redirectTag(UpdateChecker.REPOSITORY_URL + "/releases/tag/v99999999999.0"));
+    }
+
     @Test
     public void aLaterNumberIsNewer() {
         assertTrue(ReleaseVersion.compare("0.10.0", "0.9.3") > 0);

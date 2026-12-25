@@ -334,4 +334,172 @@ public class CrossfadeOverlapTest {
         assertEquals(200, CrossfadeOverlap.rewait(1_000, 800, slack));
         assertEquals(100, CrossfadeOverlap.rewait(1_000, 900));
     }
+
+    private static final String[] HANDOFF_STATE = {
+            "player", "starting", "attempt", "handedOff", "handedOffAt",
+            "handoffRequested", "handoffPending", "handoffBaseline", "handoffPendingAt",
+            "reportedAt", "endAt", "fadeMs", "fadeWallMs", "fadeStartAt", "trackId", "currentFactor"};
+
+    private interface Checked {
+        void run() throws Exception;
+    }
+
+    /**
+     * Runs a test with the second player playing and a handoff requested at 6 s, then puts every field back.
+     *
+     * @param now   The overlap clock; a test may move it on.
+     * @param queued Takes the tasks the overlap posts instead of its thread.
+     */
+    private static void withPendingHandoff(long[] now, List<Runnable> queued, Checked body) throws Exception {
+        LongSupplier clock = CrossfadeOverlap.clock;
+        Executor scheduler = CrossfadeOverlap.scheduler;
+        Map<String, Object> saved = snapshot(HANDOFF_STATE);
+        try {
+            CrossfadeOverlap.clock = () -> now[0];
+            CrossfadeOverlap.scheduler = queued::add;
+            set("player", fakePlayer());
+            set("starting", false);
+            set("attempt", 0L);
+            set("handedOff", false);
+            set("handedOffAt", 0L);
+            set("handoffRequested", false);
+            set("handoffPending", true);
+            set("handoffBaseline", 6_000L);
+            set("handoffPendingAt", 100_000L);
+            set("reportedAt", 100_000L);
+            set("endAt", 96_000L);
+            set("fadeMs", FADE);
+            set("fadeWallMs", FADE);
+            set("fadeStartAt", 90_000L);
+            set("trackId", "42");
+            set("currentFactor", 1f);
+            body.run();
+        } finally {
+            CrossfadeOverlap.clock = clock;
+            CrossfadeOverlap.scheduler = scheduler;
+            restore(saved);
+        }
+    }
+
+    @Test
+    public void aRequestedHandoffStaysPendingUntilTheTrackMovedPastItsStart() throws Exception {
+        long[] now = {100_000};
+        List<Runnable> queued = new ArrayList<>();
+        withPendingHandoff(now, queued, () -> {
+            // The position SoundCloud was started at, then 20 ms more: not moved on yet.
+            CrossfadeOverlap.onProgress(6_000, 180_000, FADE);
+            assertTrue((Boolean) get("handoffPending"));
+            assertFalse((Boolean) get("handedOff"));
+            CrossfadeOverlap.onProgress(6_000 + CrossfadeOverlap.HANDOFF_ADVANCE_MS, 180_000, FADE);
+            assertTrue((Boolean) get("handoffPending"));
+            assertFalse((Boolean) get("handedOff"));
+            // Its ordinary reports are far from the end of the track: that is no seek away while the handoff waits.
+            assertTrue(queued.isEmpty());
+        });
+    }
+
+    @Test
+    public void aHandoffBeginsTheFadeOutOnceTheTrackMovedOn() throws Exception {
+        long[] now = {100_000};
+        List<Runnable> queued = new ArrayList<>();
+        withPendingHandoff(now, queued, () -> {
+            CrossfadeOverlap.onProgress(6_000 + CrossfadeOverlap.HANDOFF_ADVANCE_MS + 1, 180_000, FADE);
+            assertFalse((Boolean) get("handoffPending"));
+            assertTrue((Boolean) get("handedOff"));
+            assertEquals(100_000L, (long) (Long) get("handedOffAt"));
+            assertTrue(queued.isEmpty());
+        });
+    }
+
+    @Test
+    public void aHandoffIsNotBegunTwice() throws Exception {
+        long[] now = {100_000};
+        List<Runnable> queued = new ArrayList<>();
+        withPendingHandoff(now, queued, () -> {
+            CrossfadeOverlap.onProgress(6_021, 180_000, FADE);
+            assertEquals(100_000L, (long) (Long) get("handedOffAt"));
+            // A later report does not move the fade-out's start again.
+            now[0] = 100_500;
+            CrossfadeOverlap.onProgress(6_500, 180_000, FADE);
+            assertTrue((Boolean) get("handedOff"));
+            assertEquals(100_000L, (long) (Long) get("handedOffAt"));
+        });
+    }
+
+    @Test
+    public void aSeekBackWhileTheHandoffWaitsStopsTheOverlap() throws Exception {
+        long[] now = {100_000};
+        List<Runnable> queued = new ArrayList<>();
+        withPendingHandoff(now, queued, () -> {
+            long before = (Long) get("attempt");
+            CrossfadeOverlap.onProgress(5_400, 180_000, FADE);
+            assertFalse((Boolean) get("handoffPending"));
+            assertFalse((Boolean) get("handedOff"));
+            assertEquals(before + 1, (long) (Long) get("attempt"));
+            // The second player is stopped on the overlap thread; the fake player is not touched here.
+            assertEquals(1, queued.size());
+        });
+    }
+
+    @Test
+    public void aCancelDropsThePendingHandoff() throws Exception {
+        Map<String, Object> saved = snapshot("player", "starting", "attempt", "handoffPending");
+        try {
+            set("player", null);
+            set("starting", true);
+            set("handoffPending", true);
+            set("attempt", 3L);
+            CrossfadeOverlap.cancel();
+            assertFalse((Boolean) get("handoffPending"));
+            assertFalse((Boolean) get("starting"));
+            assertTrue((Long) get("attempt") > 3L);
+        } finally {
+            restore(saved);
+        }
+    }
+
+    @Test
+    public void anUnexpectedTrackDropsThePendingHandoff() throws Exception {
+        long[] now = {100_000};
+        List<Runnable> queued = new ArrayList<>();
+        withPendingHandoff(now, queued, () -> {
+            assertFalse(CrossfadeOverlap.onPlay("99", true));
+            assertFalse((Boolean) get("handoffPending"));
+            assertFalse((Boolean) get("handedOff"));
+            // The speed lookup of the started track, then the stop of the second player.
+            assertEquals(2, queued.size());
+        });
+    }
+
+    @Test
+    public void aRequestedHandoffOfTheSameUrnIsWaitedForInsteadOfTakenAtOnce() throws Exception {
+        long[] now = {100_000};
+        List<Runnable> queued = new ArrayList<>();
+        withPendingHandoff(now, queued, () -> {
+            // startPosition asked for the handoff (the file starts where the second player is): same URN, newTrack false.
+            set("handoffRequested", true);
+            assertTrue(CrossfadeOverlap.onPlay("42", false));
+            assertTrue((Boolean) get("handoffPending"));
+            assertFalse((Boolean) get("handedOff"));
+            assertFalse((Boolean) get("handoffRequested"));
+            // Only the speed lookup is queued: the second player is not stopped.
+            assertEquals(1, queued.size());
+        });
+    }
+
+    @Test
+    public void aResumeOfTheSameUrnLeavesThePendingHandoffAlone() throws Exception {
+        Map<String, Object> saved = snapshot("player", "handedOff", "handoffRequested", "handoffPending", "trackId");
+        try {
+            set("player", fakePlayer());
+            set("handedOff", false);
+            set("handoffRequested", false);
+            set("handoffPending", true);
+            set("trackId", "42");
+            assertFalse(CrossfadeOverlap.onPlay("42", false));
+            assertTrue((Boolean) get("handoffPending"));
+        } finally {
+            restore(saved);
+        }
+    }
 }

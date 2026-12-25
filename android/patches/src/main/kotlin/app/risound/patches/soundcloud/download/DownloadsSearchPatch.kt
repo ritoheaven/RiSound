@@ -107,7 +107,7 @@ internal val downloadsSearchPatch = bytecodePatch {
                     appendLine("move-result-object v$REPLAY_START_REGISTER")
                     appendLine(
                         "invoke-interface {v$flowRegister, v$valueRegister, v$REPLAY_START_REGISTER}, " +
-                            "$STATE_FLOW->c(Ljava/lang/Object;Ljava/lang/Object;)Z",
+                            "$STATE_FLOW->e(Ljava/lang/Object;Ljava/lang/Object;)Z",
                     )
                     appendLine("move-result v$REPLAY_START_REGISTER")
                     append("if-eqz v$REPLAY_START_REGISTER, :copy_query")

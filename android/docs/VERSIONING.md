@@ -39,10 +39,13 @@ The project root contains `version.properties`, which serves as the canonical so
 ```properties
 MAJOR=3
 MINOR=7
-PATCH=4
-VERSION_NAME=3.7.4
-VERSION_CODE=30704
+PATCH=5
+VERSION_NAME=3.7.5
+VERSION_CODE=30705
 ```
+
+The prepared Android release is `3.7.5` (patch), with `VERSION_CODE=30705` and
+manifest versionCode `410705`.
 
 ### `VERSION_CODE` Calculation Formula
 The Android version code is computed deterministically:
@@ -55,10 +58,12 @@ Examples:
 
 The `versionCode` written into the Android manifest by
 `patches/src/main/kotlin/app/risound/patches/soundcloud/misc/settings/SettingsPatch.kt` adds a fixed offset:
-$\text{manifest VERSION\_CODE} = 380000 + \text{VERSION\_CODE}$ (`410704` for `3.7.4`).
+$\text{manifest VERSION\_CODE} = 380000 + \text{VERSION\_CODE}$ (`410705` for `3.7.5`).
 
 The targeted SoundCloud APK is versioned separately: `2026.12.04-release`, `versionCode 384070`.
-It does not change RiSound's `VERSION_NAME`/`VERSION_CODE` or the formula above.
+It does not change RiSound's `VERSION_NAME`/`VERSION_CODE` or the formula above. The
+upstream Arsound target `384071` is not used, because the local APK is `384070` (see
+[UPSTREAM_SYNC.md](UPSTREAM_SYNC.md)).
 
 ---
 

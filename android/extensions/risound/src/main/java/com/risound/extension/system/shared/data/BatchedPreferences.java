@@ -70,18 +70,51 @@ public final class BatchedPreferences implements SharedPreferences {
         for (BatchedPreferences wrapper : all) wrapper.flush();
     }
 
+    /**
+     * Like {@link #flushAll}, but returns only once every file is on the disk: for the moment right before the app
+     * ends its own process, as {@code exit} does not wait for a write handed to {@code apply()}. Not on the main
+     * thread: it waits for the disk.
+     */
+    public static void flushAllNow() {
+        java.util.List<BatchedPreferences> all = new java.util.ArrayList<>();
+        synchronized (WRAPPERS) {
+            for (WeakReference<BatchedPreferences> reference : WRAPPERS.values()) {
+                BatchedPreferences wrapper = reference.get();
+                if (wrapper != null) all.add(wrapper);
+            }
+        }
+        for (BatchedPreferences wrapper : all) wrapper.flushNow();
+    }
+
     /** Writes the changes that wait now; for the moment before the app may be ended. */
     public void flush() {
-        Map<String, Object> changes;
+        write(false);
+    }
+
+    /** Like {@link #flush}, but returns only once the file is on the disk, an earlier write of it included. */
+    public void flushNow() {
+        write(true);
+    }
+
+    private void write(boolean wait) {
         synchronized (this) {
             flushPosted = false;
-            if (pending.isEmpty()) return;
-            changes = new HashMap<>(pending);
+            if (pending.isEmpty()) {
+                // Nothing waits here, but a write handed to apply() a moment ago may still be on its way: a commit of
+                // an empty edit returns only after it.
+                if (wait) disk.edit().commit();
+                return;
+            }
+            Map<String, Object> changes = new HashMap<>(pending);
             pending.clear();
             Editor editor = disk.edit();
             for (Map.Entry<String, Object> change : changes.entrySet()) put(editor, change.getKey(), change.getValue());
-            // Applied under the lock: a read in between would find the change neither waiting nor in the file.
-            editor.apply();
+            // Under the lock: a read in between would find the change neither waiting nor in the file.
+            if (!wait) {
+                editor.apply();
+            } else if (!editor.commit()) {
+                Logger.printInfo(() -> "Batched preferences: the file could not be written before the app ends");
+            }
         }
     }
 
@@ -116,9 +149,17 @@ public final class BatchedPreferences implements SharedPreferences {
 
     @Override
     public synchronized Map<String, ?> getAll() {
-        Map<String, Object> all = new HashMap<>(disk.getAll());
+        Map<String, ?> stored = disk.getAll();
+        Map<String, Object> all = new HashMap<>(stored.size());
+        for (Map.Entry<String, ?> entry : stored.entrySet()) {
+            Object value = entry.getValue();
+            // A copy of a stored set too: SharedPreferences hands out its own, and a caller that changes it
+            // would change the settings in memory without writing them.
+            all.put(entry.getKey(), value instanceof Set ? new HashSet<>((Set<?>) value) : value);
+        }
         for (Map.Entry<String, Object> change : pending.entrySet()) {
             if (change.getValue() == REMOVED) all.remove(change.getKey());
+            else if (change.getValue() instanceof Set) all.put(change.getKey(), new HashSet<>((Set<?>) change.getValue()));
             else all.put(change.getKey(), change.getValue());
         }
         return all;
@@ -135,12 +176,15 @@ public final class BatchedPreferences implements SharedPreferences {
 
     @Override
     @SuppressWarnings("unchecked")
-    public Set<String> getStringSet(String key, Set<String> defValues) {
-        synchronized (this) {
-            Object value = waiting(key);
-            if (value == null) return disk.getStringSet(key, defValues);
-            return value instanceof Set ? new HashSet<>((Set<String>) value) : defValues;
+    public synchronized Set<String> getStringSet(String key, Set<String> defValues) {
+        Object value = waiting(key);
+        if (value == null) {
+            Set<String> stored = disk.getStringSet(key, defValues);
+            // A copy: SharedPreferences hands out its own set, and a caller that changes it (the classic
+            // Android mistake) would change the settings in memory without writing them.
+            return stored == null ? null : new HashSet<>(stored);
         }
+        return value instanceof Set ? new HashSet<>((Set<String>) value) : defValues;
     }
 
     @Override

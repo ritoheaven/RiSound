@@ -29,4 +29,9 @@ public class EarlierDownloadNamesTest {
         assertEquals(12, EarlierDownloadNames.copyNumber("soundcloud-123 (12).m4a"));
         assertEquals(0, EarlierDownloadNames.copyNumber("Song (3) live.m4a"));
     }
+
+    @Test
+    public void aCopyNumberTooLongForAnIntSortsLast() {
+        assertEquals(Integer.MAX_VALUE, EarlierDownloadNames.copyNumber("soundcloud-123 (99999999999999999999).m4a"));
+    }
 }

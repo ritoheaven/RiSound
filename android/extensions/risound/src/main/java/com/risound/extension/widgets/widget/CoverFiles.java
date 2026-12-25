@@ -11,7 +11,7 @@ final class CoverFiles {
     /** Covers of the widget downloaded here, when the HTTP cache has no picture for them. */
     private static final String CACHE_FOLDER = "risound-widget";
     /** The widget shows ten tracks in three sizes; older covers beyond this are deleted. */
-    private static final int MAX_FILES = 60;
+    static final int MAX_FILES = 60;
     /** A cover the server refused (a missing avatar answers 404) is not asked for again for this long. */
     private static final long MISS_KEPT_MS = 6 * 60 * 60 * 1000L;
 
@@ -20,7 +20,23 @@ final class CoverFiles {
 
     /** The place of the cover of this address. */
     static File of(Context context, String url) {
-        return new File(new File(context.getCacheDir(), CACHE_FOLDER), Integer.toHexString(url.hashCode()) + ".img");
+        return new File(new File(context.getCacheDir(), CACHE_FOLDER), fileName(url) + ".img");
+    }
+
+    /**
+     * The name of the cover file: the hash of the whole address, not String.hashCode(). Two addresses can share that
+     * one (32 bits is short), and the second track would then show the first one's cover and never fetch its own.
+     */
+    static String fileName(String url) {
+        try {
+            StringBuilder hex = new StringBuilder();
+            for (byte b : java.security.MessageDigest.getInstance("SHA-1").digest(url.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+                hex.append(String.format(java.util.Locale.ROOT, "%02x", b));
+            }
+            return hex.toString();
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            return Integer.toHexString(url.hashCode());
+        }
     }
 
     /** True when the file holds a picture that can be decoded. */
@@ -56,11 +72,26 @@ final class CoverFiles {
     /** Deletes the oldest covers beyond the number that is kept. */
     static void trim(File folder) {
         File[] files = folder == null ? null : folder.listFiles();
-        if (files == null || files.length <= MAX_FILES) return;
-        java.util.Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
-        for (int i = 0; i < files.length - MAX_FILES; i++) {
+        if (files == null) return;
+        int covers = 0;
+        for (File file : files) if (file.getName().endsWith(".img")) covers++;
+        if (covers <= MAX_FILES) return;
+        final long[] mtimes = new long[files.length];
+        Integer[] order = new Integer[files.length];
+        for (int i = 0; i < files.length; i++) {
+            mtimes[i] = files[i].lastModified();
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, (a, b) -> Long.compare(mtimes[a], mtimes[b]));
+        int left = covers;
+        for (int i = 0; i < files.length && left > MAX_FILES; i++) {
+            File file = files[order[i]];
+            // Only whole covers: a ".part" of a download in flight (or a ".miss" mark) is not an old cover,
+            // and deleting it made the download fail without a message.
+            if (!file.getName().endsWith(".img")) continue;
             //noinspection ResultOfMethodCallIgnored
-            files[i].delete();
+            file.delete();
+            left--;
         }
     }
 

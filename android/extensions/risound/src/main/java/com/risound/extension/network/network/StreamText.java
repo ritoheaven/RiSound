@@ -28,4 +28,16 @@ public final class StreamText {
         }
         return text.toString();
     }
+
+    /** Reads the stream to its end, at most {@code maxBytes} (a picture or a file). The caller closes it. */
+    public static byte[] readBytes(InputStream input, int maxBytes) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[BUFFER_BYTES];
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            output.write(buffer, 0, read);
+            if (output.size() > maxBytes) throw new IOException("The answer is longer than " + maxBytes + " bytes");
+        }
+        return output.toByteArray();
+    }
 }
