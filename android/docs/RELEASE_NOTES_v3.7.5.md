@@ -1,17 +1,17 @@
-# RiSound v3.7.5 — Release Notes (proposed patch, not yet published)
+# RiSound v3.7.5 — Release Notes
 
 **RiSound** — Android mod for the SoundCloud app.
 
 All entries target **SoundCloud 2026.12.04-release** (versionCode 384070), arm64,
 Android 11 (API 30) and newer, patched package `com.risound.app`.
 
-**Status:** v3.7.5 is the proposed patch release and is not published. The version
+**Status:** v3.7.5 is the published patch release. The version
 files, `VERSION_CODE` and the manifest are synchronized to 3.7.5 / 30705 / 410705
 (`android/version.properties`: MAJOR=3, MINOR=7, PATCH=5, VERSION_NAME=3.7.5,
 VERSION_CODE=30705; manifest versionCode `380000 + VERSION_CODE` = 410705). The
-Gradle unit tests, lint and patch-bundle compilation completed for the proposed
+Gradle unit tests, lint and patch-bundle compilation completed for the
 3.7.5 sync; a patched APK was built, verified and installed as an in-place update
-on a Galaxy S25. This is not approved for publication.
+on a Galaxy S25.
 
 This document covers the cumulative Android changes since the public v3.6.0
 release; intermediate 3.7.x releases were not published separately. Desktop-only
@@ -103,7 +103,7 @@ JavaScript/CSS WebView injections).
    confirmed defect, so it does not block publication — device validation
    outstanding, tests to be updated after a Vivo device test.
 
-### Verification status (recorded; the proposed 3.7.5 release is not published)
+### Verification status
 
 - The forced unit-test rerun after the Instant Playback fix passed (50 actionable
   tasks). The latest combined `test lint :patches:buildAndroid` run passed with
@@ -222,7 +222,7 @@ JavaScript/CSS WebView injections).
    совместимого Vivo/iQOO с OriginOS SuperX для теста на устройстве не было;
    подтверждённой проблемы нет — не блокирует выпуск; тесты обновятся после проверки на Vivo-устройстве.
 
-### Статус проверки (предложенный выпуск 3.7.5 не опубликован)
+### Статус проверки
 
 - Повторный запуск unit-тестов после исправления Instant Playback прошёл (50
   задач). Последний объединённый запуск `test lint :patches:buildAndroid` прошёл:

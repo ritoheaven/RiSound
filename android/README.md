@@ -16,13 +16,13 @@ with ReVanced or SoundCloud.
 
 The target APK and the selective upstream (Arsound) sync are recorded in
 [docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md); versioning is in [docs/VERSIONING.md](docs/VERSIONING.md).
-Release notes for the proposed v3.7.5 (bilingual Russian/English) are in
+Release notes for v3.7.5 (bilingual Russian/English) are in
 [docs/RELEASE_NOTES_v3.7.5.md](docs/RELEASE_NOTES_v3.7.5.md); the user-facing
 history from published v3.6.0 is at the repository root `CHANGELOG.md`.
 
 ## Proposed release state
 
-v3.7.5 is the proposed patch release and is not published. The version files are
+v3.7.5 is the published patch release. The version files are
 synchronized: `android/version.properties` (`MAJOR=3, MINOR=7, PATCH=5,
 VERSION_NAME=3.7.5, VERSION_CODE=30705`), `android/gradle.properties`
 (`version = 3.7.5`) and `android/patches.json` (`RiSound 3.7.5`); the manifest

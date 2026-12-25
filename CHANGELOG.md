@@ -1,7 +1,7 @@
 # RiSound — Release Notes
 
 User-facing history of the Android RiSound mod for SoundCloud, from the published
-**v3.6.0** ("RiSound v3.6.0 – Expressive Edition") through the **proposed v3.7.5**.
+**v3.6.0** ("RiSound v3.6.0 – Expressive Edition") through **v3.7.5**.
 This document covers the cumulative Android changes since the public v3.6.0
 release; no intermediate 3.7.x releases were published separately.
 
@@ -9,7 +9,7 @@ Every entry targets **SoundCloud 2026.12.04-release** (versionCode 384070), arm6
 Android 11 (API 30) and newer, patched package `com.risound.app`.
 
 Versioning follows SemVer: `VERSION_CODE = MAJOR×10000 + MINOR×100 + PATCH`, and
-the release manifest versionCode is `380000 + VERSION_CODE`. The 3.7.5 patch is proposed and not yet published: for `3.7.5` this gives `VERSION_CODE=30705` and manifest versionCode
+the release manifest versionCode is `380000 + VERSION_CODE`. For `3.7.5` this gives `VERSION_CODE=30705` and manifest versionCode
 `410705`. The version files (`android/version.properties`: MAJOR=3, MINOR=7, PATCH=5, VERSION_NAME=3.7.5, VERSION_CODE=30705), `VERSION_CODE` and the manifest are synchronized to 3.7.5 / 30705 / 410705; `android/gradle.properties` and `android/patches.json` carry the same version.
 
 Final verification: the forced unit-test rerun after the Instant Playback fix passed (50 actionable tasks); the latest combined `test lint :patches:buildAndroid` run passed (235 actionable tasks: 6 executed, 229 up-to-date). The patch CLI completed successfully against the local SoundCloud 2026.12.04-release (versionCode 384070) APK. Unit tests include `InstantFilePlaybackTest` (R8-renamed `Maybe` factories located by shape, not literal name), `CrossfadeOverlapTest`, `NextTrackPreloadTest`, and tests for the ported review changes (`AudioFocusGuardTest`, `SanitizingProxySelectorTest`, `BatchedPreferencesTest`, `ManualOrderTest`, `LyricsSearchTest`, `SecretRedactorTest`, `ReleaseVersionTest`, etc.).
@@ -25,7 +25,7 @@ The final signed APK was installed as an in-place update (`adb install -r`) on t
 **Scope note:** Desktop-only changes are excluded from the Android release notes
 below. No commits have been created or staged by this document preparation.
 
-## Proposed v3.7.5 — patch (not yet published)
+## v3.7.5 — patch
 
 ### User-facing changes (cumulative since public v3.6.0)
 
