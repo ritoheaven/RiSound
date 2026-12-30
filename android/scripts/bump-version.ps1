@@ -45,6 +45,17 @@ switch ($Bump.ToLower()) {
 
 $versionName = "$major.$minor.$patch"
 $versionCode = ($major * 10000) + ($minor * 100) + $patch
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
+# Release synchronization: rewrite android/patches.json release metadata through a
+# JSON parse/stringify round trip so the original created_at and other fields survive.
+$patchesFile = Join-Path $projectRoot "patches.json"
+if (Test-Path $patchesFile) {
+    $patchData = (Get-Content $patchesFile -Raw) | ConvertFrom-Json
+    $patchData.version = $versionName
+    $patchData.description = "RiSound $versionName — мод SoundCloud 2026.12.04-release"
+    [System.IO.File]::WriteAllText((Resolve-Path $patchesFile).Path, ($patchData | ConvertTo-Json -Compress) + "`n", $utf8NoBom)
+}
 
 $newVerContent = @"
 MAJOR=$major
@@ -53,7 +64,7 @@ PATCH=$patch
 VERSION_NAME=$versionName
 VERSION_CODE=$versionCode
 "@
-$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
 [System.IO.File]::WriteAllText((Resolve-Path $versionFile).Path, $newVerContent + "`n", $utf8NoBom)
 
 if (Test-Path $gradlePropsFile) {

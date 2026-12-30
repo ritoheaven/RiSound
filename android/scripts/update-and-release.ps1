@@ -92,6 +92,16 @@ switch ($Bump.ToLower()) {
 
 $versionName = "$major.$minor.$patch"
 $versionCode = ($major * 10000) + ($minor * 100) + $patch
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
+# Synchronize android/patches.json release metadata through a JSON parse/stringify round trip (created_at preserved).
+$patchesFile = Join-Path $projectRoot "patches.json"
+if (Test-Path $patchesFile) {
+    $patchData = (Get-Content $patchesFile -Raw) | ConvertFrom-Json
+    $patchData.version = $versionName
+    $patchData.description = "RiSound $versionName — мод SoundCloud 2026.12.04-release"
+    [System.IO.File]::WriteAllText($patchesFile, ($patchData | ConvertTo-Json -Compress) + "`n", $utf8NoBom)
+}
 
 Write-Host "`n[SemVer] Target Version: v$versionName (Code: $versionCode, Action: $Bump)" -ForegroundColor Green
 
@@ -222,8 +232,8 @@ Write-Host "`n[Success] Release APK built: $releaseApk ($apkSizeMB MB)" -Foregro
 if ($Publish) {
     Write-Host "`n[RiSound] 4/4 Publishing Release to GitHub..." -ForegroundColor Cyan
 
-    # Stage version files
-    git add $versionFile $gradlePropsFile
+    # Stage synchronized release metadata including the patches.json version
+    git add $versionFile $gradlePropsFile $patchesFile
     $status = git status --porcelain
     if ($status) {
         git commit -m "chore(release): bump version to v$versionName"

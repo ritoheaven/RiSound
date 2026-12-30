@@ -39,9 +39,9 @@ The project root contains `version.properties`, which serves as the canonical so
 ```properties
 MAJOR=3
 MINOR=7
-PATCH=5
-VERSION_NAME=3.7.5
-VERSION_CODE=30705
+PATCH=6
+VERSION_NAME=3.7.6
+VERSION_CODE=30706
 ```
 
 The prepared Android release is `3.7.5` (patch), with `VERSION_CODE=30705` and

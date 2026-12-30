@@ -16,27 +16,29 @@ with ReVanced or SoundCloud.
 
 The target APK and the selective upstream (Arsound) sync are recorded in
 [docs/UPSTREAM_SYNC.md](docs/UPSTREAM_SYNC.md); versioning is in [docs/VERSIONING.md](docs/VERSIONING.md).
-Release notes for v3.7.5 (bilingual Russian/English) are in
-[docs/RELEASE_NOTES_v3.7.5.md](docs/RELEASE_NOTES_v3.7.5.md); the user-facing
+Release notes for v3.7.6 (bilingual Russian/English) are in
+[docs/RELEASE_NOTES_v3.7.6.md](docs/RELEASE_NOTES_v3.7.6.md); the user-facing
 history from published v3.6.0 is at the repository root `CHANGELOG.md`.
 
 ## Proposed release state
 
-v3.7.5 is the published patch release. The version files are
-synchronized: `android/version.properties` (`MAJOR=3, MINOR=7, PATCH=5,
-VERSION_NAME=3.7.5, VERSION_CODE=30705`), `android/gradle.properties`
-(`version = 3.7.5`) and `android/patches.json` (`RiSound 3.7.5`); the manifest
-versionCode is `380000 + VERSION_CODE` = 410705. Target is SoundCloud
+v3.7.6 is the proposed/prepared patch release, pending publication. The version files are
+synchronized: `android/version.properties` (`MAJOR=3, MINOR=7, PATCH=6,
+VERSION_NAME=3.7.6, VERSION_CODE=30706`), `android/gradle.properties`
+(`version = 3.7.6`) and `android/patches.json` (`RiSound 3.7.6`); the manifest
+versionCode is `380000 + VERSION_CODE` = 410706. Target is SoundCloud
 2026.12.04-release (versionCode 384070), arm64, Android 11 (API 30) and newer,
 patched package `com.risound.app`.
 
-Verified on device: the Instant downloaded-file handoff fix passed on Galaxy S25
-(SM-S931B) — the patched APK was installed as an in-place `adb install -r` update
-without removing the app or clearing its data, and a downloaded track was started
-and remained in PLAYING with no `InstantFilePlayback` runtime error in the filtered
-logcat check.
+Verified on device (completed on Galaxy S25 SM-S931B for this sync): equal-size/different-content SAF WAV imports passed; WatchFolder enabled with the Music path preserved across force-stop; the current 2×2 widget rendered cover, title and transport controls; the custom cover was set from a synthetic image then removed and reverted; test files and track were deleted and no matching RiSound/AndroidRuntime errors appeared. The former basic widget rendering pass is confirmed by the current 2×2 cover/title/controls rendering; adaptive widget resize and `PlayerSheet` timing remain unverified on device.
 
-Not verified on device: Crossfade timing (a temporary S25 trial enabled it and
+Not verified on device for v3.7.6 (proposed/prepared, pending publication):
+- **UI** — a basic 2×2 widget render (cover, title and controls) is verified; adaptive widget resizing and `PlayerSheet` timing are not.
+- **ENOSPC** — "No space left on device" handling in downloads/HLS assembly is covered by unit tests (`HlsDownloaderSpaceTest` detects the system ENOSPC message; `OwnPictureTest` covers `isNoSpace` on ENOSPC) but is not verified on a device.
+- **Process-kill during import** — device behavior when a process is killed mid-copy during an import on Galaxy S25 (SM-S931B) remains unverified; import files are staged safely so a killed process mid-copy cannot publish a partial import, and stale leftover parts are limited to age-based cleanup (see **Local/manual import and cache** in RELEASE_NOTES_v3.7.6.md).
+- **WatchFolder A→B** — switching the watched folder while imports run (`WatchFolder`, `WatchFolderJobs`) has not been tested on a device.
+
+Not verified on device (unchanged from 3.7.5): Crossfade timing (a temporary S25 trial enabled it and
 played from Downloads; the media-session position later reset, but this does not
 prove a track change or overlap. No crossfade-specific evidence or reliable
 overlap measurement was obtained; the switch was restored to Off) and the
