@@ -62,6 +62,31 @@ public class WidgetLogTest {
     }
 
     @Test
+    public void oversizedFirstUnicodeRecordIsTruncatedAndRetained() throws Exception {
+        File directory = directory();
+        WidgetLog log = new WidgetLog(directory);
+        log.write(0L, 1, "marker-" + "ж".repeat(60_000));
+        String text = log.readAll();
+        assertTrue(text.contains("marker-"));
+        assertTrue(text.contains("truncated"));
+        assertFalse(text.contains("\uFFFD"));
+        assertTrue(new File(directory, "risound-widget-log.txt").length() <= WidgetLog.MAX_FILE_BYTES);
+    }
+
+    @Test
+    public void failedRotationKeepsRecentLinesWithinByteLimit() throws Exception {
+        File directory = directory();
+        File previous = new File(directory, "risound-widget-log.1.txt");
+        assertTrue(previous.mkdir());
+        assertTrue(new File(previous, "blocker").createNewFile());
+        WidgetLog log = new WidgetLog(directory);
+        for (int i = 0; i < 300; i++) log.write(i, 1, "n" + i + " " + "ж".repeat(1000));
+        assertTrue(log.readAll().contains("n299 "));
+        assertTrue(new File(directory, "risound-widget-log.txt").length() <= WidgetLog.MAX_FILE_BYTES);
+        assertTrue(new File(previous, "blocker").isFile());
+    }
+
+    @Test
     public void constantNameFindsTheNameByPrefixAndValue() {
         assertEquals("THREE", WidgetDiagnostics.constantName(Constants.class, "START_REASON_", 3));
         assertEquals("COLD", WidgetDiagnostics.constantName(Constants.class, "START_TYPE_", 1));

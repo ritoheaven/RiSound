@@ -4,11 +4,9 @@ import static com.risound.extension.system.shared.text.Lang.text;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.UriPermission;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.DocumentsContract;
 import android.widget.Toast;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
@@ -24,8 +22,6 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 
 
@@ -50,13 +46,25 @@ public final class ImportActivity extends LocalActivity {
     private static final int REQUEST_EXPORT = 4;
     /** A picked picture bigger than this is refused: it is read into memory before it is made smaller. */
     private static final int MAX_PICTURE_BYTES = 32 * 1024 * 1024;
-    /**
-     * Most picked files whose access is kept for the copy. The system keeps few such grants per app (128
-     * before Android 11) and drops the oldest first, which would be the watched folder.
-     */
-    private static final int MAX_KEPT_ACCESS = 100;
-    /** Files whose kept access an import in progress still needs. */
-    private static final Set<Uri> COPYING = ConcurrentHashMap.newKeySet();
+    private static final String STATE_IMPORT_RUNNING = "risound_import_running";
+    private ImportSession importSession;
+
+    /** Keep the picker Activity's task alive until the copy completes without taking persistent file grants. */
+    private static final class ImportSession {
+        private java.lang.ref.WeakReference<ImportActivity> owner;
+        private boolean done;
+
+        void attach(ImportActivity activity) {
+            owner = new java.lang.ref.WeakReference<>(activity);
+            if (done) activity.finish();
+        }
+
+        void complete() {
+            done = true;
+            ImportActivity activity = owner == null ? null : owner.get();
+            if (activity != null && !activity.isDestroyed()) activity.finish();
+        }
+    }
 
     /** Asks where to save a playlist as M3U8 ({@link PlaylistExport}); the file name is suggested. */
     public static void exportPlaylist(Context context, String playlistUrn, String fileName) {
@@ -120,7 +128,20 @@ public final class ImportActivity extends LocalActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState != null) return;
+        Object retained = getLastNonConfigurationInstance();
+        if (retained instanceof ImportSession) {
+            importSession = (ImportSession) retained;
+            importSession.attach(this);
+            return;
+        }
+        if (savedInstanceState != null) {
+            if (savedInstanceState.getBoolean(STATE_IMPORT_RUNNING)) {
+                Toast.makeText(this, text("Импорт был прерван. Проверьте раздел «Импортированные».",
+                        "Import was interrupted. Check the Imported section."), Toast.LENGTH_LONG).show();
+                finish();
+            }
+            return;
+        }
         if (isCoverPick()) {
             openGallery();
             return;
@@ -155,6 +176,17 @@ public final class ImportActivity extends LocalActivity {
             Logger.printException(() -> "Could not open the file picker", ex);
             finish();
         }
+    }
+
+    @Override
+    public Object onRetainNonConfigurationInstance() {
+        return importSession;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_IMPORT_RUNNING, importSession != null);
     }
 
     /** The system photo picker needs no permission; older systems get the "choose an image" screen. */
@@ -227,17 +259,22 @@ public final class ImportActivity extends LocalActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_PICK && resultCode == RESULT_OK && data != null) {
+            onFilesPicked(data);
+            return;
+        }
+        if (requestCode == REQUEST_FOLDER) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) onFolderPicked(data.getData());
+            finish();
+            return;
+        }
         finish();
         if (requestCode == REQUEST_EXPORT) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 PlaylistExport.write(getApplicationContext(), getIntent().getStringExtra(EXTRA_EXPORT_PLAYLIST), data.getData());
             }
-        } else if (requestCode == REQUEST_FOLDER) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) onFolderPicked(data.getData());
         } else if (requestCode == REQUEST_COVER) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) onCoverPicked(data.getData());
-        } else if (requestCode == REQUEST_PICK) {
-            if (resultCode == RESULT_OK && data != null) onFilesPicked(data);
         }
     }
 
@@ -246,6 +283,9 @@ public final class ImportActivity extends LocalActivity {
             getContentResolver().takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not keep the folder access", ex);
+            Toast.makeText(this, text("Нет постоянного доступа. Прежняя папка сохранена.",
+                    "Persistent access unavailable. Previous folder kept."), Toast.LENGTH_LONG).show();
+            return;
         }
         WatchFolder.setFolder(getApplicationContext(), folder);
     }
@@ -257,84 +297,51 @@ public final class ImportActivity extends LocalActivity {
         } else if (data.getData() != null) {
             uris.add(data.getData());
         }
-        if (uris.isEmpty()) return;
+        if (uris.isEmpty()) {
+            finish();
+            return;
+        }
+        if (importSession != null) return;
 
         Context context = getApplicationContext();
         String playlistUrn = getIntent().getStringExtra(EXTRA_PLAYLIST_URN);
-        List<Uri> kept = keepAccess(uris);
+        ImportSession session = new ImportSession();
+        importSession = session;
+        session.attach(this);
         Toast.makeText(context, text("Импортирую…", "Importing…"), Toast.LENGTH_SHORT).show();
         Utils.runOnBackgroundThread(() -> {
-            List<File> files;
             try {
-                files = LocalMusic.importFileList(context, uris);
-            } finally {
-                releaseAccess(context, kept);
+                List<File> files = LocalMusic.importFileList(context, uris);
+                boolean addToPlaylist = playlistUrn != null && !SavedPlaylist.isSavedPlaylist(playlistUrn);
+                if (addToPlaylist) {
+                    List<String> entries = new ArrayList<>(files.size());
+                    for (File file : files) entries.add(LocalAdditions.fileEntry(file));
+                    LocalAdditions.addAll(playlistUrn, entries);
+                }
+                String saved = SavedPlaylist.getUrn();
+                Utils.runOnMainThread(() -> {
+                    try {
+                        if (addToPlaylist) LocalAdditions.notifyPlaylistChanged(playlistUrn);
+                        if (saved != null) LocalAdditions.notifyPlaylistChanged(saved);
+                        String count = files.size() < uris.size()
+                                ? files.size() + text(" из ", " of ") + uris.size() : String.valueOf(files.size());
+                        Toast.makeText(context, text("Импортировано: ", "Imported: ") + count, Toast.LENGTH_SHORT).show();
+                    } finally {
+                        session.complete();
+                    }
+                });
+            } catch (RuntimeException ex) {
+                Logger.printException(() -> "Could not complete local import", ex);
+                Utils.runOnMainThread(() -> {
+                    try {
+                        Toast.makeText(context, text("Импорт не завершён. Проверьте раздел «Импортированные».",
+                                "Import did not finish. Check the Imported section."), Toast.LENGTH_LONG).show();
+                    } finally {
+                        session.complete();
+                    }
+                });
             }
-            // The saved playlist already shows every imported file.
-            boolean addToPlaylist = playlistUrn != null && !SavedPlaylist.isSavedPlaylist(playlistUrn);
-            if (addToPlaylist) {
-                // One read and one write for the whole batch: one add per file read and wrote the playlist each time.
-                List<String> entries = new java.util.ArrayList<>(files.size());
-                for (File file : files) entries.add(LocalAdditions.fileEntry(file));
-                LocalAdditions.addAll(playlistUrn, entries);
-            }
-            String saved = SavedPlaylist.getUrn();
-            Utils.runOnMainThread(() -> {
-                if (addToPlaylist) LocalAdditions.notifyPlaylistChanged(playlistUrn);
-                if (saved != null) LocalAdditions.notifyPlaylistChanged(saved);
-                // Files that could not be copied are told, not silently left out.
-                String count = files.size() < uris.size() ? files.size() + text(" из ", " of ") + uris.size() : String.valueOf(files.size());
-                Toast.makeText(context, text("Импортировано: ", "Imported: ") + count, Toast.LENGTH_SHORT).show();
-            });
         });
     }
 
-    /**
-     * The system lets this screen read the picked files only while it is open. It is closed at once and
-     * the copy goes on in the background, so the later files could not be read. A persistable grant
-     * outlives the screen; it is given back when the copy is over.
-     *
-     * @return The files whose access is kept: at most {@link #MAX_KEPT_ACCESS} of the first ones.
-     */
-    private List<Uri> keepAccess(List<Uri> uris) {
-        // Access kept by an import that the system cut short (the app was closed during the copy) is given back
-        // now; only the watched folder, a folder grant, keeps its access for good.
-        try {
-            for (UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
-                Uri uri = permission.getUri();
-                if (permission.isReadPermission() && !DocumentsContract.isTreeUri(uri)
-                        && !COPYING.contains(uri)) {
-                    getContentResolver().releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                }
-            }
-        } catch (Exception ex) {
-            Logger.printInfo(() -> "Could not give back old file access: " + ex);
-        }
-        List<Uri> kept = new ArrayList<>();
-        int failed = 0;
-        for (Uri uri : uris.subList(0, Math.min(uris.size(), MAX_KEPT_ACCESS))) {
-            try {
-                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                kept.add(uri);
-                COPYING.add(uri);
-            } catch (Exception ex) {
-                // Not every provider gives access that outlives the screen.
-                failed++;
-            }
-        }
-        int count = failed;
-        if (count > 0) Logger.printInfo(() -> "Access to " + count + " picked files cannot be kept");
-        return kept;
-    }
-
-    private static void releaseAccess(Context context, List<Uri> kept) {
-        for (Uri uri : kept) {
-            COPYING.remove(uri);
-            try {
-                context.getContentResolver().releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } catch (Exception ex) {
-                Logger.printInfo(() -> "Could not give back the access to " + uri + ": " + ex);
-            }
-        }
-    }
 }

@@ -1,6 +1,10 @@
 import java.util.Properties
 
 dependencies {
+    // The shared extension base is compileOnly for production builds, but this module's pure-logic unit
+    // tests (e.g. :extensions:risound:testDebugUnitTest -> WidgetLogTest) run WidgetLog, which uses
+    // app.revanced.extension.shared.debug.BoundedLogFiles that lives in this module.
+    testImplementation(project(":extensions:risound-shared:library"))
     compileOnly(project(":extensions:risound-shared:library"))
     compileOnly(project(":extensions:risound:stub"))
     compileOnly(libs.annotation)

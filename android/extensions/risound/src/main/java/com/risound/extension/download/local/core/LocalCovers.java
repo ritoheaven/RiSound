@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @SuppressWarnings("unused")
 public final class LocalCovers {
     private static final String PREFERENCES_NAME = "risound_local_covers";
+    private static final CoverCommitGuard COVER_COMMITS = new CoverCommitGuard();
     private static final String DIRECTORY = "arsound/covers";
     /** Most bytes of covers kept in memory: the rest is read from the files again. */
     private static final int MEMORY_LIMIT_BYTES = 6 * 1024 * 1024;
@@ -189,14 +190,21 @@ public final class LocalCovers {
      */
     public static boolean setUserCover(File audio, byte[] image) {
         try {
-            String hash = storeAndRecord(CoverImages.square(image), (preferences, stored) -> {
+            byte[] bytes = CoverImages.square(image);
+            String hash;
+            synchronized (LocalCovers.class) {
+                SharedPreferences preferences = preferences();
+                if (preferences == null) return false;
+                hash = store(bytes);
+                if (hash == null) return false;
+                String name = audio.getName();
                 SharedPreferences.Editor editor = preferences.edit();
-                String previous = preferences.getString(audio.getName(), null);
-                if (previous != null && !isUserCover(preferences, audio)) editor.putString(PREVIOUS_PREFIX + audio.getName(), previous);
-                editor.putString(audio.getName(), stored).putBoolean(USER_PREFIX + audio.getName(), true).commit();
-            });
-            if (hash == null) return false;
-            removeUnused();
+                String previous = preferences.getString(name, null);
+                if (previous != null && !isUserCover(preferences, audio)) editor.putString(PREVIOUS_PREFIX + name, previous);
+                editor.putString(name, hash).putBoolean(USER_PREFIX + name, true);
+                if (!commitUserCoverEdit(preferences, editor, name, PREVIOUS_PREFIX + name, USER_PREFIX + name)) return false;
+                removeUnused();
+            }
             LocalTrackLoader.forget(audio);
             Logger.printInfo(() -> "User cover set for " + audio.getName() + ": " + hash);
             return true;
@@ -212,7 +220,7 @@ public final class LocalCovers {
     }
 
     /** Removes the cover picked by the user: the file shows its own picture or the saved cover again. */
-    public static void removeUserCover(File audio) {
+    public static synchronized void removeUserCover(File audio) {
         SharedPreferences preferences = preferences();
         if (preferences == null) return;
         String previous = preferences.getString(PREVIOUS_PREFIX + audio.getName(), null);
@@ -224,10 +232,32 @@ public final class LocalCovers {
         } else {
             editor.remove(audio.getName());
         }
-        editor.commit();
+        if (!commitUserCoverEdit(preferences, editor, audio.getName(), USER_PREFIX + audio.getName(), PREVIOUS_PREFIX + audio.getName())) return;
         removeUnused();
         LocalTrackLoader.forget(audio);
         Logger.printInfo(() -> "User cover removed for " + audio.getName());
+    }
+
+    /** Roll back in-memory refs after failed SharedPreferences.commit; never GC until restart. */
+    private static boolean commitUserCoverEdit(SharedPreferences preferences,
+                                               SharedPreferences.Editor editor, String... affected) {
+        Map<String, ?> old = preferences.getAll();
+        for (String key : affected) {
+            Object value = old.get(key);
+            if (value != null && !(value instanceof String) && !(value instanceof Boolean)) return false;
+        }
+        boolean ok = COVER_COMMITS.commit(editor::commit, () -> {
+            SharedPreferences.Editor restore = preferences.edit();
+            for (String key : affected) {
+                Object value = old.get(key);
+                if (value instanceof String) restore.putString(key, (String) value);
+                else if (value instanceof Boolean) restore.putBoolean(key, (Boolean) value);
+                else restore.remove(key);
+            }
+            if (!restore.commit()) Logger.printInfo(() -> "Cover reference rollback not persisted; keeping all cover files");
+        });
+        if (!ok) Logger.printInfo(() -> "Cover reference write failed; keeping all cover files");
+        return ok;
     }
 
     /** Notes where a stored cover is used. */
@@ -496,12 +526,12 @@ public final class LocalCovers {
     }
 
     /** The cover set on this device for one playlist goes to another. */
-    public static void movePlaylistCover(String from, String to) {
+    public static synchronized void movePlaylistCover(String from, String to) {
         SharedPreferences preferences = preferences();
         if (preferences == null) return;
         String stored = preferences.getString(PLAYLIST_PREFIX + from, null);
         if (stored == null) return;
-        preferences.edit().remove(PLAYLIST_PREFIX + from).putString(PLAYLIST_PREFIX + to, stored).commit();
+        if (!commitUserCoverEdit(preferences, preferences.edit().remove(PLAYLIST_PREFIX + from).putString(PLAYLIST_PREFIX + to, stored), PLAYLIST_PREFIX + from, PLAYLIST_PREFIX + to)) return;
         String address = playlistCovers().remove(from);
         if (address != null) playlistCovers().put(to, address);
     }
@@ -509,19 +539,22 @@ public final class LocalCovers {
     /** Sets the cover of a playlist on this device, or removes it for a null image. Blocks. */
     public static boolean setPlaylistCover(String playlistUrn, byte[] image) {
         try {
-            SharedPreferences preferences = preferences();
-            File directory = directory();
-            if (preferences == null || directory == null) return false;
-            if (image == null) {
-                preferences.edit().remove(PLAYLIST_PREFIX + playlistUrn).commit();
-                playlistCovers().remove(playlistUrn);
-            } else {
-                String hash = storeAndRecord(CoverImages.square(image), (prefs, stored) ->
-                        prefs.edit().putString(PLAYLIST_PREFIX + playlistUrn, stored).commit());
-                if (hash == null) return false;
-                playlistCovers().put(playlistUrn, CoverImages.fileAddress(directory, hash));
+            byte[] bytes = image == null ? null : CoverImages.square(image);
+            synchronized (LocalCovers.class) {
+                SharedPreferences preferences = preferences();
+                File directory = directory();
+                if (preferences == null || directory == null) return false;
+                String key = PLAYLIST_PREFIX + playlistUrn;
+                if (bytes == null) {
+                    if (!commitUserCoverEdit(preferences, preferences.edit().remove(key), key)) return false;
+                    playlistCovers().remove(playlistUrn);
+                } else {
+                    String hash = store(bytes);
+                    if (hash == null || !commitUserCoverEdit(preferences, preferences.edit().putString(key, hash), key)) return false;
+                    playlistCovers().put(playlistUrn, CoverImages.fileAddress(directory, hash));
+                }
+                removeUnused();
             }
-            removeUnused();
             Logger.printInfo(() -> "Playlist cover " + (image == null ? "removed" : "set") + " for " + playlistUrn);
             return true;
         } catch (Exception | OutOfMemoryError ex) {
@@ -730,11 +763,17 @@ public final class LocalCovers {
             }
         }
         SharedPreferences.Editor editor = preferences.edit();
+        java.util.ArrayList<String> affected = new java.util.ArrayList<>();
         for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
             String hash = replaced.get(String.valueOf(entry.getValue()));
-            if (hash != null) editor.putString(entry.getKey(), hash);
+            if (hash != null) {
+                editor.putString(entry.getKey(), hash);
+                affected.add(entry.getKey());
+            }
         }
-        editor.putBoolean(SQUARED_KEY, true).commit();
+        affected.add(SQUARED_KEY);
+        editor.putBoolean(SQUARED_KEY, true);
+        if (!commitUserCoverEdit(preferences, editor, affected.toArray(new String[0]))) return;
         for (String hash : replaced.keySet()) memory.remove(hash);
         playlistCovers = null;
         offlineCopies = null;
@@ -751,7 +790,7 @@ public final class LocalCovers {
     }
 
     /** Forgets the cover of a deleted file and removes covers nothing uses any more. */
-    public static void onDeleted(File audio) {
+    public static synchronized void onDeleted(File audio) {
         SharedPreferences preferences = preferences();
         if (preferences == null) return;
         // Applied, not committed: removeUnused reads the preferences in memory. Both callers (the delete of the
@@ -764,6 +803,7 @@ public final class LocalCovers {
 
     /** Removes the cover files no track or playlist uses. */
     private static synchronized void removeUnused() {
+        if (!COVER_COMMITS.canCollect()) return;
         SharedPreferences preferences = preferences();
         File directory = directory();
         if (preferences == null || directory == null) return;
@@ -771,10 +811,28 @@ public final class LocalCovers {
         for (Object hash : preferences.getAll().values()) used.add(String.valueOf(hash));
         File[] covers = directory.listFiles();
         if (covers == null) return;
+        java.util.ArrayList<File> unused = new java.util.ArrayList<>();
         for (File cover : covers) {
-            String hash = CoverImages.hashOf(cover);
-            if (used.contains(hash)) continue;
-            memory.remove(hash);
+            if (!Files.isRegularFile(cover.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue;
+            String name = cover.getName();
+            boolean temp = name.endsWith(".tmp");
+            if (!temp && !CoverImages.isCoverFile(cover)) continue;
+            String hash = temp ? name.substring(0, name.length() - 4) : CoverImages.hashOf(cover);
+            if (!hash.matches("[0-9a-f]{40}")) continue;
+            if (temp || !used.contains(hash)) unused.add(cover);
+        }
+        if (unused.isEmpty()) return;
+        // Force a real synchronous write before deleting files referenced by earlier async preferences.
+        String epoch = "__risound_cover_gc_epoch__";
+        Object oldEpoch = preferences.getAll().get(epoch);
+        if (oldEpoch != null && !(oldEpoch instanceof Long)) return;
+        long value = oldEpoch == null ? 0L : (Long) oldEpoch;
+        if (!COVER_COMMITS.commit(() -> preferences.edit().putLong(epoch, value + 1).commit(), () -> { })) {
+            Logger.printInfo(() -> "Cover GC skipped: reference persistence failed");
+            return;
+        }
+        for (File cover : unused) {
+            if (!cover.getName().endsWith(".tmp")) memory.remove(CoverImages.hashOf(cover));
             //noinspection ResultOfMethodCallIgnored
             cover.delete();
         }

@@ -123,12 +123,13 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
     private long fadeOutUntil;
     /** Words that came in the middle of a slide and wait for its end to be laid out; null when none wait. */
     private Lyrics pendingWords;
+    private final DeferredUiWork deferredWords = new DeferredUiWork();
     private boolean lastEnabled = true;
 
     private final Runnable showShimmer = new Runnable() {
         @Override
         public void run() {
-            if (phase == Phase.LOADING && pendingWords == null) show(shimmer);
+            if (wanted() && phase == Phase.LOADING && pendingWords == null) show(shimmer);
         }
     };
 
@@ -480,7 +481,7 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
             } else {
                 showStored();
             }
-        } else if (phase == Phase.LOADING) {
+        } else if (phase == Phase.LOADING || deferredWords.isPending()) {
             // Closed or switched off in the middle of a lookup: the answer is kept, the page starts over when wanted.
             forgetWords();
         }
@@ -490,6 +491,8 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
     private void ensureLoaded() {
         String signature = info.query().signature;
         if (signature.equals(loadedSignature)) return;
+        deferredWords.cancel();
+        pendingWords = null;
         loadedSignature = signature;
         lyrics = null;
         setPhase(Phase.LOADING);
@@ -505,6 +508,8 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
         if (signature.equals(loadedSignature)) return;
         LyricsResult known = LyricsRepository.peek(info);
         if (known == null || known.status != LyricsResult.Status.FOUND) return;
+        deferredWords.cancel();
+        pendingWords = null;
         loadedSignature = signature;
         applyWords(known.lyrics);
     }
@@ -514,6 +519,7 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
         loadedSignature = null;
         lyrics = null;
         pendingWords = null;
+        deferredWords.cancel();
         removeCallbacks(showShimmer);
         phase = Phase.IDLE;
         show(null);
@@ -700,7 +706,7 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
 
     /** The answer for a track has come. Pages not showing that track ignore it. */
     void onResult(TrackInfo resultFor, LyricsResult result) {
-        if (info == null || !info.sameTrack(resultFor) || phase != Phase.LOADING
+        if (!wanted() || info == null || !info.sameTrack(resultFor) || phase != Phase.LOADING
                 || !info.query().signature.equals(loadedSignature)) {
             return;
         }
@@ -722,30 +728,26 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
         if (wait > 0) {
             // The words of the track before are still fading out; the new ones come when they are gone.
             final String signature = loadedSignature;
-            postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (phase == Phase.LOADING && signature != null && signature.equals(loadedSignature)) applyWords(words);
-                }
-            }, wait);
+            postDelayed(deferredWords.replace(() -> {
+                if (wanted() && phase == Phase.LOADING && signature != null && signature.equals(loadedSignature)) applyWords(words);
+            }), wait);
             return;
         }
         applyWords(words);
     }
 
     private void applyWords(final Lyrics words) {
+        deferredWords.cancel();
+        if (!wanted()) return;
         if (PlayerSheet.isBusy()) {
             // The column takes a view per line: not built in a frame of the slide (the words of a stored song come right
             // when the sheet passes the middle), but when the sheet rests. Until then the veil and the blur fade in.
             pendingWords = words;
             final String signature = loadedSignature;
-            PlayerSheet.afterSlide(new Runnable() {
-                @Override
-                public void run() {
-                    if (pendingWords != words || signature == null || !signature.equals(loadedSignature)) return;
-                    applyWords(words);
-                }
-            });
+            PlayerSheet.afterSlide(deferredWords.replace(() -> {
+                if (!wanted() || pendingWords != words || signature == null || !signature.equals(loadedSignature)) return;
+                applyWords(words);
+            }));
             return;
         }
         pendingWords = null;
@@ -763,6 +765,8 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
 
 
     private void showMessage(String message, final boolean retry) {
+        deferredWords.cancel();
+        pendingWords = null;
         lyrics = null;
         phase = Phase.STATUS;
         removeCallbacks(showShimmer);
@@ -842,6 +846,8 @@ final class LyricsLayer extends FrameLayout implements LyricsListView.Host {
         super.onDetachedFromWindow();
         LyricsManager.unregister(this);
         active = false;
+        if (phase == Phase.LOADING || deferredWords.isPending()) forgetWords();
+        deferredWords.cancel();
         // A recognition under way must not hold this page, and the screen it is on, until it ends: the page lets it go.
         // Words on screen stay for a return; the offer or the progress is looked up again then, and finds the work.
         if (showAnimator != null) showAnimator.cancel();

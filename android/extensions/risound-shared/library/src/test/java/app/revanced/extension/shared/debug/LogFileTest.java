@@ -104,17 +104,18 @@ public class LogFileTest {
     }
 
     @Test
-    public void oversizedFirstLineIsWrittenWhenNothingExistsToRotate() {
+    public void oversizedFirstLineIsTruncatedWithoutExceedingBudget() {
         String marker = "oversized-marker";
         LogFile.append("I", "Test", marker + "-" + "y".repeat(1_000_001));
 
         String log = LogFile.read();
         assertTrue(log, log.contains(marker));
-        assertTrue(LogFile.size() > 1_000_000);
+        assertTrue(log.contains("truncated"));
+        assertTrue(LogFile.size() <= 1_000_000);
     }
 
     @Test
-    public void failedRotationKeepsWritingToActiveFile() throws Exception {
+    public void failedRotationRetainsNewestWithinBudget() throws Exception {
         // A non-empty directory cannot be deleted, so rotation can never complete.
         File previous = new File(directory, "risound-log.1.txt");
         assertTrue(previous.mkdir());
@@ -132,11 +133,45 @@ public class LogFileTest {
         }
 
         String log = LogFile.read();
-        assertTrue(log, log.contains("before"));
+        assertFalse(log, log.contains("before"));
         for (int i = 0; i < 5; i++) {
             assertTrue(log, log.contains("after-failure-" + i + "\n"));
         }
-        assertTrue(LogFile.size() > 1_000_000);
+        assertTrue(LogFile.size() <= 1_000_000);
+        assertTrue(new File(previous, "blocker").isFile());
+    }
+
+    @Test
+    public void oversizedOldFileReadsAtMostCapAndCompactsOnWrite() throws Exception {
+        File file = new File(directory, "risound-log.txt");
+        Files.write(file.toPath(), ("old line\n".repeat(300_000)).getBytes(StandardCharsets.UTF_8));
+        assertTrue(LogFile.read().getBytes(StandardCharsets.UTF_8).length <= 1_000_000);
+        LogFile.append("I", "Test", "newest");
+        assertTrue(LogFile.size() <= 2_000_000);
+        assertTrue(LogFile.read().contains("newest"));
+    }
+
+    @Test
+    public void blockedWriterDropsExcessRecordsInsteadOfUnboundedQueue() throws Exception {
+        java.lang.reflect.Field field = LogFile.class.getDeclaredField("writer");
+        field.setAccessible(true);
+        java.util.concurrent.ThreadPoolExecutor executor = (java.util.concurrent.ThreadPoolExecutor) field.get(null);
+        CountDownLatch blocked = new CountDownLatch(1);
+        CountDownLatch unblock = new CountDownLatch(1);
+        executor.execute(() -> {
+            blocked.countDown();
+            try { unblock.await(); } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        });
+        try {
+            assertTrue(blocked.await(2, java.util.concurrent.TimeUnit.SECONDS));
+            for (int i = 0; i < 2000; i++) LogFile.append("I", "Test", "bounded-" + i);
+            assertTrue(executor.getQueue().size() <= 512);
+        } finally {
+            unblock.countDown();
+        }
+        String text = LogFile.read();
+        assertTrue(text.contains("dropped"));
+        assertTrue(LogFile.size() <= 2_000_000);
     }
 
     @Test

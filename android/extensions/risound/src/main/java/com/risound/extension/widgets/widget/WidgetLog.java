@@ -4,17 +4,15 @@ import android.content.Context;
 import android.os.Process;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
+import app.revanced.extension.shared.debug.BoundedLogFiles;
 
 /**
  * A small log of its own for the player widget, kept in the app's private storage whatever the log settings are.
@@ -32,12 +30,12 @@ public final class WidgetLog {
 
     private static volatile WidgetLog shared;
 
-    private final File directory;
+    private final BoundedLogFiles files;
     private final SimpleDateFormat time = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US);
 
     /** Public to the tests: any directory will do. */
     WidgetLog(File directory) {
-        this.directory = directory;
+        this.files = new BoundedLogFiles(directory, FILE_NAME, PREVIOUS_FILE_NAME, MAX_FILE_BYTES);
     }
 
     /** The log of the app, in its private storage. */
@@ -51,7 +49,9 @@ public final class WidgetLog {
         }
     }
 
-    private static final ExecutorService LOG_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+    private static final AtomicLong DROPPED = new AtomicLong();
+    private static final ThreadPoolExecutor LOG_EXECUTOR = new ThreadPoolExecutor(
+            1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(128), r -> {
         Thread t = new Thread(r, "risound-widget-log");
         t.setDaemon(true);
         return t;
@@ -64,14 +64,22 @@ public final class WidgetLog {
             final Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             final long now = System.currentTimeMillis();
             final int pid = Process.myPid();
+            final String bounded = BoundedLogFiles.boundedText(message);
             LOG_EXECUTOR.execute(() -> {
                 try {
-                    of(appContext).write(now, pid, message);
+                    WidgetLog log = of(appContext);
+                    long dropped = DROPPED.getAndSet(0);
+                    if (dropped > 0 && !log.writeRecord(now, pid, "dropped " + dropped + " diagnostic records")) {
+                        DROPPED.addAndGet(dropped);
+                    }
+                    if (!log.writeRecord(now, pid, bounded)) DROPPED.incrementAndGet();
                 } catch (Throwable ignored) {
+                    DROPPED.incrementAndGet();
                 }
             });
         } catch (Throwable ignored) {
             // The log must never be the reason a tap or a start fails.
+            DROPPED.incrementAndGet();
         }
     }
 
@@ -85,40 +93,15 @@ public final class WidgetLog {
     }
 
     synchronized void write(long now, int pid, String message) {
-        try {
-            String line = time.format(new Date(now)) + " [" + pid + "] " + message + "\n";
-            File file = new File(directory, FILE_NAME);
-            if (file.length() + line.length() > MAX_FILE_BYTES) {
-                File previous = new File(directory, PREVIOUS_FILE_NAME);
-                if (previous.exists() && !previous.delete()) return;
-                if (!file.renameTo(previous)) return;
-            }
-            try (Writer output = new OutputStreamWriter(new FileOutputStream(file, true), StandardCharsets.UTF_8)) {
-                output.write(line);
-            }
-        } catch (Exception ignored) {
-            // Nothing to do: the next line tries again.
-        }
+        writeRecord(now, pid, message);
+    }
+
+    private synchronized boolean writeRecord(long now, int pid, String message) {
+        return files.append(time.format(new Date(now)) + " [" + pid + "] "
+                + BoundedLogFiles.boundedText(message) + "\n");
     }
 
     synchronized String readAll() {
-        StringBuilder text = new StringBuilder();
-        for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
-            File file = new File(directory, name);
-            if (!file.isFile()) continue;
-            try (InputStream input = new FileInputStream(file)) {
-                byte[] bytes = new byte[(int) file.length()];
-                int read = 0;
-                while (read < bytes.length) {
-                    int count = input.read(bytes, read, bytes.length - read);
-                    if (count < 0) break;
-                    read += count;
-                }
-                text.append(new String(bytes, 0, read, StandardCharsets.UTF_8));
-            } catch (Exception ignored) {
-                // A file that cannot be read is left out.
-            }
-        }
-        return text.toString();
+        return files.read();
     }
 }

@@ -43,6 +43,7 @@ public final class PlayerSheet {
     private static int state = COLLAPSED;
     /** Work that waits for the slide to end, in the order it came; main thread only. */
     private static final List<Runnable> afterSlide = new ArrayList<>();
+    private static long callbackGeneration;
     /**
      * The sheet that reported last. A screen that is rebuilt while the sheet slides (a turn, a fold) never gets the
      * final state of that slide from the new sheet, which is made already at rest, so the flag must not outlive the
@@ -94,6 +95,8 @@ public final class PlayerSheet {
      * rest, and the frames of the old window are of no use to anyone.
      */
     public static void reset() {
+        callbackGeneration++;
+        afterSlide.clear();
         setMoving(false);
         SlideJank.abort();
     }
@@ -139,8 +142,10 @@ public final class PlayerSheet {
         // Not inside the frame where the sheet came to rest: that one already draws the player in its new look.
         final List<Runnable> due = new ArrayList<>(afterSlide);
         afterSlide.clear();
+        final long generation = callbackGeneration;
         handler.post(() -> {
             for (Runnable work : due) {
+                if (generation != callbackGeneration) break;
                 try {
                     work.run();
                 } catch (Exception ex) {

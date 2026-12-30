@@ -12,7 +12,6 @@ import java.io.File;
 import java.lang.reflect.Method;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -29,29 +28,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  * at a time in the background. The loaded tracks are cached; playlists are told to reload when a batch is done.
  */
 public final class LocalTrackLoader {
-    private static final Map<String, Object> LOCAL_TRACK_CACHE = new ConcurrentHashMap<>();
+    private static final LocalTrackCache CACHE = new LocalTrackCache();
     /** Files queued for or in a background load: a list refresh does not queue them again. */
     private static final Set<String> LOADING = ConcurrentHashMap.newKeySet();
-    /** When a file last failed to load in the background, so a file that never loads is not retried at every refresh. */
-    private static final Map<String, Long> LOAD_FAILED_AT = new ConcurrentHashMap<>();
-    /** The file behind each cache key, so one changed file can be forgotten without reloading all the others. */
-    private static final Map<String, LoadedFile> FILES = new ConcurrentHashMap<>();
 
-    /** An imported file as it was when its track was read. */
-    private static final class LoadedFile {
-        final File file;
-        final long modified;
-
-        LoadedFile(File file) {
-            this.file = file;
-            this.modified = file.lastModified();
-        }
-
-        /** True if the file is gone or was written again since its tags were read. */
-        boolean isStale() {
-            return !file.exists() || file.lastModified() != modified;
-        }
-    }
     private static final long LOAD_RETRY_MS = 30_000;
     private static final long BACKGROUND_TIMEOUT_MS = 5_000;
     /**
@@ -98,19 +78,17 @@ public final class LocalTrackLoader {
 
     /** The loaded track of an imported file, or null if it is not loaded yet. */
     static Object cached(Object urn) {
-        return LOCAL_TRACK_CACHE.get(String.valueOf(urn));
+        return urn == null ? null : CACHE.get(String.valueOf(urn));
     }
 
     /** True once the track of an imported file is loaded, so a list can draw it right away. */
     public static boolean isLoaded(Object urn) {
-        return LOCAL_TRACK_CACHE.containsKey(String.valueOf(urn));
+        return cached(urn) != null;
     }
 
     /** Called when many imported files change at once, so no file is shown from a stale cache entry. */
     public static void clearCache() {
-        LOCAL_TRACK_CACHE.clear();
-        LOAD_FAILED_AT.clear();
-        FILES.clear();
+        CACHE.clear();
     }
 
     /**
@@ -118,11 +96,7 @@ public final class LocalTrackLoader {
      * lists that show them (the likes, the imported playlist) do not empty out and fill again one file at a time.
      */
     public static void forget(File file) {
-        for (Map.Entry<String, LoadedFile> entry : FILES.entrySet()) {
-            if (entry.getValue().file.equals(file)) forgetKey(entry.getKey());
-        }
-        // A file that failed to load is not in FILES; a change to the files is a reason to try it again at once.
-        LOAD_FAILED_AT.clear();
+        CACHE.forget(file);
     }
 
     /**
@@ -130,16 +104,7 @@ public final class LocalTrackLoader {
      * the same path is read again. Called when files are added.
      */
     static void forgetStale() {
-        for (Map.Entry<String, LoadedFile> entry : FILES.entrySet()) {
-            if (entry.getValue().isStale()) forgetKey(entry.getKey());
-        }
-        LOAD_FAILED_AT.clear();
-    }
-
-    private static void forgetKey(String key) {
-        LOCAL_TRACK_CACHE.remove(key);
-        LOAD_FAILED_AT.remove(key);
-        FILES.remove(key);
+        CACHE.forgetStale();
     }
 
     /**
@@ -174,12 +139,17 @@ public final class LocalTrackLoader {
                 release.run();
                 return null;
             }
+            boolean localFile = LocalUrns.isLocalFile(urn);
+            File file = localFile ? LocalUrns.fileOf(urn) : null;
+            LocalTrackCache.Read read = CACHE.begin(key, file, localFile);
+            left = timeoutMs - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+            if (read == null || left <= 0) {
+                release.run();
+                return null;
+            }
             Object found = Rx.firstWithin(track.invoke(repository, urn, strategy), left, TimeUnit.MILLISECONDS, release);
             Object item = found == null ? null : found.getClass().getMethod("getItem").invoke(found);
-            if (item != null) {
-                if (LocalUrns.isLocalFile(urn)) FILES.put(key, new LoadedFile(LocalUrns.fileOf(urn)));
-                LOCAL_TRACK_CACHE.put(key, item);
-            }
+            if (item != null && !CACHE.publish(read, item)) return null;
             return item;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
@@ -213,9 +183,8 @@ public final class LocalTrackLoader {
     static void queue(Object repository, Method track, Object urn, Object strategy) {
         String key = String.valueOf(urn);
         // Being read right now (by a list that ran out of time): the read in flight brings it.
-        if (LOCAL_TRACK_CACHE.containsKey(key) || IN_FLIGHT.contains(key)) return;
-        Long failedAt = LOAD_FAILED_AT.get(key);
-        if (failedAt != null && System.currentTimeMillis() - failedAt < LOAD_RETRY_MS) return;
+        if (CACHE.get(key) != null || IN_FLIGHT.contains(key)) return;
+        if (!CACHE.retryAllowed(key, System.currentTimeMillis(), LOAD_RETRY_MS)) return;
         if (!LOADING.add(key)) return;
         try {
             LOCAL_LOADER.execute(() -> loadQueued(repository, track, urn, strategy, key));
@@ -230,12 +199,12 @@ public final class LocalTrackLoader {
     private static void loadQueued(Object repository, Method track, Object urn, Object strategy, String key) {
         try {
             // The list refresh may have loaded it within its budget while this one waited in the queue.
-            if (!LOCAL_TRACK_CACHE.containsKey(key)) {
+            if (CACHE.get(key) == null) {
+                long generation = CACHE.generation();
                 if (loadWithin(repository, track, urn, strategy, BACKGROUND_TIMEOUT_MS) != null) {
-                    LOAD_FAILED_AT.remove(key);
                     LOADED_SINCE_REFRESH.incrementAndGet();
                 } else {
-                    LOAD_FAILED_AT.put(key, System.currentTimeMillis());
+                    CACHE.recordFailure(key, generation, System.currentTimeMillis());
                 }
             }
         } catch (Throwable ex) {

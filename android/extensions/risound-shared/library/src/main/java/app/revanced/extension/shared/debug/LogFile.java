@@ -4,16 +4,17 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 
 import app.revanced.extension.shared.Utils;
 
@@ -36,8 +37,14 @@ public final class LogFile {
 
     private static volatile Thread writerThread;
 
-    /** A single thread keeps the lines in order and off the thread that logged them. */
-    private static final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
+    private static final int MAX_PENDING_LOGS = 512;
+    private static final Semaphore PENDING = new Semaphore(MAX_PENDING_LOGS);
+    private static final AtomicLong DROPPED = new AtomicLong();
+    private static final long CONTROL_TIMEOUT_MS = 3000;
+
+    /** Bounded log records, with spare queue slots for read/clear/size operations. */
+    private static final ThreadPoolExecutor writer = new ThreadPoolExecutor(
+            1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(MAX_PENDING_LOGS + 8), runnable -> {
         Thread thread = new Thread(runnable, "risound-log");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
@@ -95,6 +102,8 @@ public final class LogFile {
         inside.set(Boolean.TRUE);
         try {
             appendInternal(level, tag, message);
+        } catch (RuntimeException | OutOfMemoryError ignored) {
+            // Diagnostics must not break the app even if formatting or storage is unavailable.
         } finally {
             inside.set(Boolean.FALSE);
         }
@@ -103,11 +112,36 @@ public final class LogFile {
     private static void appendInternal(String level, String tag, String message) {
         if (!isEnabled()) return;
 
+        if (!PENDING.tryAcquire()) {
+            DROPPED.incrementAndGet();
+            return;
+        }
         try {
-            // Formatted on the single writer thread: SimpleDateFormat breaks when threads share it.
+            // Do not retain oversized strings while the writer is busy.
+            String safeLevel = BoundedLogFiles.boundedText(level);
+            String safeTag = BoundedLogFiles.boundedText(tag);
+            String safeMessage = BoundedLogFiles.boundedText(message);
             long now = System.currentTimeMillis();
-            writer.execute(() -> write(TIME.format(new Date(now)) + " " + level + " " + tag + ": " + message + "\n"));
-        } catch (Exception ignored) {
+            writer.execute(() -> {
+                try {
+                    BoundedLogFiles files = files();
+                    if (files == null) return;
+                    long dropped = DROPPED.getAndSet(0);
+                    if (dropped > 0 && !files.append(TIME.format(new Date(now))
+                            + " W LogFile: dropped " + dropped + " diagnostic records\n")) {
+                        DROPPED.addAndGet(dropped);
+                    }
+                    if (!files.append(TIME.format(new Date(now)) + " " + safeLevel + " "
+                            + safeTag + ": " + safeMessage + "\n")) DROPPED.incrementAndGet();
+                } catch (RuntimeException | OutOfMemoryError ignored) {
+                    DROPPED.incrementAndGet();
+                } finally {
+                    PENDING.release();
+                }
+            });
+        } catch (RuntimeException | OutOfMemoryError ignored) {
+            PENDING.release();
+            DROPPED.incrementAndGet();
         }
     }
 
@@ -118,7 +152,8 @@ public final class LogFile {
 
     public static void clear() {
         callOnWriter(() -> {
-            clearNow();
+            BoundedLogFiles files = files();
+            if (files != null && files.clear()) DROPPED.set(0);
             return null;
         }, null);
     }
@@ -134,6 +169,7 @@ public final class LogFile {
      * by writes that were queued before it, and a read never sees half a rotation.
      * <p>
      * Called from the writer thread itself it runs inline: waiting there would deadlock.
+     * Other callers wait at most CONTROL_TIMEOUT_MS, rather than hanging on a stalled disk.
      */
     private static <T> T callOnWriter(Callable<T> operation, T fallback) {
         if (Thread.currentThread() == writerThread) {
@@ -144,10 +180,16 @@ public final class LogFile {
             }
         }
 
+        Future<T> future = null;
         try {
-            return writer.submit(operation).get();
+            future = writer.submit(operation);
+            return future.get(CONTROL_TIMEOUT_MS, TimeUnit.MILLISECONDS);
         } catch (InterruptedException interrupted) {
+            if (future != null) future.cancel(false);
             Thread.currentThread().interrupt();
+            return fallback;
+        } catch (TimeoutException timeout) {
+            if (future != null) future.cancel(false);
             return fallback;
         } catch (Exception ignored) {
             return fallback;
@@ -155,78 +197,23 @@ public final class LogFile {
     }
 
     private static String readNow() {
-        StringBuilder text = new StringBuilder();
-        for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
-            File file = getFile(name);
-            if (file == null || !file.exists()) continue;
-
-            try {
-                byte[] bytes = new byte[(int) file.length()];
-                try (java.io.InputStream input = new java.io.FileInputStream(file)) {
-                    int read = 0;
-                    while (read < bytes.length) {
-                        int count = input.read(bytes, read, bytes.length - read);
-                        if (count < 0) break;
-                        read += count;
-                    }
-                    text.append(new String(bytes, 0, read, StandardCharsets.UTF_8));
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return text.toString();
-    }
-
-    private static void clearNow() {
-        for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
-            File file = getFile(name);
-            if (file != null && file.exists() && !file.delete()) {
-                // Keep going: the current log is cleared even when the rotated file is locked.
-                android.util.Log.w("risound", "Could not delete log file: " + file);
-            }
-        }
+        BoundedLogFiles files = files();
+        return files == null ? "" : files.read();
     }
 
     private static long sizeNow() {
-        long size = 0;
-        for (String name : new String[]{PREVIOUS_FILE_NAME, FILE_NAME}) {
-            File file = getFile(name);
-            if (file != null && file.exists()) size += file.length();
-        }
-        return size;
+        BoundedLogFiles files = files();
+        return files == null ? 0L : files.size();
     }
 
-    private static void write(String line) {
-        try {
-            File file = getFile(FILE_NAME);
-            if (file == null) return;
-
-            // Rotate only an existing file. A first line larger than the cap has nothing to
-            // rotate, and renaming a missing file would fail and drop the line.
-            if (file.exists() && file.length() + line.getBytes(StandardCharsets.UTF_8).length > MAX_FILE_BYTES) {
-                File previous = getFile(PREVIOUS_FILE_NAME);
-                if (previous != null && (!previous.exists() || previous.delete())) {
-                    // Rotation is best effort: if the rename fails, the line is still appended
-                    // to the active file below. Retention may briefly exceed the cap, but
-                    // nothing is lost.
-                    file.renameTo(previous);
-                }
-            }
-
-            try (Writer output = new OutputStreamWriter(
-                    new FileOutputStream(file, true), StandardCharsets.UTF_8)) {
-                output.write(line);
-            }
-        } catch (Exception ignored) {
+    private static BoundedLogFiles files() {
+        File dir = directory;
+        if (dir == null) {
+            Context context = Utils.peekContext();
+            if (context == null) return null;
+            dir = context.getFilesDir();
         }
-    }
-
-    private static File getFile(String name) {
-        File override = directory;
-        if (override != null) return new File(override, name);
-
-        Context context = Utils.peekContext();
-        return context == null ? null : new File(context.getFilesDir(), name);
+        return new BoundedLogFiles(dir, FILE_NAME, PREVIOUS_FILE_NAME, MAX_FILE_BYTES);
     }
 
     private static SharedPreferences getPreferences() {

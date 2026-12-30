@@ -29,7 +29,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
@@ -75,8 +74,9 @@ public final class LocalMusic {
     private static volatile Listing listing;
     /** Bumped by every change the app makes to the folder, which may come within the precision of its time. */
     private static final java.util.concurrent.atomic.AtomicInteger listingVersion = new java.util.concurrent.atomic.AtomicInteger();
-    /** The tags of the imported files, read once per file and kept while its size and time stay the same. */
-    private static final Map<String, Track> TRACKS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Recent decoded tags only; the complete file listing is independent of this bounded cache. */
+    private static final BoundedFileMetadataCache<Track> TRACKS = new BoundedFileMetadataCache<>(2048,
+            track -> (long) track.title.length() + track.artist.length() <= 8192);
     /** Set while a check of the loaded tracks against their files waits: a batch of downloads adds many at once. */
     private static final AtomicBoolean staleCheckQueued = new AtomicBoolean();
 
@@ -145,21 +145,14 @@ public final class LocalMusic {
      */
     public static List<Track> getTracks(Context context) {
         List<Track> tracks = new ArrayList<>();
-        for (File file : getFiles(context)) tracks.add(track(file));
+        // A bulk scan must not evict all warm metadata just because the library exceeds the cache limit.
+        for (File file : getFiles(context)) tracks.add(TRACKS.get(file, false, LocalMusic::readTrack));
         return tracks;
     }
 
     /** The track of an imported file, its tags read once and kept until the file changes. Off the main thread. */
     public static Track track(File file) {
-        String key = file.getPath() + "|" + file.length() + "|" + file.lastModified();
-        Track kept = TRACKS.get(key);
-        if (kept != null) return kept;
-        Track read = readTrack(file);
-        // The entry of an earlier version of the same file goes.
-        String prefix = file.getPath() + "|";
-        TRACKS.keySet().removeIf(other -> other.startsWith(prefix));
-        TRACKS.put(key, read);
-        return read;
+        return TRACKS.get(file, true, LocalMusic::readTrack);
     }
 
     public static Track readTrack(File file) {
@@ -204,24 +197,77 @@ public final class LocalMusic {
      * @return The imported files.
      */
     public static List<File> importFileList(Context context, List<Uri> uris) {
-        ContentResolver resolver = context.getContentResolver();
         List<File> imported = new ArrayList<>();
         for (Uri uri : uris) {
+            File file = importSelectedFile(context, uri, () -> true, IMPORT_LOCK);
+            if (file != null) imported.add(file);
+        }
+        // Keep the existing Imported playlist refresh after an actual user import.
+        if (!imported.isEmpty()) ImportedLikes.refresh();
+        return imported;
+    }
+
+    /** Stages a user-selected document; cancellation never publishes partial or stale bytes. */
+    static File importSelectedFile(Context context, Uri uri, java.util.function.BooleanSupplier current,
+                                  Object commitLock) {
+        File part = null;
+        File target = null;
+        boolean moved = false;
+        try {
+            if (!current.getAsBoolean()) return null;
+            ContentResolver resolver = context.getContentResolver();
             String name = displayName(resolver, uri);
-            try (InputStream input = resolver.openInputStream(uri)) {
-                if (input == null) {
-                    Logger.printInfo(() -> "Could not open " + uri);
-                    continue;
+            File stage = new File(context.getCacheDir(), "risound-watch-import-parts");
+            if (!stage.isDirectory() && !stage.mkdirs() && !stage.isDirectory())
+                throw new IOException("Could not create local import staging directory");
+            if (!java.nio.file.Files.isDirectory(stage.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Invalid local import staging directory");
+            WatchImportParts.sweepOccasionally(stage);
+            part = File.createTempFile("watch-", ".part", stage);
+            WatchImportParts.markActive(part);
+            try (FileOutputStream output = new FileOutputStream(part);
+                 java.nio.channels.FileLock lease = output.getChannel().lock();
+                 InputStream input = resolver.openInputStream(uri)) {
+                if (input == null) return null;
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                long bytesUntilSpaceCheck = 0;
+                while (current.getAsBoolean() && (read = input.read(buffer)) != -1) {
+                    if (!current.getAsBoolean()) return null;
+                    if (bytesUntilSpaceCheck <= 0) {
+                        // SAF providers may omit file size. Stop before this copy fills app storage.
+                        if (stage.getUsableSpace() < 100L * 1024 * 1024 + read)
+                            throw new IOException("Not enough free space for local import");
+                        bytesUntilSpaceCheck = 1024 * 1024L;
+                    }
+                    output.write(buffer, 0, read);
+                    bytesUntilSpaceCheck -= read;
                 }
-                imported.add(importThroughPart(context, name, output -> {
-                    FileIo.copy(input, output);
-                    output.getFD().sync();
-                }));
-            } catch (Exception ex) {
-                Logger.printException(() -> "Could not import " + uri, ex);
+                if (!current.getAsBoolean()) return null;
+                output.getFD().sync();
+                // No provider/metadata read under these locks. Selection and rename are one linearized commit.
+                synchronized (commitLock) {
+                    if (!current.getAsBoolean()) return null;
+                    synchronized (IMPORT_LOCK) {
+                        target = newImportFile(context, name);
+                        if (!part.renameTo(target)) throw new IOException("Could not move local import into place");
+                        moved = true;
+                        folderChanged();
+                    }
+                }
+            }
+            return target;
+        } catch (Exception ex) {
+            Logger.printException(() -> "Could not import selected local file", ex);
+            return moved ? target : null;
+        } finally {
+            if (part != null) {
+                if (!moved && !part.delete() && part.exists()) {
+                    Logger.printInfo(() -> "Could not delete cancelled local import part");
+                }
+                WatchImportParts.unmarkActive(part);
             }
         }
-        return imported;
     }
 
     /** What fills a part file with the content of a new import. */
@@ -326,7 +372,10 @@ public final class LocalMusic {
         Track track = new Track(file, file.getName(), "", 0);
         LocalTrackLoader.forget(track.file);
         boolean deleted = track.file.delete();
-        if (deleted) folderChanged();
+        if (deleted) {
+            TRACKS.forget(track.file);
+            folderChanged();
+        }
         if (deleted) {
             LocalCovers.onDeleted(track.file);
             // The next file with this name gets the same path: it must not inherit the playlists it was
