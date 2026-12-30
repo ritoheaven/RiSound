@@ -1,17 +1,16 @@
 # RiSound — Release Notes
 
 User-facing history of the Android RiSound mod for SoundCloud, from the published
-**v3.7.5** (published patch release) through the proposed/unpublished **v3.7.6**.
+**v3.7.5** through the published **v3.7.6**.
 This document covers the cumulative Android changes since the published v3.7.5
-release; v3.7.6 is proposed/prepared and pending publication, and no intermediate
-3.7.x release was published.
+release; no intermediate 3.7.x release was published.
 
 Every entry targets **SoundCloud 2026.12.04-release** (versionCode 384070), arm64,
 Android 11 (API 30) and newer, patched package `com.risound.app`.
 
 Versioning follows SemVer: `VERSION_CODE = MAJOR×10000 + MINOR×100 + PATCH`, and
 the release manifest versionCode is `380000 + VERSION_CODE`. For `3.7.6` this gives `VERSION_CODE=30706` and manifest versionCode
-`410706`. The version files (`android/version.properties`: MAJOR=3, MINOR=7, PATCH=6, VERSION_NAME=3.7.6, VERSION_CODE=30706), `VERSION_CODE` and the manifest are synchronized to 3.7.6 / 30706 / 410706; v3.7.6 is proposed/prepared and pending publication, and `android/gradle.properties` and `android/patches.json` carry the same version.
+`410706`. The version files (`android/version.properties`: MAJOR=3, MINOR=7, PATCH=6, VERSION_NAME=3.7.6, VERSION_CODE=30706), `VERSION_CODE` and the manifest are synchronized to 3.7.6 / 30706 / 410706; `android/gradle.properties` and `android/patches.json` carry the same version.
 
 Verification evidence recorded for the published v3.7.5 release: the unit-test suites (`InstantFilePlaybackTest`, `CrossfadeOverlapTest`, `NextTrackPreloadTest`, and the ported review-change tests) form part of the passing v3.7.5 build pipeline, and the patch CLI completed successfully against the local SoundCloud 2026.12.04-release (versionCode 384070) APK; the previously recorded combined `test lint :patches:buildAndroid` evidence (235 actionable tasks) remains passing for that published release.
 
@@ -124,7 +123,7 @@ These changes are implemented and covered by unit tests; the remaining device ch
 
 ## v3.7.6 — patch
 
-v3.7.5 is the published release. The proposed/unpublished v3.7.6 adds stability packet v3 on top of it; no new user features were introduced in this patch. The changes below are the user-visible effects of the stability packet (cumulative since the public v3.6.0 release).
+v3.7.6 is the published release and adds stability packet v3 on top of published v3.7.5; no new user features were introduced in this patch. The changes below are the user-visible effects of the stability packet (cumulative since the public v3.6.0 release).
 
 ### User-visible changes
 

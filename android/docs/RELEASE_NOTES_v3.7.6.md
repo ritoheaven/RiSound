@@ -5,11 +5,11 @@
 All entries target **SoundCloud 2026.12.04-release** (versionCode 384070), arm64,
 Android 11 (API 30) and newer, patched package `com.risound.app`.
 
-**Status:** v3.7.6 is the proposed/prepared patch release, pending publication. The version files, `VERSION_CODE`
+**Status:** v3.7.6 is the published patch release. The version files, `VERSION_CODE`
 and the manifest are synchronized to 3.7.6 / 30706 / 410706
 (`android/version.properties`: MAJOR=3, MINOR=7, PATCH=6, VERSION_NAME=3.7.6,
 VERSION_CODE=30706; manifest versionCode `380000 + VERSION_CODE` = 410706).
-v3.7.5 is the published release; v3.7.6 adds stability packet v3 on top and remains proposed/prepared pending publication. Limited device checks completed for this sync on Galaxy S25 SM-S931B: equal-size/different-content SAF WAV imports passed; WatchFolder enabled with the Music path preserved across force-stop; the current 2×2 widget rendered cover, title and transport controls; the custom cover was set from a synthetic image then removed and reverted; test files and track were deleted and no matching RiSound/AndroidRuntime errors appeared. No adaptive widget resize or `PlayerSheet` timing, ENOSPC, mid-copy process kill, or WatchFolder A→B device verification has been completed.
+v3.7.6 adds stability packet v3 on top of published v3.7.5. Limited device checks completed for this release on Galaxy S25 SM-S931B: equal-size/different-content SAF WAV imports passed; WatchFolder enabled with the Music path preserved across force-stop; the current 2×2 widget rendered cover, title and transport controls; the custom cover was set from a synthetic image then removed and reverted; test files and track were deleted and no matching RiSound/AndroidRuntime errors appeared. No adaptive widget resize or `PlayerSheet` timing, ENOSPC, mid-copy process kill, or WatchFolder A→B device verification has been completed.
 
 This document covers the stability packet v3 applied on top of the published
 v3.7.5; no intermediate 3.7.x release was skipped. Desktop-only changes under

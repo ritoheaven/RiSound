@@ -20,9 +20,9 @@ Release notes for v3.7.6 (bilingual Russian/English) are in
 [docs/RELEASE_NOTES_v3.7.6.md](docs/RELEASE_NOTES_v3.7.6.md); the user-facing
 history from published v3.6.0 is at the repository root `CHANGELOG.md`.
 
-## Proposed release state
+## Current release
 
-v3.7.6 is the proposed/prepared patch release, pending publication. The version files are
+v3.7.6 is the published patch release. The version files are
 synchronized: `android/version.properties` (`MAJOR=3, MINOR=7, PATCH=6,
 VERSION_NAME=3.7.6, VERSION_CODE=30706`), `android/gradle.properties`
 (`version = 3.7.6`) and `android/patches.json` (`RiSound 3.7.6`); the manifest
@@ -32,7 +32,7 @@ patched package `com.risound.app`.
 
 Verified on device (completed on Galaxy S25 SM-S931B for this sync): equal-size/different-content SAF WAV imports passed; WatchFolder enabled with the Music path preserved across force-stop; the current 2×2 widget rendered cover, title and transport controls; the custom cover was set from a synthetic image then removed and reverted; test files and track were deleted and no matching RiSound/AndroidRuntime errors appeared. The former basic widget rendering pass is confirmed by the current 2×2 cover/title/controls rendering; adaptive widget resize and `PlayerSheet` timing remain unverified on device.
 
-Not verified on device for v3.7.6 (proposed/prepared, pending publication):
+Not verified on device for v3.7.6:
 - **UI** — a basic 2×2 widget render (cover, title and controls) is verified; adaptive widget resizing and `PlayerSheet` timing are not.
 - **ENOSPC** — "No space left on device" handling in downloads/HLS assembly is covered by unit tests (`HlsDownloaderSpaceTest` detects the system ENOSPC message; `OwnPictureTest` covers `isNoSpace` on ENOSPC) but is not verified on a device.
 - **Process-kill during import** — device behavior when a process is killed mid-copy during an import on Galaxy S25 (SM-S931B) remains unverified; import files are staged safely so a killed process mid-copy cannot publish a partial import, and stale leftover parts are limited to age-based cleanup (see **Local/manual import and cache** in RELEASE_NOTES_v3.7.6.md).
